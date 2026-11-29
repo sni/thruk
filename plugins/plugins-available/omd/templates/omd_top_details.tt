@@ -17,7 +17,7 @@
 <div id='tooltip' class="card absolute opacity-90 p-1 z-50" style="display: none;"></div>
 <div class="flexrow justify-between mb-5">
   <div class="w-44">
-    <a class="button w-32" href="omd.cgi?action=top&folder=[% folder | uri %]">back to overview</a>
+    <a class="button w-32" href="omd.cgi?action=top&amp;folder=[% folder | uri %]">back to overview</a>
   </div>
   <div>
       <form method="GET" action="" id="date_form">
