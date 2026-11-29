@@ -117,7 +117,7 @@ sub index {
     for my $row (@{$c->stash->{'data'}}) {
         my $name = $type eq 'services' ? $row->{'host_name'}.'_'.$row->{'description'} : $row->{'name'};
         my $id = Thruk::Utils::Filter::name2id($name, $prefix);
-        $row->{'row_id'} = $id if length($id) && !$seen{$id}++;
+        $row->{'row_id'} = length($id) && !$seen{$id}++ ? $id : '';
     }
     $c->stash->{jump} = $c->req->parameters->{'jump'} || '';
 
