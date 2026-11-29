@@ -1423,8 +1423,10 @@ sub read_report_file {
     unless($noauth) {
         $report->{'readonly'}   = 1;
         my $authorized = _is_authorized_for_report($c, $report);
-        Thruk::Utils::IO::file_unlock($file, $report_fh, $lock_fh);
-        return unless $authorized;
+        unless($authorized) {
+            Thruk::Utils::IO::file_unlock($file, $report_fh, $lock_fh);
+            return;
+        }
         $report->{'readonly'}   = 0 if $authorized == 1;
     }
 
