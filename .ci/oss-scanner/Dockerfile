@@ -39,7 +39,8 @@ USER thruk
 ENV PERL5LIB=/home/thruk/perl5/lib/perl5
 
 # Use CPAN for modules that Trixie does not ship, such as WWW::Mechanize::Chrome.
-RUN cpanm --local-lib /home/thruk/perl5 -f --installdeps --notest --no-man-pages .
+RUN cpanm --local-lib /home/thruk/perl5 -f --installdeps --notest --no-man-pages . \
+        || { cat /home/thruk/.cpanm/work/*/build.log; exit 1; }
 
 RUN perl Makefile.PL 2>&1 | tee /tmp/thruk-makefile.log \
     && ! grep -F missing /tmp/thruk-makefile.log \
