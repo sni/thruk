@@ -5,7 +5,7 @@
 Report security-related issues here:
 
 - https://github.com/sni/thruk/security/advisories
-- or by email at security (at) thruk.org
+- or by email at security@thruk.org
 
 ## Supported Versions
 
