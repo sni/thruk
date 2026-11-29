@@ -6,7 +6,6 @@
 #                Most tests want a Livestatus backend; without one they bail out.
 FROM debian:trixie
 ENV DEBIAN_FRONTEND=noninteractive
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Runtime and build dependencies (mirrors .ci/prepare_machine.sh).
 RUN apt-get update && apt-get install -y --no-install-recommends \
