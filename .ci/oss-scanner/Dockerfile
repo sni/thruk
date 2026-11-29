@@ -10,7 +10,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Runtime and build dependencies (mirrors .ci/prepare_machine.sh).
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates build-essential curl wget git pandoc poppler-utils procps rsync \
-      perl perl-doc cpanminus \
+      perl perl-doc cpanminus npm \
       libclass-inspector-perl libconfig-general-perl libcpanel-json-xs-perl \
       libcrypt-rijndael-perl libdate-calc-perl libdate-manip-perl libdatetime-perl \
       libdatetime-timezone-perl libdbd-mysql-perl libdbd-pg-perl libdbi-perl \
@@ -38,8 +38,7 @@ USER thruk
 ENV PERL5LIB=/home/thruk/perl5/lib/perl5
 
 # Use CPAN for modules that Trixie does not ship, such as WWW::Mechanize::Chrome.
-RUN cpanm --local-lib /home/thruk/perl5 -f --installdeps --notest --no-man-pages . \
-        || { cat /home/thruk/.cpanm/work/*/build.log; exit 1; }
+RUN cpanm --local-lib /home/thruk/perl5 -f --installdeps --notest --no-man-pages .
 
 RUN perl Makefile.PL 2>&1 | tee /tmp/thruk-makefile.log \
     && ! grep -F missing /tmp/thruk-makefile.log \
