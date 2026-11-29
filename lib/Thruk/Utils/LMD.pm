@@ -163,6 +163,8 @@ sub check_proc {
             }
             _debug("lmd start wait: total $total, up $up");
             last if $up >= 1;
+            # lmd answered but no peer up yet, avoid busy-spinning queries
+            Time::HiRes::sleep(0.1);
         }
     }
 

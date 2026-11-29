@@ -2163,6 +2163,8 @@ sub _get_result_lmd_with_retries {
         require Thruk::Utils::LMD;
         # restart and wait up to 15 seconds for startup
         Thruk::Utils::LMD::check_proc($c->config, $c, 1, 15);
+        # the startup wait polls lmd_stats, don't let these count as page queries
+        $c->stash->{'total_backend_queries'} = 0;
         $c->stats->profile( end => "_get_result_lmd_with_retries, check lmd proc");
 
         # then retry again
