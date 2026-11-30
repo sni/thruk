@@ -503,6 +503,7 @@ sub _fetch {
     # disable logcache by request parameter
     local $ENV{'THRUK_NOLOGCACHE'} = 1 if (defined $c->req->parameters->{'logcache'} && $c->req->parameters->{'logcache'} == 0);
 
+    my $try_get;
     my $data;
     my $found = 0;
     my $request_method = $method || $c->req->method;
@@ -527,6 +528,7 @@ sub _fetch {
                           'code'        => 400,
                           'failed'      => Cpanel::JSON::XS::true };
                 $found = 1;
+                $try_get = 1;
                 last;
             }
             if($request_method ne 'GET' && $c->config->{'demo_mode'}) {
@@ -534,6 +536,7 @@ sub _fetch {
                           'code'        => 400,
                           'failed'      => Cpanel::JSON::XS::true };
                 $found = 1;
+                $try_get = 1;
                 last;
             }
             if($request_method ne 'GET' && !Thruk::Utils::check_csrf($c, 1)) {
@@ -561,7 +564,7 @@ sub _fetch {
         }
     }
 
-    if($found) {
+    if($found && !$try_get) {
         if(!$data) {
             $data = { 'message' => 'rest path: '.$path_info.' did not return any data.', code => 500 };
         }
@@ -573,10 +576,10 @@ sub _fetch {
                 $c->req->{'env'}->{'REQUEST_METHOD'} = 'GET';
                 $data = _fetch($c, $path_info, 'GET');
             } else {
-                $data = { 'message' => 'bad request', description => 'available methods for '.$path_info.' are: '.join(', ', @{$protos}), code => 400 };
+                $data = { 'message' => 'bad request', description => 'available methods for '.$path_info.' are: '.join(', ', @{$protos}), code => 400 } unless defined $data;
             }
         } else {
-            $data = { 'message' => 'unknown rest path: '.$path_info, code => 404 };
+            $data = { 'message' => 'unknown rest path: '.$path_info, code => 404 } unless defined $data;
         }
     }
 
