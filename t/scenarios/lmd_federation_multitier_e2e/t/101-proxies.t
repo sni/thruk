@@ -6,7 +6,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s ($ENV{'THRUK_CONFIG'} || '.').'/thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 290;
+    plan tests => 286;
 }
 
 
@@ -69,8 +69,10 @@ ok(defined $ids->{'tier1a'}, 'got backend ids II');
         next if $backend eq 'tier1d'; # does not work with basic auth
         next if $backend eq 'tier2d'; # does not work with basic auth
         my $test = TestUtils::test_page(
-            'url'    => $url,
-            'like'   => ['Tactical Monitoring Overview', 'class="proxy_header"'],
+            'url'            => $url,
+            'like'           => ['Tactical Monitoring Overview', 'class="proxy_header"'],
+            # These sites serve HTML from older OMD releases.
+            'skip_html_lint' => $backend =~ /^(?:tier1[bc]|tier2[be])$/ ? 1 : 0,
         );
     }
 }
