@@ -92,6 +92,9 @@ sub _result {
             }
             if($cur && $cur->{'name'} eq $val) {
                 $cur->{'end'} = $time;
+                $cur->{'debug_hint'} = $row{'debug_hint'}             if $row{'debug_hint'};
+                $cur->{'debug_hint_title'} = $row{'debug_hint_title'} if $row{'debug_hint_title'};
+
                 if(!$cur->{'parent'} || !$cur->{'parent'}->{'name'}) {
                     # add to result root
                     $cur    = undef;
@@ -215,6 +218,12 @@ sub _format_text_row {
     my $name    = $row->{'name'};
        $name    =~ s/^\*//gmx;
        $name    = substr($indent.$name, 0, 78);
+    if($row->{'debug_hint'}) {
+        my $remaining_spaces = 75 - length($name) - length($row->{'debug_hint'});
+        if($remaining_spaces <= 0) { $remaining_spaces = ""; }
+        $name = sprintf("%s %".$remaining_spaces."s(%s)", $name, "", $row->{'debug_hint'});
+        $name = substr($indent.$name, 0, 78);
+    }
     $output .= sprintf("| %-80s | %11s |\n", $name, $elapsed);
     if($row->{'childs'} && scalar @{$row->{'childs'}} > 0) {
         for my $r (@{$row->{'childs'}}) {

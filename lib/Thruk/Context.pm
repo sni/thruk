@@ -965,7 +965,7 @@ sub finalize_request {
     }
 
     my $elapsed = tv_interval($c->stash->{'time_begin'});
-    $c->stats->profile(end => "finalize_request");
+    $c->stats->profile(end => "finalize_request", debug_hint => "res: ".$res->[0]);
     $c->stash->{'time_total'} = $elapsed;
     $c->set_stats_common_totals();
 
