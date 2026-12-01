@@ -10066,6 +10066,7 @@ var ajax_search = {
             // doesnt matter
         }
 
+        ajax_search.cur_select = -1;
         window.clearTimeout(ajax_search.timer);
         window.clearTimeout(ajax_search.hideTimer);
 
@@ -10280,6 +10281,10 @@ var ajax_search = {
                 ajax_search.show_results([]); // show loading icon
                 ajax_search.refresh_data();
                 return;
+            }
+
+            if(ajax_search.cur_pattern && ajax_search.cur_pattern.join("\n") != pattern.join("\n")) {
+                ajax_search.cur_select = -1;
             }
 
             ajax_search.cur_results = results;
@@ -10590,9 +10595,12 @@ var ajax_search = {
         var keyCode      = evt.keyCode;
         var navigateUp   = keyCode == 38;
         var navigateDown = keyCode == 40;
+        var is_search_target = (evt.target == input)
+                            || (document.activeElement == input)
+                            || (panel && panel.contains(evt.target));
 
         // arrow keys
-        if((!evt.ctrlKey && !evt.metaKey) && panel.style.display != 'none' && (navigateUp || navigateDown)) {
+        if((!evt.ctrlKey && !evt.metaKey) && panel && panel.style.display != 'none' && (navigateUp || navigateDown) && is_search_target) {
             if(navigateDown && ajax_search.cur_select == -1) {
                 ajax_search.cur_select = 0;
                 focus = true;
@@ -10633,7 +10641,7 @@ var ajax_search = {
         }
         // return or enter
         if(keyCode == 13 || keyCode == 108) {
-            if(ajax_search.cur_select == -1) {
+            if(ajax_search.cur_select == -1 || !panel || panel.style.display == 'none') {
                 if(evt.target.tagName == "INPUT") {
                     // submit form when pressing enter in an input field
                     ajax_search.hide_results();
