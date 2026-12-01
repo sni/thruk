@@ -10282,6 +10282,10 @@ var ajax_search = {
                 return;
             }
 
+            if(ajax_search.cur_pattern && ajax_search.cur_pattern.join("\n") != pattern.join("\n")) {
+                ajax_search.cur_select = -1;
+            }
+
             ajax_search.cur_results = results;
             ajax_search.cur_pattern = pattern;
             ajax_search.show_results(results, pattern, ajax_search.cur_select);
