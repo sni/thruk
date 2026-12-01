@@ -10595,9 +10595,12 @@ var ajax_search = {
         var keyCode      = evt.keyCode;
         var navigateUp   = keyCode == 38;
         var navigateDown = keyCode == 40;
+        var is_search_target = (evt.target == input)
+                            || (document.activeElement == input)
+                            || (panel && panel.contains(evt.target));
 
         // arrow keys
-        if((!evt.ctrlKey && !evt.metaKey) && panel.style.display != 'none' && (navigateUp || navigateDown)) {
+        if((!evt.ctrlKey && !evt.metaKey) && panel && panel.style.display != 'none' && (navigateUp || navigateDown) && is_search_target) {
             if(navigateDown && ajax_search.cur_select == -1) {
                 ajax_search.cur_select = 0;
                 focus = true;
