@@ -10066,6 +10066,7 @@ var ajax_search = {
             // doesnt matter
         }
 
+        ajax_search.cur_select = -1;
         window.clearTimeout(ajax_search.timer);
         window.clearTimeout(ajax_search.hideTimer);
 
