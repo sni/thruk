@@ -10638,7 +10638,7 @@ var ajax_search = {
         }
         // return or enter
         if(keyCode == 13 || keyCode == 108) {
-            if(ajax_search.cur_select == -1) {
+            if(ajax_search.cur_select == -1 || !panel || panel.style.display == 'none') {
                 if(evt.target.tagName == "INPUT") {
                     // submit form when pressing enter in an input field
                     ajax_search.hide_results();
