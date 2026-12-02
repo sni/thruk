@@ -102,6 +102,7 @@ if (process.argv[2] === "--self-test") {
 (async () => {
   const puppeteer = await loadPuppeteer();
   const browser = await puppeteer.launch({
+          pipe: true, // Connect directly without waiting for Chrome to print a WebSocket URL.
           headless: "1", // keep old headless mode for now but disabled deprecation warning
           ignoreHTTPSErrors: true,
           args: [
