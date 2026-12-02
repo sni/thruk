@@ -271,6 +271,9 @@ sub disable_plugin {
         die("plugin ".$dir." is not enabled");
     }
     unlink($plugin_enabled_dir.'/'.$dir) or die($!);
+
+    $c->app->check_plugins_cron_file();
+
     return;
 }
 
