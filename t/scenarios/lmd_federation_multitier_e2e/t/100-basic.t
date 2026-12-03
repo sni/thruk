@@ -7,7 +7,7 @@ use URI::Escape qw/uri_escape/;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s ($ENV{'THRUK_CONFIG'} || '.').'/thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 396;
+    plan tests => 432;
 }
 
 
@@ -43,6 +43,11 @@ ok(defined $ids->{'tier1a'}, 'got backend ids II');
 ###############################################################################
 # force reschedule checks
 for my $hst (sort keys %{$ids}) {
+    # A peer can be online before its hosts appear in the federated view.
+    TestUtils::test_page(
+        'url'     => '/thruk/r/csv/hosts?columns=name&headers=0&name='.$hst,
+        'waitfor' => qr/^\Q$hst\E\r?$/,
+    );
     TestUtils::test_page(
         'url'    => '/thruk/r/hosts/'.$hst.'/cmd/schedule_forced_host_check',
         'method' => 'POST',
