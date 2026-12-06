@@ -1,3 +1,5 @@
+retry = n=0; until $(1); do n=$$((n+1)); [ $$n -lt 3 ] || exit 1; echo "failed, retry in 30s"; sleep 30; done
+
 SHELL=bash
 export THRUK_CONFIG=$(shell pwd)
 export TEST_AUTHOR=1
@@ -186,6 +188,7 @@ prepare: base_images
 	@echo "### $@: $$(date "+%FT%T.%N")"
 	$(TIMEOUT_CMD) docker compose --progress plain build
 	-mkdir -p ../../../var/tmp && chmod 777 ../../../var/tmp
+	$(call retry,docker compose pull --ignore-buildable --include-deps)
 	docker compose up --remove-orphans -d
 	docker ps
 	@docker compose logs -t $(DOCKER_COMPOSE_LOGS) -f | while read LOGLINE; do \
@@ -219,8 +222,8 @@ base_images:
 
 update:
 	@echo "### $@: $$(date "+%FT%T.%N")"
-	docker compose pull --ignore-buildable --include-deps
-	for IMG in $$(grep FROM */Dockerfile | awk '{ print $$2 }' | grep -v local/ | sort -u); do docker pull $$IMG; done
+	$(call retry,docker compose pull --ignore-buildable --include-deps)
+	for IMG in $$(grep FROM */Dockerfile | awk '{ print $$2 }' | grep -v local/ | sort -u); do $(call retry,docker pull $$IMG); done
 	if $$(grep FROM */Dockerfile | awk '{ print $$2 }' | grep local/ >/dev/null); then make -C ../_common update; fi
 	@echo "### $@: $$(date "+%FT%T.%N")"
 
