@@ -16,7 +16,8 @@ services:
     volumes:
         - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-        - thruk
+        thruk:
+            condition: service_healthy
     labels:
         - "traefik.enable=true"
         - "traefik.http.routers.dashboard.entrypoints=web"
@@ -40,6 +41,12 @@ services:
         - "80"
     environment:
         - TZ=Europe/Berlin
+    healthcheck:
+        test: ["CMD", "curl", "-kf", "http://localhost/demo/thruk/cgi-bin/remote.cgi?lb_ping"]
+        interval: 10s
+        timeout: 10s
+        retries: 3
+        start_period: 5m
     labels:
         - "traefik.enable=true"
         - "traefik.http.routers.thruk.entrypoints=web"

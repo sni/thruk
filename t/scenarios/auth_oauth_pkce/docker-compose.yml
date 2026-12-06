@@ -32,9 +32,3 @@ services:
     networks:
       default:
         ipv4_address: 192.168.105.3
-    healthcheck:
-      test: ["CMD", "curl", "-kf", "http://localhost:8080/default/.well-known/openid-configuration"]
-      interval: 10s
-      timeout: 10s
-      retries: 3
-      start_period: 5m

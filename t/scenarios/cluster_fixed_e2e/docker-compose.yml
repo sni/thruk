@@ -15,9 +15,12 @@ services:
         - "--entrypoints.web.http.encodedCharacters.allowEncodedSlash=true"
         - "--providers.docker.exposedbydefault=false"
     depends_on:
-        - thruk1
-        - thruk2
-        - thruk3
+        thruk1:
+            condition: service_healthy
+        thruk2:
+            condition: service_healthy
+        thruk3:
+            condition: service_healthy
     ports:
         - "127.0.0.3:60080:80"
     volumes:
@@ -57,7 +60,8 @@ services:
   thruk1:
     build: thruk/
     depends_on:
-        - omd
+        omd:
+            condition: service_healthy
     ports:
         - "80"
     environment:
@@ -94,7 +98,8 @@ services:
   thruk2:
     build: thruk/
     depends_on:
-        - omd
+        omd:
+            condition: service_healthy
     ports:
         - "80"
     environment:
@@ -132,7 +137,8 @@ services:
   thruk3:
     build: thruk/
     depends_on:
-        - omd
+        omd:
+            condition: service_healthy
     ports:
         - "80"
     environment:
