@@ -52,6 +52,22 @@ sub index {
     $c->authenticate() unless $c->user_exists();
     return $c->detach('/error/index/100') unless $c->user_exists();
 
+    # serve hashed grafana build files from the local install, they are identical on the remote site
+    if($ENV{'OMD_ROOT'} && $url =~ m%/grafana/(public/build/[\w.\-/]+)$%mx && $url !~ m{/\.\.(/|$)}mx) {
+        my $file = $ENV{'OMD_ROOT'}.'/share/grafana/'.$1;
+        if(-f $file && open(my $fh, '<:raw', $file)) {
+            require Plack::MIME;
+            $c->res->status(200);
+            $c->res->content_type(Plack::MIME->mime_type($file) || 'application/octet-stream');
+            $c->res->headers->header('Cache-Control' => 'max-age=86400');
+            $c->res->body($fh);
+            $c->{'rendered'} = 1;
+            $c->stash->{'inject_stats'} = 0;
+            $c->stash->{'no_change_res_header'} = 1;
+            return;
+        }
+    }
+
     my $res = proxy_request($c, $site, $url, $c->req);
 
     $c->res->status($res->code);
