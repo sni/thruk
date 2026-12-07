@@ -1,4 +1,4 @@
-retry = n=0; until $(1); do n=$$((n+1)); [ $$n -lt 3 ] || exit 1; echo "failed, retry in 30s"; sleep 30; done
+retry = n=0; until $(1); do n=$$((n+1)); [ $$n -lt 5 ] || exit 1; echo "failed, retry in 60s"; sleep 60; done
 
 SHELL=bash
 export THRUK_CONFIG=$(shell pwd)
