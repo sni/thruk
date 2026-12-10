@@ -7,6 +7,7 @@ use Cpanel::JSON::XS qw/decode_json/;
 use Thruk::Base ();
 use Thruk::Controller::rest_v1 ();
 use Thruk::Utils::IO ();
+use Thruk::Utils::Log qw/_debug/;
 
 =head1 NAME
 
@@ -246,9 +247,15 @@ sub _rest_get_external_command {
         for my $d (@{$data}) {
             $commands->{$d->{'peer_key'}} = [] unless defined $commands->{$d->{'peer_key'}};
             if($d->{'service_description'}) {
-                push @{$commands->{$d->{'peer_key'}}}, sprintf("COMMAND [%d] DEL_SVC_DOWNTIME;%d", time(), $d->{'id'});
+                my $cmd = sprintf("COMMAND [%d] DEL_SVC_DOWNTIME;%d", time(), $d->{'id'});
+                push @{$commands->{$d->{'peer_key'}}}, $cmd;
+                $c->stash->{'extra_log_comment'}->{$cmd} = "  ($d->{'host_name'};$d->{'service_description'})";
+                _add_downtime_removal_note($c, $d->{'peer_key'}, $commands, $d->{'id'}, $d->{'host_name'}, $d->{'service_description'}, $c->stash->{'remote_user'});
             } else {
-                push @{$commands->{$d->{'peer_key'}}}, sprintf("COMMAND [%d] DEL_HOST_DOWNTIME;%d", time(), $d->{'id'});
+                my $cmd = sprintf("COMMAND [%d] DEL_HOST_DOWNTIME;%d", time(), $d->{'id'});
+                push @{$commands->{$d->{'peer_key'}}}, $cmd;
+                $c->stash->{'extra_log_comment'}->{$cmd} = "  ($d->{'host_name'})";
+                _add_downtime_removal_note($c, $d->{'peer_key'}, $commands, $d->{'id'}, $d->{'host_name'}, undef, $c->stash->{'remote_user'});
             }
         }
     }
@@ -269,9 +276,15 @@ sub _rest_get_external_command {
         for my $d (@{$data}) {
             $commands->{$d->{'peer_key'}} = [] unless defined $commands->{$d->{'peer_key'}};
             if($d->{'service_description'}) {
-                push @{$commands->{$d->{'peer_key'}}}, sprintf("COMMAND [%d] DEL_SVC_DOWNTIME;%d", time(), $d->{'id'});
+                my $cmd = sprintf("COMMAND [%d] DEL_SVC_DOWNTIME;%d", time(), $d->{'id'});
+                push @{$commands->{$d->{'peer_key'}}}, $cmd;
+                $c->stash->{'extra_log_comment'}->{$cmd} = "  ($d->{'host_name'};$d->{'service_description'})";
+                _add_downtime_removal_note($c, $d->{'peer_key'}, $commands, $d->{'id'}, $d->{'host_name'}, $d->{'service_description'}, $c->stash->{'remote_user'});
             } else {
-                push @{$commands->{$d->{'peer_key'}}}, sprintf("COMMAND [%d] DEL_HOST_DOWNTIME;%d", time(), $d->{'id'});
+                my $cmd = sprintf("COMMAND [%d] DEL_HOST_DOWNTIME;%d", time(), $d->{'id'});
+                push @{$commands->{$d->{'peer_key'}}}, $cmd;
+                $c->stash->{'extra_log_comment'}->{$cmd} = "  ($d->{'host_name'})";
+                _add_downtime_removal_note($c, $d->{'peer_key'}, $commands, $d->{'id'}, $d->{'host_name'}, undef, $c->stash->{'remote_user'});
             }
         }
     }
@@ -298,6 +311,8 @@ sub _rest_get_external_command {
             }
         }
     }
+
+    $c->stash->{'extra_log_comment'} = {} unless defined $c->stash->{'extra_log_comment'};
 
     Thruk::Controller::cmd::add_remove_comments_commands_from_disabled_commands($c, $commands, $cmd->{'nr'}, $name, $description);
     Thruk::Controller::cmd::bulk_send($c, $commands);
@@ -342,6 +357,27 @@ sub _rest_get_external_command {
         return({ 'message' => 'sending command failed', 'error' => "cannot send command, affected backend list is empty.", code => 400 });
     }
     return({ 'message' => 'Command successfully submitted', commands => join("\n", @{$c->stash->{'last_command_lines'} // []}) });
+}
+
+# add a named LOG note to the backend log when downtimes are removed by id, same as the cmd.cgi interface
+sub _add_downtime_removal_note {
+    my($c, $peer_key, $commands, $id, $host, $service, $author) = @_;
+    $author = 'thruk' unless defined $author && $author ne '';
+
+    # LOG support requires naemon >= 1.4.3, same check as Thruk::Controller::cmd::_add_cmd_note
+    my $peer = $c->db->get_peer_by_key($peer_key);
+    my $v_num = $peer->get_remote_naemon_version($c);
+    if(!$v_num || !Thruk::Utils::version_compare($v_num, '1.4.3')) {
+        _debug("skipping downtime removal note, backend ".$peer->peer_name()." has version ".($v_num // 'unknown')." which is < 1.4.3");
+        return;
+    }
+
+    my $note = defined $service
+        ? sprintf('SERVICE NOTE: %s;%s;downtime %d removed by %s', $host, $service, $id, $author)
+        : sprintf('HOST NOTE: %s;downtime %d removed by %s', $host, $id, $author);
+
+    push @{$commands->{$peer_key}}, sprintf('COMMAND [%d] LOG;%s', time(), $note);
+    return;
 }
 
 ##########################################################
