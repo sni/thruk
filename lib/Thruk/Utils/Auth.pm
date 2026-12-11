@@ -158,20 +158,48 @@ sub get_auth_filter {
         if($c->check_user_roles('authorized_for_all_services')) {
             push @filter, { 'service_description' => { '!=' => undef } };
         } else {
-            push @filter, '-and' => [ 'service_contacts'    => { '>=' => $c->user->get('username') },
-                                      'service_description' => { '!=' => undef },
-                                    ];
+            if($c->config->{'use_strict_host_authorization'}) {
+                push @filter, [ Thruk::Utils::combine_filter(
+                    '-or', [
+                        {'service_contacts' => { '>=' => $user_name }},
+                        @{_adjust_log_filter_prefix(permissions_filter($c, 'services'))},
+                    ],
+                )];
+            } else {
+                push @filter, [ Thruk::Utils::combine_filter(
+                    '-or', [
+                        {'service_contacts' => { '>=' => $user_name }},
+                        {'host_contacts' => { '>=' => $user_name }},
+                        @{_adjust_log_filter_prefix(permissions_filter($c, 'services'))},
+                    ],
+                )];
+            }
+
         }
 
         if($c->check_user_roles('authorized_for_all_hosts')) {
             push @filter, { 'service_description' => undef };
         } else {
             if(Thruk::Base->config->{'use_strict_host_authorization'}) {
-                push @filter, '-and ' => [ 'host_contacts'       => { '>=' => $c->user->get('username') },
+                push @filter, '-and ' => [
+                                            [Thruk::Utils::combine_filter(
+                                                                '-or', [
+                                                                    {'host_contacts' => { '>=' => $user_name }},
+                                                                    @{_adjust_log_filter_prefix(permissions_filter($c, 'hosts'))},
+                                                                ],
+                                            )],
                                            'service_description' => undef,
                                          ];
             } else {
-                push @filter, { 'host_contacts' => { '>=' => $c->user->get('username') }};
+                push @filter, '-and ' => [
+                                            [Thruk::Utils::combine_filter(
+                                                '-or', [
+                                                    {'host_contacts' => { '>=' => $user_name }},
+                                                    @{_adjust_log_filter_prefix(permissions_filter($c, 'hosts'))},
+                                                ],
+                                            )],
+                                            'service_description' => undef,
+                                         ];
             }
         }
         return Thruk::Utils::combine_filter('-or', \@filter);
