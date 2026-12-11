@@ -2,7 +2,7 @@ use warnings;
 use strict;
 use Test::More;
 
-plan tests => 10;
+plan tests => 23;
 
 BEGIN {
     use lib('t');
@@ -59,6 +59,66 @@ ok($c->user, "user object exists");
 };
 
 ################################################################################
+# Site restrictions apply to wildcard reads and commands.
+{
+    my $rule = { hosts => ['*'], with_services => 1, with_backends => 1,
+                 backends => ['east', 'west'], hst_commands => 1, svc_commands => 1 };
+    local $c->user->{'permissions'} = [$rule];
+    local $c->user->{'roles'} = [];
+    local $c->stash->{'has_lmd'} = 1;
+    for my $role (qw/all_hosts all_services all_host_commands all_service_commands/) {
+        ok(!$c->user->check_user_roles('authorized_for_'.$role), "site restriction prevents global $role");
+    }
+    my $sites = { '-or' => [map { { peer_key => { '=' => $_ } } } qw/east west/] };
+    for my $type (qw/hosts services/) {
+        my $column = $type eq 'hosts' ? 'name' : 'description';
+        my $expected = [{ '-and' => [$sites, { $column => { '!=' => '' } }] }];
+        is_deeply(Thruk::Utils::Auth::permissions_filter($c, $type, 1), $expected, "both sites included for $type");
+        local $rule->{'backends'} = [];
+        is_deeply(Thruk::Utils::Auth::permissions_filter($c, $type), [], "empty sites grant no $type");
+    }
+}
+
+{
+    my $disk = { hosts => ['alpha'], services => ['Disk'], with_services => 2, svc_commands => 1 };
+    my $http = { hosts => ['beta'], services => ['HTTP'], with_services => 2, svc_commands => 1 };
+    local $c->user->{'permissions'} = [$disk, $http];
+    my $pairs = [{ '-or' => [
+        { '-and' => [{ host_name => { '=' => 'alpha' } }, { description => { '=' => 'Disk' } }] },
+        { '-and' => [{ host_name => { '=' => 'beta' } }, { description => { '=' => 'HTTP' } }] },
+    ] }];
+    for my $commands (0, 1) {
+        is_deeply(Thruk::Utils::Auth::permissions_filter($c, 'services', $commands), $pairs,
+                  "host and service stay paired (commands=$commands)");
+    }
+    $c->user->{'permissions'} = [$disk];
+    $disk->{'services'} = [];
+    is_deeply(Thruk::Utils::Auth::permissions_filter($c, 'services'), [], "empty specific services grant none");
+}
+
+{
+    local $c->config->{'use_authentication'} = 1;
+    local $c->config->{'logcache'} = 0;
+    local $c->user->{'roles'} = [];
+    local $c->user->{'permissions'} = [];
+    my $base = Thruk::Utils::Auth::get_auth_filter($c, 'log')->{'-or'};
+    my $rule = { hosts => ['alpha'], with_services => 0 };
+    $c->user->{'permissions'} = [$rule];
+    my $host = { host_name => { '=' => 'alpha' } };
+    my $host_logs = { '-and' => [{ service_description => undef }, [$host]] };
+    is_deeply(Thruk::Utils::Auth::get_auth_filter($c, 'log'), { '-or' => [@{$base}, $host_logs] },
+              "host-only rule adds only host logs");
+    $rule->{'with_services'} = 2;
+    $rule->{'services'} = ['Disk'];
+    my $service_logs = { '-and' => [
+        { service_description => { '!=' => undef } },
+        [{ '-and' => [$host, { service_description => { '=' => 'Disk' } }] }],
+    ] };
+    is_deeply(Thruk::Utils::Auth::get_auth_filter($c, 'log'), { '-or' => [@{$base}, $host_logs, $service_logs] },
+              "specific service rule adds only matching service logs");
+}
+
+################################################################################
 # permissions with custom variables
 {
     my $permissions = [{
@@ -92,3 +152,4 @@ ok($c->user, "user object exists");
 };
 
 ################################################################################
+

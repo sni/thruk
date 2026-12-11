@@ -981,6 +981,7 @@ sub _has_star_permissions {
     return 0 unless $permissions;
 
     for my $p (@{$permissions}) {
+        next if $p->{'with_backends'};
         # must have * hosts or hostgroups
         next unless(grep(/^\*$/mx, @{$p->{'hosts'}}) || grep(/^\*$/mx, @{$p->{'hostgroups'}}));
 

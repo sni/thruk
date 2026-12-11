@@ -259,10 +259,15 @@ sub get_auth_filter {
         }
 
         # log permissions from teams
-        push @filter, { '-or' => [
-            _adjust_log_filter_prefix(permissions_filter($c, 'hosts')),
-            _adjust_log_filter_prefix(permissions_filter($c, 'services')),
-         ]};
+        for my $type ('hosts', 'services') {
+            my $rules = permissions_filter($c, $type);
+            next unless @{$rules};
+            my $service = $type eq 'hosts' ? undef : { '!=' => undef };
+            push @filter, { '-and' => [
+                { service_description => $service },
+                _adjust_log_filter_prefix($rules, $type),
+            ]};
+        }
 
         # combine all filter by OR
         $log_filter->{'filter'} = {'-or' => \@filter};
@@ -315,22 +320,22 @@ sub permissions_filter {
 
     return([]) unless scalar @matched > 0;
 
-    my(@hst_filter, @svc_filter);
+    my @rules;
     for my $p (@matched) {
-        my $peer_filter = undef;
-        if(($p->{'with_backends'}//0) == 1) {
-            for my $b (@{$p->{'backends'}}) {
-                $peer_filter = {
-                            'type'  => 'backend',
-                            'op'    => '=',
-                            'value' => $b,
-                };
-            }
+        my(@hst_filter, @svc_filter);
+        my $peer_filter;
+        if($p->{'with_backends'}) {
+            next unless $c->stash->{'has_lmd'};
+            my @peers = map { { peer_key => { '=' => $_ } } }
+                        grep { defined && length } @{$p->{'backends'}};
+            next unless @peers;
+            $peer_filter = Thruk::Utils::combine_filter('-or', \@peers);
         }
         if($type eq 'services') {
             for my $s (@{$p->{'services'}}) {
+                next unless defined $s && length $s;
                 my $search = {
-                    text_filter => [$peer_filter, {
+                    text_filter => [{
                         'type'  => 'service',
                         'op'    => $p->{'services_op'} || '=',
                         'value' => $s,
@@ -343,7 +348,7 @@ sub permissions_filter {
             }
             if($p->{'svc_custom_var'}) {
                 my $search = {
-                    text_filter => [$peer_filter, {
+                    text_filter => [{
                         'type'    => 'custom variable',
                         'op'      => $p->{'svc_custom_op'} || '=',
                         'value'   => $p->{'svc_custom_val'},
@@ -358,7 +363,7 @@ sub permissions_filter {
         }
         for my $hg (@{$p->{'hostgroups'}}) {
             my $search = {
-                text_filter => [$peer_filter, {
+                text_filter => [{
                     'type'  => 'hostgroup',
                     'op'    => $p->{'hostgroups_op'} || '=',
                     'value' => $hg,
@@ -371,7 +376,7 @@ sub permissions_filter {
         }
         for my $h (@{$p->{'hosts'}}) {
             my $search = {
-                text_filter => [$peer_filter, {
+                text_filter => [{
                     'type'  => 'host',
                     'op'    => $p->{'hosts_op'} || '=',
                     'value' => $h,
@@ -384,7 +389,7 @@ sub permissions_filter {
         }
         if($p->{'hst_custom_var'}) {
             my $search = {
-                text_filter => [$peer_filter, {
+                text_filter => [{
                     'type'    => 'custom variable',
                     'op'      => $p->{'hst_custom_op'} || '=',
                     'value'   => $p->{'hst_custom_val'},
@@ -396,27 +401,15 @@ sub permissions_filter {
             _warn($search) if $c->stash->{'has_error'};
             die("invalid auth filter") if $c->stash->{'has_error'};
         }
+        my $hosts = Thruk::Utils::combine_filter('-or', [_filter_dups(\@hst_filter)]);
+        next unless defined $hosts;
+        my $services = Thruk::Utils::combine_filter('-or', [_filter_dups(\@svc_filter)]);
+        next if $type eq 'services' && $p->{'with_services'} eq '2' && !defined $services;
+        push @rules, Thruk::Utils::combine_filter('-and', [$peer_filter, $hosts, $services]);
     }
 
-    # remove duplicates
-    @hst_filter = _filter_dups(\@hst_filter);
-    @svc_filter = _filter_dups(\@svc_filter);
-
-    if(scalar @hst_filter == 0) {
-        # no implicit 'all' filter
-        return([]);
-    }
-
-    if($type eq 'hosts') {
-        return([Thruk::Utils::Status::improve_filter(\@hst_filter)]);
-    }
-
-    return([Thruk::Utils::Status::improve_filter([Thruk::Utils::combine_filter(
-        '-and', [
-            Thruk::Utils::combine_filter("-or", \@hst_filter),
-            Thruk::Utils::combine_filter("-or", \@svc_filter),
-        ],
-    )])]);
+    return [] unless @rules;
+    return [Thruk::Utils::Status::improve_filter(Thruk::Utils::combine_filter('-or', [_filter_dups(\@rules)]))];
 }
 
 ##############################################
@@ -440,11 +433,11 @@ sub _filter_dups {
 
 ##############################################
 sub _adjust_log_filter_prefix {
-    my($filter) = @_;
+    my($filter, $type) = @_;
 
     if(ref $filter eq 'ARRAY') {
         for my $f (@{$filter}) {
-            _adjust_log_filter_prefix($f);
+            _adjust_log_filter_prefix($f, $type);
         }
 
         return $filter;
@@ -452,14 +445,17 @@ sub _adjust_log_filter_prefix {
     if(ref $filter eq 'HASH') {
         for my $key (sort keys %{$filter}) {
             if($key eq '-and' || $key eq '-or') {
-                _adjust_log_filter_prefix($filter->{$key});
+                _adjust_log_filter_prefix($filter->{$key}, $type);
                 next;
             }
 
-            my $newKey = $key;
+            next if $key eq 'peer_key' || $key eq 'host_name';
+            my $newKey;
             if(   $key eq 'name')        { $newKey = 'host_name'; }
             elsif($key eq 'description') { $newKey = 'service_description'; }
-            else                         { $newKey = 'current_'.$key; }
+            elsif($type eq 'hosts')      { $newKey = 'current_host_'.$key; }
+            elsif($key =~ m/^host_/mx)   { $newKey = 'current_'.$key; }
+            else                         { $newKey = 'current_service_'.$key; }
 
             if($key ne $newKey) {
                 $filter->{$newKey} = delete $filter->{$key};
