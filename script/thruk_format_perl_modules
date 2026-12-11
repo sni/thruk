@@ -532,6 +532,11 @@ sub _update_file {
     CORE::close($fh) || die("cannot close file ".$newfile.": ".$!);
     my($diffrc, $diff) = Thruk::Utils::IO::cmd(['diff', '-Nurhw', $file, $newfile]);
     if($diffrc != 0) {
+        # only blank lines changed, skip
+        my($diffrcB, ) = Thruk::Utils::IO::cmd(['diff', '-NurhwB99999', $file, $newfile]);
+        if($diffrcB == 0) {
+            return;
+        }
         _log_change("%s: modules reordered", $file);
         _debug($diff) if $diff;
         if(!$options->{'dry'}) {
