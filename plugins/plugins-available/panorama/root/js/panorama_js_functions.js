@@ -953,7 +953,7 @@ var TP = {
                 return(response.responseText);
             }
             try {
-                data = eval("("+response.responseText+")");
+                data = JSON.parse(response.responseText);
             } catch(err) {
                 if(refresh.setType) { refresh.setType('broken'); }
                 TP.logError(panlet ? panlet.id : '??', "responseEvalException", err);
