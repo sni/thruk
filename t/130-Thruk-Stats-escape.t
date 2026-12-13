@@ -33,6 +33,21 @@ my $html2 = $stats2->report_html();
 unlike($html2, qr{<svg/onload=PROFILE_MARKER>}, "debug hints are not emitted as raw markup");
 like($html2,   qr{&lt;svg/onload=PROFILE_MARKER&gt;}, "debug hints are escaped as text");
 
+# captured stack lines are attacker-influenced (Carp::longmess includes the
+# request URL) and must be escaped in the <pre> body too
+my $stats4 = Thruk::Stats->new;
+$stats4->enable;
+my $stack = "at main::_external_request line 42\n  URL https://attacker.test/p?x=<svg/onload=PROFILE_MARKER>\n".
+            "Plack::Handler::HTTP::run line 100\n  URL https://attacker.test/p?x=<svg/onload=PROFILE_MARKER>\n";
+$stats4->profile(begin => 'stacked');
+$stats4->{'profile'}->[0]->[3] = $stack;
+$stats4->profile(end   => 'stacked');
+my $html4 = $stats4->report_html();
+unlike($html4, qr{<svg/onload=PROFILE_MARKER>}, "stack rows are not emitted as raw markup");
+like($html4,   qr{pstack_more_}, "expanded stack section present");
+my @escaped = $html4 =~ m{&lt;svg/onload=PROFILE_MARKER&gt;}gm;
+is(scalar @escaped, 2, "visible and expanded stack rows are both escaped");
+
 # benign control stays unchanged
 my $stats3 = Thruk::Stats->new;
 $stats3->enable;
