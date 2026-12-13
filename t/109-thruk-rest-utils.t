@@ -5,7 +5,7 @@ use HTTP::Request ();
 use MIME::Base64 qw/encode_base64/;
 use Test::More;
 
-plan tests => 40;
+plan tests => 41;
 
 BEGIN {
     use lib('t');
@@ -183,6 +183,24 @@ subtest 'BP path column metadata specificity' => sub {
     $columns = { map { $_->{'name'} => $_ } @{$meta} };
     ok(exists $columns->{'name'}, 'bp: name (business process list) metadata present');
     ok(!exists $columns->{'_type'}, 'bp: _type metadata absent');
+    done_testing();
+};
+
+subtest 'Sites addresses do not expose URI credentials' => sub {
+    my @tests = (
+        ['https://user:pass@host:1234/thruk/', 'https://host:1234/thruk/'],
+        ['https://user@host/thruk/',           'https://host/thruk/'],
+        ['http://pass@host/thruk/',            'http://host/thruk/'],
+        ['https://user:@host/thruk/',          'https://host/thruk/'],
+        ['https://host/thruk/',                'https://host/thruk/'],
+        ['127.0.0.1:1/',                       '127.0.0.1:1/'],
+        ['/var/livestatus/',                   '/var/livestatus/'],
+    );
+    for my $test (@tests) {
+        my($in, $want) = @{$test};
+        is(Thruk::Controller::rest_v1::_strip_uri_userinfo($in), $want, "strips userinfo from $in");
+    }
+    is(Thruk::Controller::rest_v1::_strip_uri_userinfo(undef), undef, 'undef stays undef');
     done_testing();
 };
 
