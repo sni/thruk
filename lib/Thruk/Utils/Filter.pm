@@ -548,9 +548,11 @@ returns 1 if the url does not use an executable url scheme
 =cut
 sub is_safe_bookmark_url {
     my($url) = @_;
-    # browsers trim leading whitespace before the scheme, so match after any
-    # leading whitespace; scheme comparison is case-insensitive
-    return 0 if defined $url and $url =~ m/^\s*(?:javascript|data|vbscript|file):/imx;
+    # browsers strip control characters (tab, newline, cr, ...) from the scheme
+    # while parsing a url, so strip them before matching the scheme
+    my $u = defined $url ? $url : '';
+    $u =~ s/[\x00-\x1f\x7f]//gmx;
+    return 0 if $u =~ m/^\s*(?:javascript|data|vbscript|file):/imx;
     return 1;
 }
 
