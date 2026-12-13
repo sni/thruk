@@ -437,6 +437,25 @@ sub check_for_nasty_filename {
     return;
 }
 
+##########################################
+
+=head2 check_for_shell_characters
+
+    check_for_shell_characters($name)
+
+returns true unless the name is a non-empty scalar without the shell
+metacharacters $, |, backtick, &, >, <, the quotes ', ", a backslash, the
+brackets [] {}, the semicolon or a line break, so it is safe to pass unquoted
+into a shell command
+
+=cut
+sub check_for_shell_characters {
+    my($name) = @_;
+    return(1) unless defined $name && !ref $name && length $name;
+    return(1) if $name =~ m%[`|&><'"\\[\]{};\$\r\n]%mx; # NO CRITIC BACKTICKS
+    return;
+}
+
 ###################################################
 
 =head2 restore_signal_handler

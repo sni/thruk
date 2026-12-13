@@ -1744,7 +1744,15 @@ sub get_addon_modules {
 ##########################################################
 sub _sitename {
     my($peer, $server) = @_;
-    return($peer->{'peer_config'}->{'options'}->{'site_name'} // $server->{'omd_site'} || $ENV{'OMD_SITE'} || $ENV{'USER'} || 'nobody');
+    my $site_name = $peer->{'peer_config'}->{'options'}->{'site_name'} // $server->{'omd_site'} || $ENV{'OMD_SITE'} || $ENV{'USER'} || 'nobody';
+
+    # the remote site name can be derived from federation data which is not
+    # trusted, it gets passed to shell commands, so check the grammar
+    if(!$peer->{'peer_config'}->{'options'}->{'site_name'} && $server->{'omd_site'}) {
+        die("invalid site name from peer: ".$server->{'omd_site'}) if Thruk::Base::check_for_shell_characters($site_name);
+    }
+
+    return($site_name);
 }
 
 ##########################################################
