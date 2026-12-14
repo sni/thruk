@@ -2472,6 +2472,47 @@ sub _rest_get_thruk_users_unlock {
 }
 
 ##########################################################
+# gather session metrics for /thruk/stats.
+# unlike _rest_get_thruk_sessions, this only needs the stats and does not
+# read every session file, which takes long when many sessions exist
+sub _rest_get_thruk_sessions_metrics {
+    my($c) = @_;
+
+    my $sdir      = $c->config->{'var_path'}.'/sessions';
+    my $total     = 0;
+    my $active_5m = 0;
+    my $min5      = time() - (5*60);
+    my $uniq      = {};
+    my $uniq5m    = {};
+    if(-d $sdir) {
+        opendir(my $dh, $sdir) or _debug("cannot opendir '%s': %s", $sdir, $!);
+        if($dh) {
+            for my $entry (readdir($dh)) {
+                next if $entry eq '.' or $entry eq '..';
+                next unless $entry =~ m/^[a-zA-Z0-9]+(\.[A-Z]+\-\d+)?$/mx;
+                my $file = $sdir.'/'.$entry;
+                my $active = (stat($file))[9];
+                next unless defined $active;
+                $total++;
+                my($username);
+                my $raw = eval { Thruk::Utils::IO::read($file) };
+                $username = $1 if defined $raw && $raw =~ m/"username" : ?"([^"]*)"/mx;
+                $uniq->{$username} = 1;
+                if(defined $username && $active > $min5) {
+                    $active_5m++;
+                    $uniq5m->{$username} = 1;
+                }
+            }
+            closedir($dh);
+        }
+    }
+    $c->metrics->set('sessions_total', $total, "total number of thruk sessions");
+    $c->metrics->set('sessions_uniq_user_total', scalar keys %{$uniq}, "total number of uniq users");
+    $c->metrics->set('sessions_active_5min_total', $active_5m, "total number of active thruk sessions (active during the last 5 minutes)");
+    $c->metrics->set('sessions_uniq_user_5min_total', scalar keys %{$uniq5m}, "total number of uniq users active during the last 5 minutes");
+}
+
+######################################################
 # REST PATH: GET /thruk/stats
 # lists thruk statistics.
 register_rest_path_v1('GET', qr%^/thruk/stats$%mx, \&_rest_get_thruk_stats, ['authorized_for_system_information']);
@@ -2483,8 +2524,8 @@ sub _rest_get_thruk_stats {
         $cache->{'last_metrics_update'} = time();
         $c->cache->set("global", $cache);
 
-        # gather session metrics
-        &_rest_get_thruk_sessions($c);
+        # gather session metrics without full session scan
+        _rest_get_thruk_sessions_metrics($c);
 
         # gather user metrics
         &_rest_get_thruk_users($c, undef, undef, 1);
