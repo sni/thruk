@@ -37,6 +37,7 @@ use warnings;
 use strict;
 use Cpanel::JSON::XS qw/encode_json decode_json/;
 use Data::Dumper;
+use File::Copy qw/copy/;
 use URI::Escape qw/uri_escape/;
 
 use Thruk ();
@@ -49,6 +50,12 @@ use Thruk::Utils::Log qw/:all/;
 use Thruk::Utils::OAuth ();
 
 ################################################################################
+my %created_fixtures;
+my $generator_pid = $$;
+END {
+    _cleanup_fixtures() if defined $generator_pid && $$ == $generator_pid;
+}
+
 my $c = Thruk::Utils::CLI->new()->get_c();
 Thruk::Utils::set_user($c, username => '(cli)', auth_src => "scripts", internal => 1, superuser => 1);
 $c->stash->{'is_admin'} = 1;
@@ -344,6 +351,33 @@ sub _update_cmds {
 }
 
 ################################################################################
+sub _cleanup_fixtures {
+    for my $file (keys %created_fixtures) {
+        if((-e $file || -l $file) && !unlink($file)) {
+            warn("cannot remove documentation fixture $file: $!\n");
+            next;
+        }
+        delete $created_fixtures{$file};
+    }
+}
+
+################################################################################
+sub _fixtures_match {
+    my($file, $test_file) = @_;
+    my $content = Thruk::Utils::IO::read($file);
+    my $expected = Thruk::Utils::IO::read($test_file);
+    my $json = Cpanel::JSON::XS->new->utf8->canonical->allow_nonref;
+    my $normalized = eval { $json->encode($json->decode($expected)) };
+    if(defined $normalized) {
+        my $actual = eval { $json->encode($json->decode($content)) };
+        return defined $actual && $actual eq $normalized;
+    }
+    $content =~ s/\s+//gmx;
+    $expected =~ s/\s+//gmx;
+    return $content eq $expected;
+}
+
+################################################################################
 sub _update_docs {
     my($c, $output_file, $json_file) = @_;
 
@@ -356,21 +390,30 @@ sub _update_docs {
     my($paths, $keys, $docs) = Thruk::Controller::rest_v1::get_rest_paths($c);
     my $etc_path = $c->config->{'etc_path'};
     my $var_path = $c->config->{'var_path'};
-    my $dashboard_file = $etc_path.'/panorama/test-9999.tab';
-    my $bp_file = $etc_path.'/bp/test-9999.tbp';
-    my $broadcast_file = $var_path.'/broadcast/test-9999-broadcast.json';
-    my $downtime_file = $var_path.'/downtimes/test-9999.tsk';
-    my $report_file = $var_path.'/reports/test-9999.rpt';
-    `mkdir -p "$etc_path/panorama" && cp "$root/t/scenarios/cli_api/omd/skel/etc/thruk/panorama/1.tab" "$dashboard_file"`;
-    die("cannot copy documentation dashboard to $dashboard_file\n") if $?;
-    `mkdir -p "$etc_path/bp" && cp "$root/t/scenarios/cli_api/omd/skel/etc/thruk/bp/1.tbp" "$bp_file"`;
-    die("cannot copy documentation BP to $bp_file\n") if $?;
-    `mkdir -p "$var_path/broadcast" && cp "$root/t/scenarios/rest_api/omd/broadcast.json" "$broadcast_file"`;
-    die("cannot copy documentation broadcast to $broadcast_file\n") if $?;
-    `mkdir -p "$var_path/downtimes" && cp "$root/t/scenarios/cli_api/omd/skel/var/thruk/downtimes/1.tsk" "$downtime_file"`;
-    die("cannot copy documentation downtime to $downtime_file\n") if $?;
-    `mkdir -p "$var_path/reports" && cp "$root/t/scenarios/cli_api/omd/skel/var/thruk/reports/1.rpt" "$report_file"`;
-    die("cannot copy documentation report to $report_file\n") if $?;
+    my $dashboard_file = $etc_path.'/panorama/9999.tab';
+    my $bp_file        = $etc_path.'/bp/9999.tbp';
+    my $broadcast_file = $var_path.'/broadcast/9999-broadcast.json';
+    my $downtime_file  = $var_path.'/downtimes/9999.tsk';
+    my $report_file    = $var_path.'/reports/9999.rpt';
+    my $skel           = "$root/t/scenarios/cli_api/omd/skel";
+    my %fixtures = (
+        $dashboard_file => "$skel/etc/thruk/panorama/1.tab",
+        $bp_file        => "$skel/etc/thruk/bp/1.tbp",
+        $broadcast_file => "$root/t/scenarios/rest_api/omd/broadcast.json",
+        $downtime_file  => "$skel/var/thruk/downtimes/1.tsk",
+        $report_file    => "$skel/var/thruk/reports/1.rpt",
+    );
+    for my $file (keys %fixtures) {
+        next unless -e $file || -l $file;
+        die("refusing to overwrite existing documentation fixture: $file\n")
+            if -l $file || !-f $file || !_fixtures_match($file, $fixtures{$file});
+        delete $fixtures{$file};
+    }
+    for my $file (keys %fixtures) {
+        Thruk::Utils::IO::mkdir_r(Thruk::Base::dirname($file));
+        $created_fixtures{$file} = 1;
+        copy($fixtures{$file}, $file) or die("cannot copy documentation fixture to $file: $!\n");
+    }
     my $system_api_key = $c->sub_request('/r/v1/thruk/api_keys', 'POST', {comment => 'test', system => '1', roles => 'admin', force_user => 'test'});
     die("failed to create system api_key: ".($system_api_key->{'message'} || 'unknown error')."\n") unless $system_api_key && $system_api_key->{'private_key'};
     my $api_key = $c->sub_request('/r/v1/thruk/api_keys', 'POST', {comment => 'test', username => 'restapidocs'});
@@ -546,11 +589,7 @@ sub _update_docs {
         close($fh);
     }
 
-    unlink($bp_file);
-    unlink($dashboard_file);
-    unlink($broadcast_file);
-    unlink($downtime_file);
-    unlink($report_file);
+    _cleanup_fixtures();
     unlink($api_key->{'file'});
     unlink($api_key->{'file'}.'.stats');
     unlink($system_api_key->{'file'});
