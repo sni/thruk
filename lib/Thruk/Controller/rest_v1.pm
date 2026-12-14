@@ -2273,6 +2273,20 @@ sub _rest_get_thruk_sessions {
     $c->stats->profile(begin => "_rest_get_thruk_sessions");
     my $is_admin = $c->check_user_roles('admin') ? 1 : 0;
 
+    # with a limit and no sort, filter or aggregation, only the first n
+    # sessions are needed, so stop reading session files early.
+    # not possible for non-admins (own sessions only) and id lookups
+    my $stop_at;
+    if(!$id && $is_admin) {
+        my $limit = $c->req->parameters->{'limit'};
+        if($limit && $limit > 0
+            && !$c->req->parameters->{'sort'}
+            && !_has_aggregation_functions($c)
+            && !scalar @{_get_filter($c, PRE_STATS)}) {
+            $stop_at = $limit + ($c->req->parameters->{'offset'} || 0);
+        }
+    }
+
     my $data         = [];
     my $total_number = 0;
     my $total_5min   = 0;
@@ -2307,6 +2321,7 @@ sub _rest_get_thruk_sessions {
         delete $session_data->{'csrf_token'};    # also not public
         delete $session_data->{'current_roles'}; # for internal use
         push @{$data}, $session_data;
+        last if($stop_at && scalar @{$data} >= $stop_at);
     }
     $c->stats->profile(end => "_rest_get_thruk_sessions");
     if($id) {
@@ -2316,10 +2331,13 @@ sub _rest_get_thruk_sessions {
         $data = $data->[0];
         return($data);
     }
-    $c->metrics->set('sessions_total', $total_number, "total number of thruk sessions");
-    $c->metrics->set('sessions_uniq_user_total', scalar keys %{$uniq}, "total number of uniq users");
-    $c->metrics->set('sessions_active_5min_total', $total_5min, "total number of active thruk sessions (active during the last 5 minutes)");
-    $c->metrics->set('sessions_uniq_user_5min_total', scalar keys %{$uniq5min}, "total number of uniq users active during the last 5 minutes");
+    # metrics need the full scan, only set them if all sessions were read
+    unless($stop_at) {
+        $c->metrics->set('sessions_total', $total_number, "total number of thruk sessions");
+        $c->metrics->set('sessions_uniq_user_total', scalar keys %{$uniq}, "total number of uniq users");
+        $c->metrics->set('sessions_active_5min_total', $total_5min, "total number of active thruk sessions (active during the last 5 minutes)");
+        $c->metrics->set('sessions_uniq_user_5min_total', scalar keys %{$uniq5min}, "total number of uniq users active during the last 5 minutes");
+    }
 
     return($data);
 }
