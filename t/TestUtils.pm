@@ -1418,8 +1418,30 @@ sub js_init {
 }
 
 #################################################
+# chromium runs in its own process group (WMC daemonizes it via setsid),
+# so killing only the parent pid orphans the renderers and GPU process.
+# Kill the whole group and wait for it to exit.
+sub _chrome_kill_group {
+    my($mech) = @_;
+    my @pids = @{ $mech->{pid} // [] };
+    for my $pid (@pids) {
+        kill('TERM', -$pid);
+    }
+    my $deadline = time() + 5;
+    while(time() < $deadline
+        and grep { kill(0, -$_) and kill(0, $_) } @pids) {
+        sleep 0.1;
+    }
+    for my $pid (@pids) {
+        next unless kill(0, -$pid) or kill(0, $pid);
+        kill('KILL', -$pid);
+        kill('KILL', $pid);
+    }
+}
+
 sub js_deinit {
     our $mech;
+    _chrome_kill_group($mech);
     $mech->close();
     # File::Temp CLEANUP=1 cannot remove the profile dir while chrome is
     # still writing to it, so remove it ourselves after the process exited;
@@ -1621,6 +1643,9 @@ sub time_milli_str {
 END {
     our $cookie_file;
     unlink($cookie_file) if defined $cookie_file;
+    # kill the browser if the test died before js_deinit ran
+    our $mech;
+    _chrome_kill_group($mech) if $mech;
 }
 
 #################################################
