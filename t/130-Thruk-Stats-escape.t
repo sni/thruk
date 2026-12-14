@@ -33,7 +33,7 @@ my $html2 = $stats2->report_html();
 unlike($html2, qr{<svg/onload=PROFILE_MARKER>}, "debug hints are not emitted as raw markup");
 like($html2,   qr{&lt;svg/onload=PROFILE_MARKER&gt;}, "debug hints are escaped as text");
 
-# captured stack lines are attacker-influenced (Carp::longmess includes the
+# captured stack lines are attacker-influenced (the Carp stack trace includes the
 # request URL) and must be escaped in the <pre> body too
 my $stats4 = Thruk::Stats->new;
 $stats4->enable;
