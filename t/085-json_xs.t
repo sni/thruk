@@ -22,10 +22,13 @@ sub check_json_xs {
     return if($filter && $file !~ m%$filter%mx);
     return if $file =~ m|v1.88.tab|gmx;
     $found++;
-    ok($file, $file);
-    my $out = `grep -n JSON::XS "$file" | grep -v Cpanel::JSON::XS`;
-    if($out) {
-        fail($file." uses JSON::XS instead of Cpanel::JSON::XS");
+    open(my $fh, '<', $file) or die("cannot open $file: $!");
+    while(my $line = <$fh>) {
+        if(index($line, 'JSON::XS') >= 0 && index($line, 'Cpanel::JSON::XS') < 0) {
+            fail($file." uses JSON::XS instead of Cpanel::JSON::XS");
+            return;
+        }
     }
+    pass($file);
     return;
 }
