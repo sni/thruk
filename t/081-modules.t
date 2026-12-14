@@ -7,7 +7,7 @@ use Thruk::Utils::IO ();
 
 plan skip_all => 'Author test. Set $ENV{TEST_AUTHOR} to a true value to run.' unless $ENV{TEST_AUTHOR};
 
-my $cachefile   = $ENV{'THRUK_TEST_MODULES_CACHE'} || '/tmp/thruk-mod-cache.'.$>.'.json';
+my $cachefile   = $ENV{'THRUK_TEST_MODULES_CACHE'} || '/var/tmp/thruk-mod-cache.'.$>.'.json';
 my $cache       = {};
 my $checkscript = './script/thruk_format_perl_modules';
 my $scripthash  = Thruk::Utils::Crypt::hexdigest(Thruk::Utils::IO::read($0).Thruk::Utils::IO::read($checkscript));

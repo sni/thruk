@@ -11,7 +11,7 @@ use Test::More;
 use Thruk::Utils::Crypt ();
 use Thruk::Utils::IO ();
 
-my $cachefile  = $ENV{'THRUK_CRITIC_CACHE_FILE'} || '/tmp/perl-critic-cache.'.$>.'.json';
+my $cachefile  = $ENV{'THRUK_CRITIC_CACHE_FILE'} || '/var/tmp/perl-critic-cache.'.$>.'.json';
 my $cache      = {};
 my $rcfile     = 't/perlcriticrc';
 my $extrahash  = Thruk::Utils::Crypt::hexdigest(Thruk::Utils::IO::read($0).Thruk::Utils::IO::read($rcfile));
