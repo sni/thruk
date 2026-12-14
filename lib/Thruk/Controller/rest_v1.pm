@@ -2510,6 +2510,8 @@ sub _rest_get_thruk_sessions_metrics {
     $c->metrics->set('sessions_uniq_user_total', scalar keys %{$uniq}, "total number of uniq users");
     $c->metrics->set('sessions_active_5min_total', $active_5m, "total number of active thruk sessions (active during the last 5 minutes)");
     $c->metrics->set('sessions_uniq_user_5min_total', scalar keys %{$uniq5m}, "total number of uniq users active during the last 5 minutes");
+
+    return;
 }
 
 ######################################################
@@ -2520,7 +2522,7 @@ sub _rest_get_thruk_stats {
     my($c, undef) = @_;
 
     my $cache = $c->cache->get("global");
-    if(!$cache->{'last_metrics_update'} || $cache->{'last_metrics_update'} < time() -30) {
+    if($ENV{'THRUK_SKIP_CACHE'} || !$cache->{'last_metrics_update'} || $cache->{'last_metrics_update'} < time() -30) {
         $cache->{'last_metrics_update'} = time();
         $c->cache->set("global", $cache);
 
