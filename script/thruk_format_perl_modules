@@ -151,6 +151,7 @@ sub _parse_file {
     my $blocks = {};
     my $lastblock;
     my $cur_used;
+    my $instring; # quote char of a string literal open from a previous line
 
     for my $line (split/\n/mx, $content) {
         chomp($line);
@@ -180,11 +181,11 @@ sub _parse_file {
         $test =~ s|'<Component[^']*'||gmx;
         $test =~ s|\`\s*grep.*\`||gmx;
         $test =~ s|"\s*grep[^"]*\"||gmx;
-        $test =~ s|'[^']*'\s*=>\s*'[^']*'||gmx;       # '/'=> 'Thruk::Controller::Root::index',
-        $test =~ s|=>\s+'[^']*'||gmx;       # '/'=> 'Thruk::Controller::Root::index',
-        $test =~ s|,\s*'[^']*'||gmx;        # [ '^/thruk/r/v1.*' ,'Thruk::Controller::rest_v1::index' ],
-        $test =~ s|eq\s+'[^']*'||gmx;       # ref ... eq 'Thruk::Context'
-        $test =~ s|ne\s+'[^']*'||gmx;       # ... ne 'Thruk::Context'
+        $test =~ s%'(?:\\.|[^'])*'\s*=>\s+'(?:\\.|[^'])*'%%gmx;       # '/'=> 'Thruk::Controller::Root::index',
+        $test =~ s%=>\s+'(?:\\.|[^'])*'%%gmx;      # '/'=> 'Thruk::Controller::Root::index',
+        $test =~ s%,\s*'(?:\\.|[^'])*'%%gmx;  # [ '^/thruk/r/v1.*' ,'Thruk::Controller::rest_v1::index' ],
+        $test =~ s%eq\s+'(?:\\.|[^'])*'%%gmx;      # ref ... eq 'Thruk::Context'
+        $test =~ s%ne\s+'(?:\\.|[^'])*'%%gmx;      # ... ne 'Thruk::Context'
         $test =~ s|=\s+'[^']*'||gmx;        # ... = 'Thruk::Context'
         $test =~ s|=\s+"[^"]*"||gmx;        # ... = "Thruk::Context"
         $test =~ s|"better\ use\ [^"]*"||gmx; # "better use Time::HiRes::sleep directly"
@@ -305,6 +306,20 @@ sub _parse_file {
             my $mod = $1;
             $lastblock->{'modules'}->{$mod} = 2;
             $test = "";
+        }
+
+        # strip string literals, incl. multi-line ones still open on this line
+        if(defined $instring) {
+            # inside a string from a previous line
+            $instring = undef if $test !~ s/.*?\Q$instring\E//mx;
+        }
+        while($test =~ /((['"])(?:\\.|(?!\2).)*\2|['"])/gmx) {
+            next if substr($test, pos($test)) =~ m/^\./mx; # string in concatenation, module name inside still counts
+            if($test =~ s/\Q$1\E//) {
+                next;
+            }
+            $instring = $1; # unterminated quote, keep until next line
+            last;
         }
 
         if($test =~ m/Dumper\(/mx) {
