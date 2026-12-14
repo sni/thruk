@@ -336,7 +336,7 @@ sub _update_cmds {
     $content .= $cmd_dump;
 
     $output_file = 'cmd.pm.tst' if $ENV{'TEST_MODE'};
-    open(my $fh, '>', $output_file) or die("cannot write to ".$output_file.': '.$@);
+    open(my $fh, '>', $output_file) or die("cannot write to ".$output_file.': '.$!);
     print $fh $content;
     close($fh);
 
@@ -532,14 +532,14 @@ sub _update_docs {
     $content =~ s/\ +$//gmx;
 
     $output_file = $output_file.'.tst' if $ENV{'TEST_MODE'};
-    open(my $fh, '>', $output_file) or die("cannot write to ".$output_file.': '.$@);
+    open(my $fh, '>', $output_file) or die("cannot write to ".$output_file.': '.$!);
     print $fh $content;
     close($fh);
 
     if($json_file && !$ENV{'TEST_MODE'}) {
         my $content = Thruk::Utils::IO::read($json_file);
         $content =~ s/^__DATA__\n.*$/__DATA__\n/gsmx;
-        open(my $fh, '>', $json_file) or die("cannot write to ".$json_file.': '.$@);
+        open(my $fh, '>', $json_file) or die("cannot write to ".$json_file.': '.$!);
         my $raw_dump = Cpanel::JSON::XS->new->utf8->canonical->pretty->indent_length(1)->space_before(0)->encode($raw_json);
         print $fh $content;
         print $fh $raw_dump;
@@ -575,7 +575,7 @@ sub _update_cmds_list {
     }
 
     $file = $file.'.tst' if $ENV{'TEST_MODE'};
-    open(my $fh, '>', $file) or die("cannot write to ".$file.': '.$@);
+    open(my $fh, '>', $file) or die("cannot write to ".$file.': '.$!);
     print $fh $content;
     close($fh);
 }

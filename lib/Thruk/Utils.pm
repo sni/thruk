@@ -2383,7 +2383,7 @@ sub update_cron_file {
     if($c->config->{'cron_pre_edit_cmd'}) {
         local $< = $> if $< == 0; # set real and effective uid to user, crontab will still be run as root on some systems otherwise
         my($fh2, $tmperror) = File::Temp::tempfile();
-        Thruk::Utils::IO::close($fh2, $tmperror);
+        CORE::close($fh2);
         my $cmd = $c->config->{'cron_pre_edit_cmd'}." 2>>".$tmperror;
         my($rc, $output) = Thruk::Utils::IO::cmd($cmd);
         my $errors = Thruk::Utils::IO::read($tmperror);
