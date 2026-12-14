@@ -11,6 +11,8 @@ next:
             - reject shell metacharacters in federation-derived site names
           - Panorama:
             - parse grid responses as JSON
+            - resolve grid renderer and action handler names without eval
+            - parse grafana dashboard source responses as JSON
           - Rest:
             - strip credentials from /sites backend addresses
 

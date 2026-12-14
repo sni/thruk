@@ -285,6 +285,19 @@ Ext.define('TP.PanletGrid', {
     }
 });
 
+/* resolve a dotted name like 'TP.render_date' to a function without eval */
+TP.resolveDottedFunction = function(name) {
+    if(typeof name != 'string' || !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(name)) {
+        return(undefined);
+    }
+    var parts = name.split('.');
+    var obj = window[parts[0]];
+    for(var i=1; i<parts.length && obj != undefined; i++) {
+        obj = obj[parts[i]];
+    }
+    return(Ext.isFunction(obj) ? obj : undefined);
+};
+
 TP.extractDataFields = function(panel, data) {
     var fields = [];
     for(var key in data.columns) {
@@ -292,9 +305,10 @@ TP.extractDataFields = function(panel, data) {
             fields.push(data.columns[key].dataIndex);
         }
         for(var key2 in data.columns[key]) {
-            /* this is usually a function, so eval it */
+            /* this is usually a function name like 'TP.render_date' */
             if(key2 == 'renderer') {
-                eval('data.columns[key][key2]=' + data.columns[key][key2]);
+                var fn = TP.resolveDottedFunction(data.columns[key][key2]);
+                if(fn) { data.columns[key][key2] = fn; }
             }
             if(Ext.isIE && key2 == 'headerIE') {
                 data.columns[key]['header'] = data.columns[key]['headerIE'];
@@ -305,7 +319,8 @@ TP.extractDataFields = function(panel, data) {
             if(key2 == 'items') {
                 for(var x=0; x<data.columns[key][key2].length; x++) {
                     if(data.columns[key][key2][x].handler) {
-                        eval('data.columns[key][key2][x]["handler"]=' + data.columns[key][key2][x].handler);
+                        var fn2 = TP.resolveDottedFunction(data.columns[key][key2][x].handler);
+                        if(fn2) { data.columns[key][key2][x].handler = fn2; }
                     }
                 }
             }

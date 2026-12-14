@@ -97,7 +97,7 @@ Ext.define('TP.PanletGrafana', {
                             data = data.replace(/^[\s\S]*<br>\{/, '{');
                             data = data.replace(/<br><\/pre>$/, '');
                             data = data.replace(/\n/g, '');
-                            eval('data = '+data+";");
+                            data = JSON.parse(data);
                         }
                         catch(e) { debug(e); }
                         var sources = [];
