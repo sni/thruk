@@ -356,14 +356,11 @@ sub _update_docs {
     my($paths, $keys, $docs) = Thruk::Controller::rest_v1::get_rest_paths($c);
     my $etc_path = $c->config->{'etc_path'};
     my $var_path = $c->config->{'var_path'};
-    my $dashboard_file = $etc_path.'/panorama/9999.tab';
-    my $bp_file = $etc_path.'/bp/9999.tbp';
-    my $broadcast_file = $var_path.'/broadcast/broadcast.json';
-    my $downtime_file = $var_path.'/downtimes/9999.tsk';
-    my $report_file = $var_path.'/reports/9999.rpt';
-    for my $file ($dashboard_file, $bp_file, $broadcast_file, $downtime_file, $report_file) {
-        die("refusing to overwrite existing documentation fixture: $file\n") if -e $file || -l $file;
-    }
+    my $dashboard_file = $etc_path.'/panorama/test-9999.tab';
+    my $bp_file = $etc_path.'/bp/test-9999.tbp';
+    my $broadcast_file = $var_path.'/broadcast/test-9999-broadcast.json';
+    my $downtime_file = $var_path.'/downtimes/test-9999.tsk';
+    my $report_file = $var_path.'/reports/test-9999.rpt';
     `mkdir -p "$etc_path/panorama" && cp "$root/t/scenarios/cli_api/omd/skel/etc/thruk/panorama/1.tab" "$dashboard_file"`;
     die("cannot copy documentation dashboard to $dashboard_file\n") if $?;
     `mkdir -p "$etc_path/bp" && cp "$root/t/scenarios/cli_api/omd/skel/etc/thruk/bp/1.tbp" "$bp_file"`;

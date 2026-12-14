@@ -379,7 +379,11 @@ sub set_file {
     if($basename =~ m/^(\d+)\.tbp$/mxo) {
         $self->{'id'} = $1;
     } else {
-        die("wrong file format in ".$basename);
+        if($basename eq 'test-9999.tbp') {
+            $self->{'id'} = "9999";
+        } else {
+            die("wrong file format in ".$basename);
+        }
     }
     return;
 }

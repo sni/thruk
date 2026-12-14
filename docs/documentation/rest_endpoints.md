@@ -104,6 +104,7 @@ lists host / service check statistics.
 | `services_passive_state_change_sum` | number | % | sum state change over all passive services |
 | `services_passive_sum` | number |  | number of passive services |
 
+
 ### `POST /cmd` {#post-cmd}
 
 Sends any command.
@@ -177,6 +178,7 @@ Returns differences between filesystem and stashed config changes.
 | `output` | string |  | diff output |
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 
+
 ### `POST /config/discard` {#post-configdiscard}
 
 Reverts stashed configuration changes.
@@ -195,6 +197,7 @@ returns all config files
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 | `readonly` | boolean |  | readonly flag |
 
+
 ### `GET /config/fullobjects` {#get-configfullobjects}
 
 Returns list of all objects with templates expanded.
@@ -211,6 +214,7 @@ Used templates are saved to the :TEMPLATES attribute
 | `:TEMPLATES` | array_of_strings |  | list of used template |
 | `:TYPE` | string |  | object type, ex.: host |
 
+
 ### `GET /config/objects` {#get-configobjects}
 
 Returns list of all objects with their raw config.
@@ -225,6 +229,7 @@ Use /config/fullobjects to get the full expanded config.
 | `:PEER_NAME` | string |  | name of remote site |
 | `:READONLY` | boolean |  | flag whether file is readonly |
 | `:TYPE` | string |  | object type, ex.: host |
+
 
 ### `POST /config/objects` {#post-configobjects}
 
@@ -273,6 +278,7 @@ Returns result from Thruks config precheck. The precheck does not require change
 | `errors` | array_of_strings |  | list of errors encountered |
 | `failed` | boolean |  | boolean flag whether configuration check has failed or not |
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
+
 
 ### `POST /config/reload` {#post-configreload}
 
@@ -366,6 +372,7 @@ Additional attributes added by Thruk:
 | `in_host_notification_period` | boolean |  | Whether the contact is currently in its host notification period |
 | `in_service_notification_period` | boolean |  | Whether the contact is currently in its service notification period |
 | `modified_attributes_list` | array_of_strings |  | A list of all modified attributes |
+
 
 ### `GET /contacts/<name>` {#get-contactsname}
 
@@ -472,6 +479,7 @@ hash of livestatus contacts totals statistics.
 |-----------|------|------|-------------|
 | `total` | number |  | total number of contacts |
 
+
 ### `GET /downtimes` {#get-downtimes}
 
 lists livestatus downtimes.
@@ -495,6 +503,7 @@ Additional attributes added by Thruk:
 | `num_services_hard_ok` | number |  | Number of services in hard OK state |
 | `num_services_hard_unknown` | number |  | Number of services in hard UNKNOWN state |
 | `num_services_hard_warn` | number |  | Number of services in hard WARNING state |
+
 
 ### `GET /hostgroups/<name>` {#get-hostgroupsname}
 
@@ -537,6 +546,7 @@ Optional arguments:
 | `time_unreachable_percent` | number | % | time unreachable in percent of total time |
 | `time_up` | number | s | total seconds in state up |
 | `time_up_percent` | number | % | time up in percent of total time |
+
 
 ### `POST /hostgroups/<name>/cmd/...` {#post-hostgroupsnamecmd}
 
@@ -732,6 +742,7 @@ Optional arguments:
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
 
+
 ### `GET /hostgroups/<name>/stats` {#get-hostgroupsnamestats}
 
 hash of livestatus hostgroup statistics.
@@ -760,6 +771,7 @@ Additional attributes added by Thruk:
 | `passive_checks_disabled` | boolean |  | Whether passive checks are disabled |
 | `pending` | number |  | Number of pending hosts |
 | `pending_and_disabled` | number |  | Number of pending hosts with checks disabled |
+
 
 ### `GET /hosts` {#get-hosts}
 
@@ -794,6 +806,7 @@ Additional attributes added by Thruk:
 | `modified_attributes_list` | array_of_strings |  | A list of all modified attributes |
 | `notes_expanded` | string |  | The notes with the most important macros expanded |
 | `notes_url_expanded` | string |  | The notes url with the most important macros expanded |
+
 
 ### `GET /hosts/<name>` {#get-hostsname}
 
@@ -840,6 +853,7 @@ Optional arguments:
 | `time_unreachable_percent` | number | % | time unreachable in percent of total time |
 | `time_up` | number | s | total seconds in state up |
 | `time_up_percent` | number | % | time up in percent of total time |
+
 
 ### `POST /hosts/<name>/cmd/...` {#post-hostsnamecmd}
 
@@ -1019,6 +1033,7 @@ Removes all currently active downtimes for this host.
 
 This command does not require any arguments.
 
+
 ### `POST /hosts/<name>/cmd/del_all_host_comments` {#post-hostsnamecmddel_all_host_comments}
 
 Sends the DEL_ALL_HOST_COMMENTS command.
@@ -1035,6 +1050,7 @@ Required arguments:
 
   * comment_id
 
+
 ### `POST /hosts/<name>/cmd/del_downtime` {#post-hostsnamecmddel_downtime}
 
 Removes downtime by id for this host.
@@ -1042,6 +1058,7 @@ Removes downtime by id for this host.
 Required arguments:
 
   * downtime_id
+
 
 ### `POST /hosts/<name>/cmd/delay_host_notification` {#post-hostsnamecmddelay_host_notification}
 
@@ -1204,6 +1221,7 @@ Add host note to core log.
 Required arguments:
 
   * log
+
 
 ### `POST /hosts/<name>/cmd/process_host_check_result` {#post-hostsnamecmdprocess_host_check_result}
 
@@ -1400,6 +1418,7 @@ supports wildcards for: `<name>`
 | `peer_name` | string |  | name as defined in Thruk::Backend component configuration |
 | `peer_section` | string |  | section as defined in Thruk::Backend component configuration |
 
+
 ### `GET /hosts/<name>/config` {#get-hostsnameconfig}
 
 Returns configuration for given host.
@@ -1446,6 +1465,7 @@ Optional arguments:
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
 
+
 ### `GET /hosts/<name>/services` {#get-hostsnameservices}
 
 lists services for given host.
@@ -1491,6 +1511,7 @@ supports hostgroup filter, ex. GET /hosts/availability?hostgroup=foo
 | `time_up` | number | s | total seconds in state up |
 | `time_up_percent` | number | % | time up in percent of total time |
 
+
 ### `GET /hosts/outages` {#get-hostsoutages}
 
 list of outages for all hosts.
@@ -1513,6 +1534,7 @@ Optional arguments:
 | `plugin_output` | string |  | last plugin output during outage |
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
+
 
 ### `GET /hosts/stats` {#get-hostsstats}
 
@@ -1563,6 +1585,7 @@ hash of livestatus host statistics.
 | `up_and_disabled_passive` | number |  | number of passive up hosts which have active checks disabled |
 | `up_and_scheduled` | number |  | number of up hosts which are in a scheduled downtime |
 
+
 ### `GET /hosts/totals` {#get-hoststotals}
 
 hash of livestatus host totals statistics.
@@ -1578,6 +1601,7 @@ its basically a reduced set of /hosts/stats.
 | `unreachable_and_unhandled` | number |  | number of unreachable hosts which are neither acknowledged nor in scheduled downtime |
 | `up` | number |  | number of up hosts |
 
+
 ### `GET /index` {#get-index}
 
 lists all available rest urls.
@@ -1587,6 +1611,7 @@ lists all available rest urls.
 | `description` | string |  | description of the url |
 | `protocol` | string |  | protocol to use for this url |
 | `url` | string |  | the rest url |
+
 
 ### `GET /lmd/sites` {#get-lmdsites}
 
@@ -1618,6 +1643,7 @@ lists connected sites. Only available if LMD (`use_lmd`) is enabled.
 | `response_time` | number | s | response time in seconds |
 | `section` |  |  | thruks section |
 | `status` | string |  | connection status of this site |
+
 
 ### `GET /logs` {#get-logs}
 
@@ -1651,6 +1677,7 @@ Additional attributes added by Thruk:
 | `time` | time |  | Timestamp of the log entry (unix timestamp) |
 | `type` | string |  | Type of the log entry |
 
+
 ### `GET /processinfo` {#get-processinfo}
 
 lists livestatus sites status.
@@ -1668,6 +1695,7 @@ Additional attributes added by Thruk:
 | `peer_addr` | string |  | Address of the peer (ip:port or unix socket) |
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 | `peer_name` | string |  | name as defined in Thruk::Backend component configuration |
+
 
 ### `GET /processinfo/stats` {#get-processinfostats}
 
@@ -1694,6 +1722,7 @@ Additional attributes added by Thruk:
 | `service_checks` | number |  | Number of service checks |
 | `service_checks_rate` | number |  | Service checks per second |
 
+
 ### `GET /servicegroups` {#get-servicegroups}
 
 lists livestatus servicegroups.
@@ -1709,6 +1738,7 @@ Additional attributes added by Thruk:
 | `num_services_hard_warn` | number |  | Number of services in hard WARNING state |
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 | `peer_name` | string |  | name as defined in Thruk::Backend component configuration |
+
 
 ### `GET /servicegroups/<name>` {#get-servicegroupsname}
 
@@ -1756,6 +1786,7 @@ Optional arguments:
 | `time_unknown_percent` | number | % | time unknown in percent of total time |
 | `time_warning` | number | s | total seconds in state warning |
 | `time_warning_percent` | number | % | time warning in percent of total time |
+
 
 ### `POST /servicegroups/<name>/cmd/...` {#post-servicegroupsnamecmd}
 
@@ -1951,6 +1982,7 @@ Optional arguments:
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
 
+
 ### `GET /servicegroups/<name>/stats` {#get-servicegroupsnamestats}
 
 hash of livestatus servicegroup statistics.
@@ -1981,6 +2013,7 @@ Additional attributes added by Thruk:
 | `ok_and_disabled_active` | number |  | Number of services in OK state with active checks disabled |
 | `ok_and_disabled_passive` | number |  | Number of services in OK state with passive checks disabled |
 
+
 ### `GET /services` {#get-services}
 
 lists livestatus services.
@@ -1999,6 +2032,7 @@ Additional attributes added by Thruk:
 | `comments_with_info` | string |  | A list of all comments with id, author, comment, entry_type, expires and expire_time |
 | `custom_variable_names` | array_of_strings |  | A list of the names of all custom variables |
 | `custom_variable_values` | array_of_strings |  | A list of the values of the custom variables |
+
 
 ### `GET /services/<host>/<service>` {#get-serviceshostservice}
 
@@ -2045,6 +2079,7 @@ Optional arguments:
 | `time_unknown_percent` | number | % | time unknown in percent of total time |
 | `time_warning` | number | s | total seconds in state warning |
 | `time_warning_percent` | number | % | time warning in percent of total time |
+
 
 ### `POST /services/<host>/<service>/cmd/...` {#post-serviceshostservicecmd}
 
@@ -2211,6 +2246,7 @@ Removes all currently active downtimes for this service.
 
 This command does not require any arguments.
 
+
 ### `POST /services/<host>/<service>/cmd/del_all_svc_comments` {#post-serviceshostservicecmddel_all_svc_comments}
 
 Sends the DEL_ALL_SVC_COMMENTS command.
@@ -2227,6 +2263,7 @@ Required arguments:
 
   * comment_id
 
+
 ### `POST /services/<host>/<service>/cmd/del_downtime` {#post-serviceshostservicecmddel_downtime}
 
 Removes downtime by id for this service.
@@ -2234,6 +2271,7 @@ Removes downtime by id for this service.
 Required arguments:
 
   * downtime_id
+
 
 ### `POST /services/<host>/<service>/cmd/delay_svc_notification` {#post-serviceshostservicecmddelay_svc_notification}
 
@@ -2332,6 +2370,7 @@ Add service note to core log.
 Required arguments:
 
   * log
+
 
 ### `POST /services/<host>/<service>/cmd/process_service_check_result` {#post-serviceshostservicecmdprocess_service_check_result}
 
@@ -2452,6 +2491,7 @@ supports wildcards for: `<host>` and `<service>`
 | `peer_section` | string |  | section as defined in Thruk::Backend component configuration |
 | `service_description` | string |  | service name |
 
+
 ### `GET /services/<host>/<service>/config` {#get-serviceshostserviceconfig}
 
 Returns configuration for given service.
@@ -2492,6 +2532,7 @@ Optional arguments:
 | `service` | string |  | service description (only for service outages) |
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
+
 
 ### `GET /services/availability` {#get-servicesavailability}
 
@@ -2535,6 +2576,7 @@ Optional arguments:
 | `time_warning` | number | s | total seconds in state warning |
 | `time_warning_percent` | number | % | time warning in percent of total time |
 
+
 ### `GET /services/outages` {#get-servicesoutages}
 
 list of outages for all services.
@@ -2558,6 +2600,7 @@ Optional arguments:
 | `service` | string |  | service description (only for service outages) |
 | `start` | time |  | unix timestamp of outage start |
 | `type` | string |  | log entry type |
+
 
 ### `GET /services/stats` {#get-servicesstats}
 
@@ -2620,6 +2663,7 @@ livestatus service statistics.
 | `warning_on_down_host` | number |  | number of unhandled warning services on down hosts |
 | `warning_soft` | number |  | number of warning services in soft state |
 
+
 ### `GET /services/totals` {#get-servicestotals}
 
 livestatus service totals statistics.
@@ -2636,6 +2680,7 @@ its basically a reduced set of /services/stats.
 | `unknown_and_unhandled` | number |  | number of unknown services which are neither acknowledged nor in scheduled downtime |
 | `warning` | number |  | number of warning services |
 | `warning_and_unhandled` | number |  | number of warning services which are neither acknowledged nor in scheduled downtime |
+
 
 ### `GET /sites` {#get-sites}
 
@@ -2657,6 +2702,7 @@ lists configured backends
 | `section` | string |  | section name |
 | `status` | boolean |  | 0 (OK), 1 (DOWN) |
 | `type` | string |  | type of the backend |
+
 
 ### `POST /system/cmd/...` {#post-systemcmd}
 
@@ -3067,6 +3113,7 @@ hash of basic information about this thruk instance
 | `extra_version` | string |  | might contain omd version |
 | `extra_link` | string |  | contains link from extra_versions product |
 
+
 ### `GET /thruk/api_keys` {#get-thrukapi_keys}
 
 lists api keys
@@ -3084,6 +3131,7 @@ lists api keys
 | `roles` | array_of_strings |  | list of roles this key is limited too |
 | `superuser` | string |  | flag whether this a global superuser key and not bound to a specific user |
 | `user` | string |  | username of key owner |
+
 
 ### `POST /thruk/api_keys` {#post-thrukapi_keys}
 
@@ -3128,6 +3176,7 @@ lists business processes.
 | `template` | string |  | naemon template used for the generated object |
 | `time` | number | s | calculation duration |
 
+
 ### `POST /thruk/bp` {#post-thrukbp}
 
 create new business process.
@@ -3162,6 +3211,7 @@ Additional attributes added by Thruk:
 | `_type` | string |  | object type: "host" or "service" |
 | `host_name` | string |  | host name (added to host rows for uniformity with service rows) |
 
+
 ### `GET /thruk/bp/<nr>/objects/recursive` {#get-thrukbpnrobjectsrecursive}
 
 combined list of hosts and services including all transitively linked BPs.
@@ -3174,6 +3224,7 @@ Additional attributes added by Thruk:
 |-----------|------|------|-------------|
 | `_type` | string |  | object type: "host" or "service" |
 | `host_name` | string |  | host name (added to host rows for uniformity with service rows) |
+
 
 ### `POST /thruk/bp/<nr>/refresh` {#post-thrukbpnrrefresh}
 
@@ -3203,6 +3254,7 @@ lists broadcasts
 | `raw_text` | string |  | raw broadcast text |
 | `template` | string |  | flag whether this broadcast is a template |
 | `text` | string |  | processed broadcast message |
+
 
 ### `POST /thruk/broadcasts` {#post-thrukbroadcasts}
 
@@ -3239,6 +3291,7 @@ lists cluster nodes
 | `pids` | array_of_strings |  | list of current process ids of this node |
 | `response_time` | number | s | response time in seconds |
 | `version` | string |  | version information of this node |
+
 
 ### `GET /thruk/cluster/<id>` {#get-thrukclusterid}
 
@@ -3288,6 +3341,7 @@ lists thruk jobs.
 | `time` | number | s | duration in seconds |
 | `user` | string |  | username of the owner |
 
+
 ### `GET /thruk/jobs/<id>` {#get-thrukjobsid}
 
 get thruk job status for given id.
@@ -3326,6 +3380,7 @@ lists logcache statistics
 | `status` | string |  | human readable status |
 | `update_duration` | number | s | duration of last update run in seconds |
 
+
 ### `POST /thruk/logcache/update` {#post-thruklogcacheupdate}
 
 runs the logcache delta update.
@@ -3352,6 +3407,7 @@ lists all panorama dashboards.
 | `tab` | string |  | structure of global dashboard settings |
 | `ts` | time |  | timestamp of last modification |
 | `user` | string |  | owner of this dashboard |
+
 
 ### `GET /thruk/panorama/<nr>` {#get-thrukpanoramanr}
 
@@ -3393,6 +3449,7 @@ lists recurring downtimes.
 | `service` | array_of_strings |  | list of services |
 | `servicegroup` | array_of_strings |  | list of servicegroups |
 | `target` | string |  | sets the type of the downtime, ex. host or hostgroup |
+
 
 ### `POST /thruk/recurring_downtimes` {#post-thrukrecurring_downtimes}
 
@@ -3436,6 +3493,7 @@ list of reports.
 | `to` | string |  | email to address if this report is send by mail |
 | `user` | string |  | owner |
 
+
 ### `POST /thruk/reports` {#post-thrukreports}
 
 create new report.
@@ -3461,6 +3519,7 @@ report for given number.
 | `template` | string |  | report template. |
 | `to` | string |  | email address the report email. |
 | `user` | string |  | owner of the report. |
+
 
 ### `POST /thruk/reports/<nr>` {#post-thrukreportsnr}
 
@@ -3498,6 +3557,7 @@ lists thruk sessions.
 | `roles` | string |  | extra session roles |
 | `username` | string |  | username of this session |
 
+
 ### `GET /thruk/sessions/<id>` {#get-thruksessionsid}
 
 get thruk sessions status for given id.
@@ -3520,6 +3580,7 @@ lists thruk statistics.
 | `users_locked_total` | number |  | total number of locked thruk users |
 | `users_total` | number |  | total number of thruk users |
 
+
 ### `GET /thruk/users` {#get-thrukusers}
 
 lists thruk user profiles.
@@ -3536,6 +3597,7 @@ lists thruk user profiles.
 | `locked` | boolean |  | flag whether account is locked or not |
 | `roles` | array_of_strings |  | list of roles for this user |
 | `tz` | string |  | users selected timezone |
+
 
 ### `GET /thruk/users/<id>` {#get-thrukusersid}
 
@@ -3574,6 +3636,7 @@ Additional attributes added by Thruk:
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 | `peer_name` | string |  | name as defined in Thruk::Backend component configuration |
 
+
 ### `GET /timeperiods/<name>` {#get-timeperiodsname}
 
 lists timeperiods for given name.
@@ -3583,6 +3646,7 @@ alias for `/timeperiods?name=<name>`
 |-----------|------|------|-------------|
 | `peer_key` | string |  | id as defined in Thruk::Backend component configuration |
 | `peer_name` | string |  | name as defined in Thruk::Backend component configuration |
+
 
 ### `GET /timeperiods/<name>/config` {#get-timeperiodsnameconfig}
 
@@ -3600,3 +3664,4 @@ Update timeperiods configuration partially.
 ### `DELETE /timeperiods/<name>/config` {#delete-timeperiodsnameconfig}
 
 Deletes given timeperiod from configuration.
+

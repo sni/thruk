@@ -32,6 +32,7 @@ SH
 chmod 0755, "$root/bin/pandoc";
 write_file('bin/pod2man', <<'SH');
 #!/bin/sh
+printf '.TH thruk 3 2026-01-02 "perl v5.40.1" "Manual"\n'
 printf 'converted POD\n'
 if [ "$POD_FAIL" = 1 ]; then exit 1; fi
 SH
@@ -68,7 +69,17 @@ chdir $root or die $!;
 
     $ENV{POD_FAIL} = 0;
     is(system('bash', $updater), 0, 'POD generation succeeds');
-    is(read_file('docs/manpages/thruk.3'), "converted POD\n", 'successful POD output replaces the old manual');
+    like(read_file('docs/manpages/thruk.3'), qr/converted POD\n\z/, 'successful POD output replaces the old manual');
+
+    my $old = qq{.TH thruk 3 2025-01-01 "perl v5.38.0" "Manual"\nconverted POD\n};
+    write_file('docs/manpages/thruk.3', $old);
+    utime 1, 1, 'docs/manpages/thruk.3', 'docs/manpages/thruk.8';
+    is(system('bash', $updater), 0, 'regeneration succeeds with newer sources');
+    is(read_file('docs/manpages/thruk.3'), $old, 'date and Perl version alone do not replace the page');
+    for my $page (qw/thruk.3 thruk.8/) {
+        is((stat("docs/manpages/$page"))[9], 1, "unchanged $page keeps its timestamp");
+        is_deeply([glob("docs/manpages/$page.*")], [], "comparison leaves no temporary $page file");
+    }
 }
 chdir $cwd or die $!;
 done_testing();
