@@ -192,13 +192,14 @@ open(my $fh, '>', $output_file) or die "cannot write $output_file: $!";
 print $fh $content;
 close($fh);
 
-print $updated ? "Updated __DATA__ section of $output_file (header preserved)\n" : "Generated $output_file\n";
-printf "  Tables: %d\n", scalar keys %table_paths;
-printf "  Endpoints: %d\n", scalar keys %output;
+print $updated ? "updated $output_file (header preserved)" : "generated $output_file";
+printf(" (Tables: %d, Endpoints: %d)\n", (scalar keys %table_paths), (scalar keys %output));
 
 # Report tables in source but not mapped
 for my $table (sort keys %table_columns) {
     if (!exists $table_paths{$table}) {
+        next if $table eq 'columns';
+        next if $table eq 'statehist';
         printf "  WARNING: unmapped table '%s' (%d columns)\n", $table, scalar @{$table_columns{$table}};
     }
 }
