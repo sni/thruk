@@ -3,7 +3,7 @@ use strict;
 use Test::More;
 
 BEGIN {
-    my $tests = 7;
+    my $tests = 11;
     plan tests => $tests;
 }
 
@@ -114,12 +114,45 @@ test_file($data_folder.'/1660200901.debian11.txt', {
             'procs'     => { 'other' => { 'cpu' => '7.3', 'num' => 134, 'mem' => '8.1', 'res' => 34, 'virt' => 253 } },
 });
 
+# broken process line must be skipped, not fatal
+{
+    my $badfile = '/tmp/1797332643.log';
+    my $gz      = $badfile.'.gz';
+    open(my $fh, '>', $badfile) or BAIL_OUT("cannot write $badfile: $!");
+    print $fh "top - 13:34:28 up 227 days, 22:05,  2 users,  load average: 3.68, 3.34, 2.87\n";
+    print $fh "Tasks: 149 total,   2 running, 147 sleeping,   0 stopped,   0 zombie\n";
+    print $fh "Cpu(s):  3.6%us,  3.1%sy,  0.0%ni, 90.1%id,  2.9%wa,  0.1%hi,  0.2%si,  0.0%st\n";
+    print $fh "Mem:   1026752k total,  1010732k used,    16020k free,     2716k buffers\n";
+    print $fh "Swap:  2350072k total,    87980k used, 2262092k free,   497788k cached\n";
+    print $fh "\n";
+    print $fh "  PID USER      PR  NI  VIRT  RES  SHR S %CPU %MEM    TIME+  COMMAND\n";
+    print $fh " 7020 build     20   0  4228  596  400 R   93  0.1   0:02.36 gzip\n";
+    print $fh "2422857 root    refox-esr -contentproc -isForBrowser -prefsHandle 0:60526 -prefMapHandle 1:385580 -parentPid 9296 -crashHelperPid 9305\n";
+    close($fh);
+    `gzip -f $badfile`;
+    # also mix in a file which zcat cannot read
+    my $badfile2 = '/tmp/1797332644.log';
+    open(my $fh2, '>', $badfile2) or BAIL_OUT("cannot write $badfile2: $!");
+    print $fh2 "top - 13:35:28 up 227 days, 22:05,  2 users,  load average: 1.00, 1.00, 1.00\n";
+    print $fh2 "Tasks: 2 total,   1 running, 1 sleeping,   0 stopped,   0 zombie\n";
+    close($fh2);
+    `gzip -f $badfile2`;
+    `head -c 15 $badfile2.gz > ${badfile2}.gz.cut && mv ${badfile2}.gz.cut $badfile2.gz`;
+    my($d, $bad, $unreadable) = Thruk::OMD::Top::Parser::LinuxTop::_extract_top_data(undef, [$gz, $badfile2.'.gz']);
+    ok($d && keys %{$d} == 1, 'broken line skipped without dying');
+    my $data = $d->{(keys %{$d})[0]};
+    is($data->{'procs'}{'other'}{'num'}, 1, 'only valid line counted');
+    is($bad->{'unknown'} // 0, 1, 'broken line reported per file');
+    is($unreadable->{$badfile2.'.gz'} // 0, 1, 'unreadable file reported');
+    unlink($gz, $badfile2.'.gz');
+}
+
 ###########################################################
 sub test_file {
     my($file, $expected) = @_;
     my $basefile = Thruk::Base::basename($file);
     `cat $file | gzip > /tmp/$basefile.gz`;
-    my $d = Thruk::OMD::Top::Parser::LinuxTop::_extract_top_data(undef, ['/tmp/'.$basefile.'.gz']);
+    my($d) = Thruk::OMD::Top::Parser::LinuxTop::_extract_top_data(undef, ['/tmp/'.$basefile.'.gz']);
     unlink('/tmp/'.$basefile.'.gz');
     my $data = $d->{(keys %{$d})[0]};
     delete $data->{'time'};

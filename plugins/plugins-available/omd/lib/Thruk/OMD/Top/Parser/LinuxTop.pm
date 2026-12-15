@@ -221,7 +221,19 @@ sub top_graph_details {
 
     # now read all zip files at once
     my $proc_found = {};
-    my $data       = _extract_top_data($c, \@file_list, undef, $pattern, $proc_found, $truncated, $pid);
+    my($data, $bad_files, $unreadable) = _extract_top_data($c, \@file_list, undef, $pattern, $proc_found, $truncated, $pid);
+    if(keys %{$bad_files} || keys %{$unreadable}) {
+        my $nfiles = scalar(keys %{$bad_files}) + scalar(keys %{$unreadable});
+        my $msg    = sprintf("skipped broken top data in %d file%s", $nfiles, $nfiles == 1 ? '' : 's');
+        my @det   = map { sprintf("%s (%d broken lines)", $_, $bad_files->{$_}) } sort keys %{$bad_files};
+        push @det, "$_ (unreadable)" for sort keys %{$unreadable};
+        Thruk::Utils::set_message($c, {
+            'style'   => 'fail_message',
+            'msg'     => $msg,
+            'details' => join("\n", @det),
+        });
+        $c->log->warn("omd top: $msg");
+    }
 
     my $totalColor = "#000000";
     if($c->stash->{'theme'} =~ m/dark/mi) {
@@ -332,7 +344,7 @@ sub top_graph_data {
         }
     }
     $lastfile = Thruk::Base::basename($lastfile);
-    my $d    = _extract_top_data($c, [$self->{'folder'}."/".$lastfile], 1);
+    my($d) = _extract_top_data($c, [$self->{'folder'}."/".$lastfile], 1);
     my @times = sort keys %{$d};
     my $data = $d->{$time} // $d->{$times[0]};
     $data->{'file'} = $lastfile;
@@ -348,7 +360,7 @@ sub _extract_top_data {
     $c->stats->profile(comment => sprintf("parsing %d files", scalar(@{$files}))) if $c;
 
     my $result          = {};
-    return $result if scalar @{$files} == 0;
+    return($result, {}, {}) if scalar @{$files} == 0;
 
     my($pid, $wtr, $rdr, @lines);
     $pid = open3($wtr, $rdr, $rdr, 'zcat', @{$files});
@@ -359,7 +371,7 @@ sub _extract_top_data {
     if(defined $1) {
         @startdate = localtime($1);
     } else {
-        return;
+        return($result, {}, {});
     }
 
     my $proc_started    = 0;
@@ -370,6 +382,9 @@ sub _extract_top_data {
     my $last_min  = -1;
     my $last_line;
     my $lineNum = 0;
+    # broken files to warn about in the report
+    my %bad_files;
+    my %unreadable;
     eval {
         while(my $line = <$rdr>) {
             $lineNum++;
@@ -380,6 +395,11 @@ sub _extract_top_data {
             if($line =~ m/^FILE:(.*)$/mxo) {
                 $curfile = $1;
                 $lineNum = 0;
+                next;
+            }
+            elsif($line =~ m/^gzip:\s+(\S+):\s/mxo) {
+                # zcat writes errors for unreadable files to the same stream
+                $unreadable{$1} = 1;
                 next;
             }
             elsif($line =~ m/^top\s+\-\s+(\d+):(\d+):(\d+)\s+up.*?average:\s*([\.\d]+),\s*([\.\d]+),\s*([\.\d]+)/mxo) {
@@ -488,6 +508,11 @@ sub _extract_top_data {
                 next if $proc[0] eq 'PID';
                 next if $filter && $filter ne $proc[0];
                 next if $proc[0] !~ m/^\d+/mx;
+                # %CPU and %MEM are not validated elsewhere, skip them if not numeric
+                if($proc[8] !~ m/^\d+([.][\d]+)?$/mx || $proc[9] !~ m/^\d+([.][\d]+)?$/mx) {
+                    $bad_files{$curfile // 'unknown'}++;
+                    next;
+                }
                 my $key = 'other';
                 for (@{$pattern}) {
                     if($line =~ $_->[0]) {
@@ -495,24 +520,39 @@ sub _extract_top_data {
                         last;
                     }
                 }
-                $cur->{procs}->{$key} = {} unless defined $cur->{procs}->{$key};
-                my $procs = $cur->{procs}->{$key};
-                $procs->{num}  += 1;
-                $procs->{cpu}  += $proc[8];
+                # _normalize_mem dies on invalid values, catch it and skip the line
                 my $virt;
                 if($proc[4] =~ m/^[\d\.]+$/mxo) {
                     $virt += int($proc[4]/1024);
                 } else {
-                    $virt += &_normalize_mem($proc[4]);
+                    $virt = eval {
+                        local $@ = "";
+                        &_normalize_mem($proc[4]);
+                    };
+                    if($@) {
+                        $bad_files{$curfile // 'unknown'}++;
+                        next;
+                    }
                 }
-                $procs->{virt} += $virt;
                 my $res;
                 if($proc[5] =~ m/^[\d\.]+$/mxo) {
                     $res += int($proc[5]/1024);
                 } else {
-                    $res += &_normalize_mem($proc[5]);
+                    $res = eval {
+                        local $@ = "";
+                        &_normalize_mem($proc[5]);
+                    };
+                    if($@) {
+                        $bad_files{$curfile // 'unknown'}++;
+                        next;
+                    }
                 }
-                $procs->{res} += $res;
+                $cur->{procs}->{$key} = {} unless defined $cur->{procs}->{$key};
+                my $procs = $cur->{procs}->{$key};
+                $procs->{num}  += 1;
+                $procs->{cpu}  += $proc[8];
+                $procs->{virt} += $virt;
+                $procs->{res}  += $res;
                 $procs->{mem} += $proc[9]; # in percent
                 if($with_raw) {
                     push(@proc, $virt, $res);
@@ -533,7 +573,7 @@ sub _extract_top_data {
     if($cur) { $result->{$cur->{time}} = $cur; }
 
     $c->stats->profile(end => "_extract_top_data") if $c;
-    return($result);
+    return($result, \%bad_files, \%unreadable);
 }
 
 ##########################################################
