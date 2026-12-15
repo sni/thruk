@@ -8,7 +8,7 @@ BEGIN {
     import TestUtils;
 }
 
-plan tests => 242;
+plan tests => 248;
 
 ###########################################################
 # test thruks script path
@@ -23,9 +23,12 @@ $ENV{'THRUK_TEST_AUTH_USER'} = "omdadmin";
 
 _set_lmd(0);
 _run_tests();
+# Prevent cron jobs from starting LMD during the switch.
+TestUtils::test_command({ cmd => '/usr/bin/env omd stop crontab' });
 _set_lmd(1);
 _run_tests();
 _set_lmd(0);
+TestUtils::test_command({ cmd => '/usr/bin/env omd start crontab' });
 
 ###########################################################
 sub _run_tests {

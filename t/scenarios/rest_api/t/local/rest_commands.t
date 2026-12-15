@@ -8,7 +8,7 @@ BEGIN {
     import TestUtils;
 }
 
-plan tests => 55;
+plan tests => 61;
 
 ###########################################################
 # test thruks script path
@@ -26,7 +26,8 @@ TestUtils::test_command({
 });
 
 ###########################################################
-# enable lmd and try again
+# Prevent cron jobs from starting LMD during the switch.
+TestUtils::test_command({ cmd => '/usr/bin/env omd stop crontab' });
 TestUtils::test_command({
     cmd  => '/usr/bin/env sed -i etc/thruk/thruk_local.d/lmd.conf -e s/\#use_lmd_core=.*/use_lmd_core=1/g',
     like => ['/^$/'],
@@ -46,6 +47,7 @@ TestUtils::test_command({
     cmd  => '/usr/bin/env sed -i etc/thruk/thruk_local.d/lmd.conf -e s/^.*use_lmd_core=.*/#use_lmd_core=1/g',
     like => ['/^$/'],
 });
+TestUtils::test_command({ cmd => '/usr/bin/env omd start crontab' });
 
 ###########################################################
 # rest downtime duration
