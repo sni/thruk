@@ -162,7 +162,7 @@ sub get_auth_filter {
                 push @filter, [ Thruk::Utils::combine_filter(
                     '-or', [
                         {'service_contacts' => { '>=' => $user_name }},
-                        @{_adjust_log_filter_prefix(permissions_filter($c, 'services'))},
+                        @{_adjust_filter_prefix(permissions_filter($c, 'services'), 'services', $type)},
                     ],
                 )];
             } else {
@@ -170,7 +170,7 @@ sub get_auth_filter {
                     '-or', [
                         {'service_contacts' => { '>=' => $user_name }},
                         {'host_contacts' => { '>=' => $user_name }},
-                        @{_adjust_log_filter_prefix(permissions_filter($c, 'services'))},
+                        @{_adjust_filter_prefix(permissions_filter($c, 'services'), 'services', $type)},
                     ],
                 )];
             }
@@ -185,7 +185,7 @@ sub get_auth_filter {
                                             [Thruk::Utils::combine_filter(
                                                                 '-or', [
                                                                     {'host_contacts' => { '>=' => $user_name }},
-                                                                    @{_adjust_log_filter_prefix(permissions_filter($c, 'hosts'))},
+                                                                    @{_adjust_filter_prefix(permissions_filter($c, 'hosts'), 'hosts', $type)},
                                                                 ],
                                             )],
                                            'service_description' => undef,
@@ -195,7 +195,7 @@ sub get_auth_filter {
                                             [Thruk::Utils::combine_filter(
                                                 '-or', [
                                                     {'host_contacts' => { '>=' => $user_name }},
-                                                    @{_adjust_log_filter_prefix(permissions_filter($c, 'hosts'))},
+                                                    @{_adjust_filter_prefix(permissions_filter($c, 'hosts'), 'hosts', $type)},
                                                 ],
                                             )],
                                             'service_description' => undef,
@@ -265,7 +265,7 @@ sub get_auth_filter {
             my $service = $type eq 'hosts' ? undef : { '!=' => undef };
             push @filter, { '-and' => [
                 { service_description => $service },
-                _adjust_log_filter_prefix($rules, $type),
+                _adjust_filter_prefix($rules, $type, 'log'),
             ]};
         }
 
@@ -432,12 +432,12 @@ sub _filter_dups {
 }
 
 ##############################################
-sub _adjust_log_filter_prefix {
-    my($filter, $type) = @_;
+sub _adjust_filter_prefix {
+    my($filter, $type, $table) = @_;
 
     if(ref $filter eq 'ARRAY') {
         for my $f (@{$filter}) {
-            _adjust_log_filter_prefix($f, $type);
+            _adjust_filter_prefix($f, $type, $table);
         }
 
         return $filter;
@@ -445,7 +445,7 @@ sub _adjust_log_filter_prefix {
     if(ref $filter eq 'HASH') {
         for my $key (sort keys %{$filter}) {
             if($key eq '-and' || $key eq '-or') {
-                _adjust_log_filter_prefix($filter->{$key}, $type);
+                _adjust_filter_prefix($filter->{$key}, $type, $table);
                 next;
             }
 
@@ -453,9 +453,16 @@ sub _adjust_log_filter_prefix {
             my $newKey;
             if(   $key eq 'name')        { $newKey = 'host_name'; }
             elsif($key eq 'description') { $newKey = 'service_description'; }
-            elsif($type eq 'hosts')      { $newKey = 'current_host_'.$key; }
-            elsif($key =~ m/^host_/mx)   { $newKey = 'current_'.$key; }
-            else                         { $newKey = 'current_service_'.$key; }
+            elsif($table eq 'log') {
+                # log table uses current_host_* / current_service_* columns
+                if($type eq 'hosts')    { $newKey = 'current_host_'.$key; }
+                elsif($key =~ m/^host_/mx) { $newKey = 'current_'.$key; }
+                else                    { $newKey = 'current_service_'.$key; }
+            }
+            # comments/downtimes tables use host_* / service_* columns
+            elsif($key =~ m/^host_/mx) { $newKey = $key; } # already prefixed, e.g. host_name
+            elsif($type eq 'hosts')    { $newKey = 'host_'.$key; }
+            else                       { $newKey = 'service_'.$key; }
 
             if($key ne $newKey) {
                 $filter->{$newKey} = delete $filter->{$key};

@@ -2,7 +2,7 @@ use warnings;
 use strict;
 use Test::More;
 
-plan tests => 23;
+plan tests => 26;
 
 BEGIN {
     use lib('t');
@@ -150,6 +150,44 @@ ok($c->user, "user object exists");
     $filter = Thruk::Utils::Auth::permissions_filter($c, 'services', 1);
     is_deeply($filter, [], "service filter is correct");
 };
+
+################################################################################
+# comments/downtimes auth filter must use the columns of those tables
+# (host_* / service_*), not hosts, services or log table columns
+{
+    local $c->config->{'use_authentication'} = 1;
+    local $c->config->{'logcache'} = 0;
+    local $c->user->{'roles'} = [];
+    local $c->user->{'permissions'} = [{
+        hosts          => ['alpha'],
+        services       => ['Disk'],
+        with_services  => '2',
+        hst_custom_var => 'TEST', hst_custom_op => '=', hst_custom_val => '1',
+        svc_custom_var => 'TEST', svc_custom_op => '=', svc_custom_val => '2',
+    }];
+    # collect all columns the backend sees, from the serialized filter
+    require Monitoring::Livestatus::Class::Lite;
+    my $cols = sub {
+        my($filter) = @_;
+        my %seen;
+        for my $line (@{Monitoring::Livestatus::Class::Lite::filter_statement($filter, 'F:')}) {
+            my($col) = $line =~ m/^\w+:+\s+(\S+)/mx; # skip group lines like F:Or: 2
+            $seen{$col} = 1 if defined $col && length $col;
+        }
+        return [sort keys %seen];
+    };
+    my $expected = [ sort qw/host_contacts host_custom_variables host_name
+                                 service_contacts service_custom_variables service_description/ ];
+    is_deeply($cols->(Thruk::Utils::Auth::get_auth_filter($c, 'comments')), $expected,
+              "comments filter uses only columns of the comments table");
+    is_deeply($cols->(Thruk::Utils::Auth::get_auth_filter($c, 'downtimes')), $expected,
+              "downtimes filter uses only columns of the downtimes table");
+    is_deeply($cols->(Thruk::Utils::Auth::get_auth_filter($c, 'log')),
+              [ sort qw/current_host_contacts current_host_custom_variables
+                           current_service_contacts current_service_custom_variables
+                           host_name service_description/ ],
+              "log filter still uses columns of the log table");
+}
 
 ################################################################################
 
