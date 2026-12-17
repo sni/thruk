@@ -277,6 +277,12 @@ END
     <th>Check Type</th>
     <td>[% IF obj.check_type == 0 %]ACTIVE[% ELSE %]PASSIVE[% END %]</td>
   </tr>
+  [% IF obj.exists('check_source') %]
+  <tr>
+    <th>Check Source</th>
+    <td>[% IF obj.check_source %][% obj.check_source | html %][% ELSE %]N/A[% END %]</td>
+  </tr>
+  [% END %]
   <tr>
     <th>Check Latency / Duration</th>
     <td>

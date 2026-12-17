@@ -164,6 +164,8 @@
           <td class='[% class %] check_interval text-center'>[% h.check_interval | html %]</td>
         [% ELSIF col.field == "check_period" %]
           <td class='[% class %] check_period text-center'>[% h.check_period | html %]</td>
+        [% ELSIF col.field == "check_source" %]
+          <td class='[% class %] check_source'>[% h.check_source | html %]</td>
         [% ELSIF col.field == "contacts" %]
           <td class='[% class %] contacts truncate'>[% h.contacts.join(', ') | html %]</td>
         [% ELSIF col.field == "comments" %]

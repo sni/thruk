@@ -138,6 +138,7 @@ Ext.define('TP.formFilterSelect', {
             'search':              ['~','!~','=','!='],
             'action menu':         ['~','!~','=','!='],
             'check period':        ['~','!~','=','!='],
+            'check source':        ['~','!~','=','!='],
             'command':             ['~','!~','=','!='],
             'comment':             ['~','!~','=','!='],
             'contact':             ['~','!~','=','!='],

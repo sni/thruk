@@ -583,6 +583,7 @@ sub _process_details_page {
     } else {
         push @{$extra_columns}, 'long_plugin_output';
     }
+    push @{$extra_columns}, 'check_source';
     push @{$extra_columns}, 'contacts' if ($selected_columns && $selected_columns =~ m/contacts/imx);
 
     # get all services
@@ -745,6 +746,7 @@ sub _process_hostdetails_page {
     } else {
         push @{$extra_columns}, 'long_plugin_output';
     }
+    push @{$extra_columns}, 'check_source';
     push @{$extra_columns}, 'contacts' if ($selected_columns && $selected_columns =~ m/contacts/imx);
 
     # get hosts
@@ -1327,6 +1329,8 @@ sub _process_combined_page {
         push @{$extra_svc_columns}, 'long_plugin_output';
         push @{$extra_hst_columns}, 'long_plugin_output';
     }
+    push @{$extra_svc_columns}, 'check_source';
+    push @{$extra_hst_columns}, 'check_source';
     push @{$extra_svc_columns}, 'contacts' if ( grep ( /^contacts$/ixm , @{Thruk::Base::list($selected_svc_columns)} ) );
 
     my $services = $c->db->get_services( filter => [ Thruk::Utils::Auth::get_auth_filter( $c, 'services' ), $servicefilter ],

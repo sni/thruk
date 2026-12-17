@@ -786,6 +786,7 @@ Additional attributes added by Thruk:
 | `action_url_expanded` | string |  | The action url with the most important macros expanded |
 | `check_freshness` | number |  | Whether freshness checks are activated (0/1) |
 | `check_options` | number |  | The current check option: forced, normal, freshness (0-2) |
+| `check_source` | string |  | The source of the check |
 | `checks_enabled` | number |  | Whether checks are enabled (0/1) |
 | `childs` | array_of_strings |  | A list of all direct children of the host |
 | `comments` | array_of_strings |  | A list of the ids of all comments |
@@ -2026,6 +2027,7 @@ Additional attributes added by Thruk:
 | `accept_passive_checks` | boolean |  | Whether passive service checks are accepted (0/1) |
 | `action_url_expanded` | string |  | The action url with the most important macros expanded |
 | `check_options` | string |  | The current check option: forced, normal, freshness (0-2) |
+| `check_source` | string |  | The source of the check |
 | `checks_enabled` | boolean |  | Whether checks are enabled (0/1) |
 | `comments` | string |  | A list of the ids of all comments |
 | `comments_info` | string |  | A list of all comments with id, author, comment, entry_type and entry_time |

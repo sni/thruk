@@ -45,6 +45,12 @@
       <td>[% IF obj.acknowledged %]<div class='badge WARNING'>ACTIVE</div>[% ELSE %]<div class='badge YES'>NONE</div>[% END %]</td>
     </tr>
   [% END %]
+  [% IF obj.exists('check_source') %]
+  <tr>
+    <th>Check Source</th>
+    <td>[% IF obj.check_source %][% obj.check_source | html %][% ELSE %]N/A[% END %]</td>
+  </tr>
+  [% END %]
   <tr>
     <th>Plugin Output:<br></th>
     <td class="truncate max-w-full">
