@@ -8520,6 +8520,7 @@ function getFilterTypeOptions() {
     var others = new Array(
         'Action Menu',
         'Check Period',
+        'Check Source',
         'Command',
         'Comment',
         'Contact',
@@ -8821,7 +8822,8 @@ function verify_op(event) {
          && selValue != 'action menu'
          && selValue != 'comment'
          && selValue != 'event handler'
-         && selValue != 'plugin output') {
+         && selValue != 'plugin output'
+         && selValue != 'check source') {
         // is this currently selected?
         if(x == opElem.selectedIndex) {
           // only = and != are allowed for list searches

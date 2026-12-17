@@ -295,6 +295,7 @@
               <option value="priority"[% IF s_row_data.type == 'priority' %] selected[% END %]>Business Impact</option>
               [% END %]
               <option value="check period"[% IF s_row_data.type == 'check period' %] selected[% END %]>Check Period</option>
+              <option value="check source"[% IF s_row_data.type == 'check source' %] selected[% END %]>Check Source</option>
               <option value="command"[% IF s_row_data.type == 'command' %] selected[% END %]>Command</option>
               <option value="comment"[% IF s_row_data.type == 'comment' %] selected[% END %]>Comment</option>
               <option value="contact"[% IF s_row_data.type == 'contact' %] selected[% END %]>Contact</option>

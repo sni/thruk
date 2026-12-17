@@ -1098,6 +1098,12 @@ __DATA__
      "unit": ""
     },
     {
+     "description": "The source of the check",
+     "name": "check_source",
+     "type": "string",
+     "unit": ""
+    },
+    {
      "description": "Whether checks are enabled (0/1)",
      "name": "checks_enabled",
      "type": "number",
@@ -2762,6 +2768,12 @@ __DATA__
     {
      "description": "The current check option: forced, normal, freshness (0-2)",
      "name": "check_options",
+     "type": "string",
+     "unit": ""
+    },
+    {
+     "description": "The source of the check",
+     "name": "check_source",
      "type": "string",
      "unit": ""
     },
