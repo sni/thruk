@@ -973,8 +973,9 @@ sub check_files_changed {
     $self->{'last_changed'} = 0 if $reload;
 
     if($self->{'_corefile'} && $self->{'_corefile'}->{'path'} && $self->_check_file_changed($self->{'_corefile'})) {
-        # maybe core type has changed
-        $self->_set_coretype();
+        # the core config changed, so re-read it to pick up object files and
+        # the core type, a restored model can be empty otherwise
+        $self->_set_config();
     }
 
     # since we reuse existing files, we need to remove changed files here
