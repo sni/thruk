@@ -109,7 +109,13 @@ sub report_show {
     }
 
     my $report_file = $c->config->{'var_path'}.'/reports/'.$nr.'.dat';
-    if($refresh || ! -f $report_file) {
+    # read-only users must not trigger (re)generation: it rewrites the report files,
+    # the shared .index running state and the log, and starts a background job. They
+    # may only view already-generated output (mirrors the REST and cmd.cgi read-only guards).
+    if($c->check_user_roles('authorized_for_read_only')) {
+        $refresh = 0;
+    }
+    elsif($refresh || ! -f $report_file) {
         generate_report($c, $nr);
     }
 

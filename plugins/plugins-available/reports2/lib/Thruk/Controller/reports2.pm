@@ -28,6 +28,14 @@ Thruk Controller.
 =head2 index
 
 =cut
+##########################################################
+# returns true for actions that create, change or remove a report and must be
+# denied to read-only users (everything else is a read-only view action).
+sub _action_changes_reports {
+    my($action) = @_;
+    return(defined $action && { map { $_ => 1 } qw/save clone update updatecron remove cancel email/ }->{$action} ? 1 : 0);
+}
+
 sub index {
     my ( $c ) = @_;
 
@@ -63,6 +71,12 @@ sub index {
     my $refresh = $c->req->parameters->{'refreshreport'} // 0;
 
     if(ref $action eq 'ARRAY') { $action = pop @{$action}; }
+
+    # read-only users must not change reports; mirror the REST and cmd.cgi read-only guards
+    # (lib/Thruk/Controller/rest_v1.pm, lib/Thruk/Controller/cmd.pm).
+    if($c->check_user_roles('authorized_for_read_only') && _action_changes_reports($action)) {
+        return $c->detach('/error/index/11');
+    }
 
     if($action eq 'updatecron') {
         if(Thruk::Utils::Reports::update_cron_file($c)) {
