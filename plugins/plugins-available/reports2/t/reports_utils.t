@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 47;
+    plan tests => 60;
 }
 
 BEGIN {
@@ -122,4 +122,21 @@ for my $url (@{$urls}) {
         chomp($err = $@);
         ok($err, "check_report_url('$url') rejected: $err");
     }
+}
+
+###########################################################
+# report number validation (GHSA-gj73-37mj-q268)
+{
+    my $c = TestUtils::get_c();
+    for my $nr ("1\n\$(id)", "1\r\n", "1\$(id)", "x") {
+        ok(!Thruk::Utils::Reports::report_save($c, $nr, { name => 't', template => 'sla_host.tt', params => {} }), 'report_save() refuses invalid number');
+        ok(!-e $c->{config}->{var_path}.'/reports/'.$nr.'.rpt', 'no report file for invalid number');
+    }
+    my $cmd = Thruk::Utils::Reports::_get_report_cmd($c, ["5", "1\n\$(id)"]);
+    unlike($cmd, qr/\$\(id\)/, '_get_report_cmd() contains no injected shell');
+    like($cmd, qr/report\ "5"/, '_get_report_cmd() keeps valid number');
+    like($cmd, qr/reports\/5\.log/, '_get_report_cmd() log named after first valid number');
+    $cmd = Thruk::Utils::Reports::_get_report_cmd($c, ["01"]);
+    like($cmd, qr/report\ "01"/, '_get_report_cmd() keeps leading zero');
+    ok(!eval { Thruk::Utils::Reports::_get_report_cmd($c, ["1\n\$(id)"]); 1 }, '_get_report_cmd() refuses without a valid number');
 }

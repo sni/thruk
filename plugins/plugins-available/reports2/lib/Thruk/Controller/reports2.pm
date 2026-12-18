@@ -125,7 +125,8 @@ sub index {
     }
 
     if(defined $report_nr) {
-        if($report_nr !~ m/^\d+$/mx and $report_nr ne 'new') {
+        # \A/\z so the check applies to the whole string, not per line
+        if($report_nr !~ m/\A\d+\z/x and $report_nr ne 'new') {
             Thruk::Utils::set_message( $c, { style => 'fail_message', msg => 'invalid report number: '.$report_nr });
             return $c->redirect_to($c->stash->{'url_prefix'}."cgi-bin/reports2.cgi");
         }

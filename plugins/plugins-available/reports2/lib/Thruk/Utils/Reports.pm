@@ -402,6 +402,7 @@ save a report
 =cut
 sub report_save {
     my($c, $nr, $data) = @_;
+    return unless defined $nr && ($nr eq 'new' || ($nr =~ m/\A\d+\z/x && !Thruk::Base::check_for_nasty_filename($nr)));
 
     Thruk::Utils::IO::mkdir($c->config->{'var_path'}.'/reports/');
     my $file = $c->config->{'var_path'}.'/reports/'.$nr.'.rpt';
@@ -1047,7 +1048,8 @@ sub update_cron_file {
             my $time = Thruk::Utils::get_cron_time_entry($st, $file);
             next unless defined $time;
             $combined_entries->{$time} = [] unless $combined_entries->{$time};
-            push @{$combined_entries->{$time}}, $r->{'nr'};
+            # skip invalid numbers from stored reports, so they cannot reach the shell
+            push @{$combined_entries->{$time}}, $r->{'nr'} unless Thruk::Base::check_for_nasty_filename($r->{'nr'});
         }
     }
     my $cron_entries = [];
@@ -1387,7 +1389,7 @@ sub read_report_file {
     my($c, $nr, $rdata, $noauth, $simple) = @_;
 
     my $index_file = $c->config->{'var_path'}.'/reports/.index';
-    if(!defined $nr || $nr !~ m/^\d+$/mx) {
+    if(!defined $nr || $nr !~ m/\A\d+\z/x || Thruk::Base::check_for_nasty_filename($nr)) {
         _error("not a valid report number");
         $c->stash->{errorMessage}       = "report does not exist";
         $c->stash->{errorDescription}   = "not a valid report number.";
@@ -1643,14 +1645,16 @@ sub _get_report_cmd {
     if($niceval > 0) {
         $thruk_bin = $nice.' -n '.$niceval.' '.$thruk_bin;
     }
-    $numbers = Thruk::Base::list($numbers);
-    my $cmd = sprintf("cd %s && %s '%s report \"%s\"' >/dev/null 2>%s/reports/%d.log",
+    # report numbers end up in a shell command: only safe names, kept as strings
+    my @nrs = grep { defined $_ && !Thruk::Base::check_for_nasty_filename($_) } @{Thruk::Base::list($numbers)};
+    die("invalid report number") unless scalar @nrs;
+    my $cmd = sprintf("cd %s && %s '%s report \"%s\"' >/dev/null 2>%s/reports/%s.log",
                             $c->config->{'project_root'},
                             $c->config->{'thruk_shell'},
                             $thruk_bin,
-                            join('|', @{$numbers}),
+                            join('|', @nrs),
                             $c->config->{'var_path'},
-                            $numbers->[0],
+                            $nrs[0],
                     );
     return $cmd;
 }
