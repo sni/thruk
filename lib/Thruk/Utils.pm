@@ -2090,6 +2090,9 @@ sub get_fake_session {
     $sessiondata->{'roles_restriction'} = $roles if defined $c->user->{'roles_restriction'};
     if($extra) {
         for my $key (sort keys %{$extra}) {
+            # non-superusers may only turn a fake session into a regular one, they must not
+            # change the identity or permissions of the session they create.
+            next if(!$c->user->{'superuser'} && $key ne 'fake');
             $sessiondata->{$key} = $extra->{$key};
         }
     }

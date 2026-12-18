@@ -1144,6 +1144,10 @@ sub _cmd_raw {
         }
         local $ENV{'THRUK_SKIP_CLUSTER'} = 1;
         require Thruk::Utils::Cluster;
+        if(!$c->check_user_roles('authorized_for_admin') && $function eq 'Thruk::Utils::get_fake_session' && ref $opt->{'args'} eq 'ARRAY') {
+            # remote callers without admin role get (context, session id, username, roles) only, no extra session data
+            $opt->{'args'} = [@{$opt->{'args'}}[0..3]] if scalar @{$opt->{'args'}} > 4;
+        }
         $opt->{'args'}   = Thruk::Utils::unencode_arg_refs($c, $opt->{'args'});
         my $pkg_name     = $function;
         $pkg_name        =~ s%::[^:]+$%%mx;
