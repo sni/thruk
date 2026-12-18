@@ -402,7 +402,7 @@ save a report
 =cut
 sub report_save {
     my($c, $nr, $data) = @_;
-    return unless defined $nr && ($nr eq 'new' || ($nr =~ m/\A\d+\z/x && !Thruk::Base::check_for_nasty_filename($nr)));
+    return unless defined $nr && ($nr eq 'new' || ($nr =~ m/\A\d+\z/mx && !Thruk::Base::check_for_nasty_filename($nr)));
 
     Thruk::Utils::IO::mkdir($c->config->{'var_path'}.'/reports/');
     my $file = $c->config->{'var_path'}.'/reports/'.$nr.'.rpt';
@@ -1389,7 +1389,7 @@ sub read_report_file {
     my($c, $nr, $rdata, $noauth, $simple) = @_;
 
     my $index_file = $c->config->{'var_path'}.'/reports/.index';
-    if(!defined $nr || $nr !~ m/\A\d+\z/x || Thruk::Base::check_for_nasty_filename($nr)) {
+    if(!defined $nr || $nr !~ m/\A\d+\z/mx || Thruk::Base::check_for_nasty_filename($nr)) {
         _error("not a valid report number");
         $c->stash->{errorMessage}       = "report does not exist";
         $c->stash->{errorDescription}   = "not a valid report number.";
