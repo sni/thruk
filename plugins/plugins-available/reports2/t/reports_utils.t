@@ -119,7 +119,7 @@ for my $url (@{$urls}) {
     ) {
         my $err;
         eval { Thruk::Utils::Reports::Render::check_report_url($c, $url) };
-        $err = $@;
+        chomp($err = $@);
         ok($err, "check_report_url('$url') rejected: $err");
     }
 }
