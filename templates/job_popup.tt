@@ -5,7 +5,7 @@
       <div class="js-ok   hidden badge OK text-left"><i class="fa-solid fa-check"></i> Success</div>
       <div class="js-warn hidden badge WARNING text-left"><i class="fa-solid fa-exclamation"></i> Warning</div>
       <div class="js-run  hidden badge text-left"><div class="spinner"></div>Running</div>
-      [% IF job.defined("message"); job.message; ELSE; "Job: " _ job.id; END %]
+      [% IF job.defined("message"); job.message | html; ELSE; "Job: " _ job.id | html; END %]
     </h3>
     <button class="iconOnly medium hoverable" onClick="closeModalWindow(); return false;"><i class="uil uil-times"></i></button>
   </div>
@@ -13,9 +13,9 @@
     [% text = "" %]
     [% IF job.defined("stdout"); text = job.stdout; END %]
     [% IF job.defined("stderr"); text = text _ job.stderr; END %]
-    <div class='CONSOLE p-1 overflow-y-scroll min-w-[300px] max-w-full lg:max-w-[1000px] min-h-[150px] max-h-[500px]' id='job_popup_[% job.id %]'>
+    <div class='CONSOLE p-1 overflow-y-scroll min-w-[300px] max-w-full lg:max-w-[1000px] min-h-[150px] max-h-[500px]' id="job_popup_[% job.id | html %]">
       [% FOREACH line = text.split("\n") %]
-        <div class="whitespace-pre">[% line %]</div>
+        <div class="whitespace-pre">[% line | html %]</div>
       [% END %]
     </div>
   <div class='footer'>
@@ -24,5 +24,5 @@
 </div>
 
 <script>
-  showJobOutputPopupUpdate("[% job.id %]", "[% peer %]", "job_popup_[% job.id %]", [% json_encode(job) %]);
+  showJobOutputPopupUpdate("[% escape_js(job.id) %]", "[% escape_js(peer) %]", "job_popup_[% escape_js(job.id) %]", [% json_encode(job) %]);
 </script>

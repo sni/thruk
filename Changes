@@ -33,6 +33,7 @@ next:
           - proxy: do not send local session id and api keys to http backends (GHSA-xxxh-66r4-xr2x)
           - escape all site names (GHSA-56ff-8f45-3cxc)
           - find the user for a root started thruk by the var_path from thruk.conf only (GHSA-jc34-8fc2-fwwv)
+          - fix xss in job output page (GHSA-qv29-7ff5-cfh4)
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)
