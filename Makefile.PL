@@ -27,6 +27,7 @@ requires 'HTTP::Request::Common'                  => 0;     # required by Thruk:
 requires 'Pod::Usage'                             => 0;     # required by Thruk::Utils::CL
 requires 'LWP::UserAgent'                         => 0;     # required by Thruk::UserAgent
 requires 'Net::HTTP'                              => 6.02;  # required for HTTP connections. Version required due to timeout bug
+requires 'URI'                                    => 0;     # required by Thruk::Utils::CLI
 requires 'URI::Escape'                            => 0;     # required by Thruk::Controller::Root
 requires 'HTML::Entities'                         => 0;     # required by Thruk::Utils::Filter
 requires 'Socket'                                 => 0;     # required by Monitoring::Livestatus
