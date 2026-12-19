@@ -17,6 +17,7 @@ next:
             - strip credentials from /sites backend addresses
           - Reports:
             - refuse report numbers with line breaks or shell metacharacters in reports2 (GHSA-gj73-37mj-q268)
+            - enforce readonly role (GHSA-5728-q6pp-6pw3)
           - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
 
 3.34     Sat Nov 28 18:13:44 CET 2026
