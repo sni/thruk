@@ -15,6 +15,7 @@ next:
             - resolve grid renderer and action handler names without eval
             - parse grafana dashboard source responses as JSON
             - html-escape the page title in the panorama and config tool bare templates (GHSA-j9jm-vqf2-324h)
+            - escape the icon link in panorama icon and label elements (GHSA-jh5f-jj9q-jxq3)
           - Rest:
             - strip credentials from /sites backend addresses
           - Reports:

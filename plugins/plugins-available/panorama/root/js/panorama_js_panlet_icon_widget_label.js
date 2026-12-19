@@ -305,7 +305,7 @@ Ext.define('TP.IconLabel', {
             },
             autoEl: {
                 tag:     'a',
-                href:    panel.xdata.link ? panel.xdata.link.link : '',
+                href:    panel.xdata.link ? Ext.String.htmlEncode(panel.xdata.link.link) : '', // extjs writes autoEl attributes into the markup as they are
                 target:  '',
                 onclick: "return(false);"
             },

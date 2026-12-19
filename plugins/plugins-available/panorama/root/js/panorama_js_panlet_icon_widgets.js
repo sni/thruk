@@ -1154,7 +1154,8 @@ Ext.define('TP.IconWidget', {
                 panel.removeCls('not-clickable');
                 panel.el.dom.href=xdata.link.link;
             }
-            panel.autoEl.href=xdata.link.link;
+            // extjs writes autoEl attributes into the markup as they are, so encode here
+            panel.autoEl.href=Ext.String.htmlEncode(xdata.link.link);
             if(panel.labelEl && panel.labelEl.el) {
                 panel.labelEl.el.dom.href=xdata.link.link;
                 panel.labelEl.removeCls('not-clickable');
