@@ -298,10 +298,18 @@ sub get_server {
         $server->{'host_name'} = Thruk::Config::hostname();
     }
     $server->{'host_name'} = $peer->{'name'} unless $server->{'host_name'};
+    # host_name can be federation-derived (untrusted) and is used unquoted in
+    # the ssh/ansible commands; reject unsafe values, fall back to the
+    # admin-configured peer name
+    $server->{'host_name'} = _safe_federation_value('host_name', $server->{'host_name'}) || $peer->{'name'};
     if(!$server->{'omd_site'}) {
         my $site = Thruk::Utils::get_remote_thruk_site_name($c, $peer->{'key'});
         $server->{'omd_site'}  = $site if $site;
     }
+    # omd_site has a second, federation-derived source here (get_remote_thruk_site_name
+    # reads the node-reported address); sanitize the final value so it cannot reach
+    # the ssh/ansible command line or the exported hook env
+    $server->{'omd_site'} = _safe_federation_value('omd_site', $server->{'omd_site'});
 
     if(!$server->{'last_error'} && !$c->stash->{'pi_detail'}->{$peer->{'key'}}->{'program_start'}) {
         $c->stash->{'pi_detail'}->{$peer->{'key'}}->{'program_start'} = time();
@@ -462,7 +470,7 @@ sub _runtime_data {
     $out =~ s/\r\n/\n/gmx;
     my %blocks = $out =~ m/<<<([^>]+)>>>\s*(.*?)\s*<<<>>>/sgmx;
 
-    $runtime->{'omd_version'} = $blocks{'OMD VERSION'};
+    $runtime->{'omd_version'} = _safe_federation_value('omd_version', $blocks{'OMD VERSION'});
     my $omd_addons = $blocks{'OMD ADDONS'}//'';
     $omd_addons    =~ s=/$==gmx;
     $runtime->{'omd_addons'}  = [split/\n/mx, $omd_addons];
@@ -470,7 +478,7 @@ sub _runtime_data {
     my %services = ($blocks{'OMD STATUS'} =~ m/^(\S+?)\s+(\d+)/gmx);
     $runtime->{'omd_status'} = \%services;
 
-    $runtime->{'omd_site'} = $blocks{'ID'};
+    $runtime->{'omd_site'} = _safe_federation_value('omd_site', $blocks{'ID'});
 
     my @inst = split/\n/mx, $blocks{'OMD VERSIONS'};
     my $default;
@@ -1072,7 +1080,7 @@ sub _remote_cmd {
 
     if($env) {
         for my $key (sort keys %{$env}) {
-            $cmd = sprintf('export %s="%s"; %s', $key, $env->{$key}, $cmd);
+            $cmd = sprintf('export %s=%s; %s', $key, _shell_quote($env->{$key}), $cmd);
         }
     }
 
@@ -1104,13 +1112,11 @@ sub _remote_cmd {
 
     _debug("remote cmd failed, trying ssh fallback: %s", $err) if $err;
 
-    $cmd =~ s/"/\\"/gmx;
-
     if(!$background_options && !$env && $peer->{'peer_config'}->{'options'}->{'host_name'}) {
         return(_ssh_cmd($c, $peer, $cmd, $err));
     }
 
-    my $fullcmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m shell -a \"".$cmd."\"";
+    my $fullcmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m shell -a "._shell_quote($cmd);
     return(_ansible_cmd($c, $peer, $fullcmd, $background_options, $err));
 }
 
@@ -1156,7 +1162,7 @@ sub _ssh_cmd {
     my $user_name   = _sitename($peer, $server);
     my $ssh_options = $config->{'ssh_base_options'}.' '.$config->{'ssh_options'};
 
-    my $fullcmd = sprintf('ssh %s "%s@%s" "%s"', $ssh_options, $user_name, $host_name, $cmd);
+    my $fullcmd = sprintf('ssh %s %s@%s %s', $ssh_options, $user_name, $host_name, _shell_quote($cmd));
 
     my($rc, $out) = Thruk::Utils::IO::cmd($fullcmd, { timeout => 60 });
     if($rc eq '255') {
@@ -1180,7 +1186,7 @@ sub _scp_cmd {
     my $user_name   = _sitename($peer, $server);
     my $scp_options = $config->{'scp_base_options'}.' '.$config->{'scp_options'};
 
-    my $fullcmd = sprintf('scp %s "%s" "%s@%s:%s"', $scp_options, $src, $user_name, $host_name, $target);
+    my $fullcmd = sprintf('scp %s %s %s@%s:%s', $scp_options, _shell_quote($src), $user_name, $host_name, _shell_quote($target));
 
     my($rc, $out) = Thruk::Utils::IO::cmd($fullcmd, { timeout => 60 });
     if($rc eq '0') {
@@ -1206,7 +1212,7 @@ sub _remote_script {
         my $cmd = 'bash '.$remote_path.$args;
         if($env) {
             for my $key (sort keys %{$env}) {
-                $cmd = sprintf('export %s="%s"; %s', $key, $env->{$key}, $cmd);
+                $cmd = sprintf('export %s=%s; %s', $key, _shell_quote($env->{$key}), $cmd);
             }
         }
         eval {
@@ -1252,7 +1258,7 @@ sub _remote_script {
         if($peer->{'peer_config'}->{'options'}->{'host_name'}) {
             ($rc, $out) = _scp_cmd($c, $peer, $localscript, $tmpscript);
         } else {
-            my $cmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m copy -a \"src=".$localscript." dest=".$tmpscript." mode=0700\"";
+            my $cmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m copy -a "._shell_quote("src=".$localscript." dest=".$tmpscript." mode=0700");
             ($rc, $out) = _ansible_cmd($c, $peer, $cmd, undef, $err);
             if($script_append_data) {
                 unlink($localscript);
@@ -1274,7 +1280,7 @@ sub _remote_script {
         return(_ssh_cmd($c, $peer, 'bash '.$tmpscript, $err));
     }
 
-    my $fullcmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m script -a \"".$script.$args."\"";
+    my $fullcmd = "ansible all -i "._sitename($peer, $server)."\@$host_name, -m script -a "._shell_quote($script.$args);
     return(_ansible_cmd($c, $peer, $fullcmd, $background_options, $err));
 }
 
@@ -1707,13 +1713,15 @@ sub _die_connection_error {
 sub _get_hook_env {
     my($c, $peer, $version) = @_;
     my $server = get_server($c, $peer);
+    # the update target version is admin-supplied but can reach the shell via the hook environment
+    my $update_version = _safe_federation_value('omd_version', $version);
     my $env = {
         'PEER_NAME'        => $peer->{'name'}          // '',
         'PEER_KEY'         => $peer->{'key'}           // '',
         'OMD_HOST_NAME'    => $server->{'host_name'}   // '',
         'SITE_NAME'        => $server->{'omd_site'}    // '',
         'FROM_OMD_VERSION' => $server->{'omd_version'} // '',
-        'OMD_UPDATE'       => $version                 // '',
+        'OMD_UPDATE'       => $update_version,
     };
     return($env);
 }
@@ -1739,6 +1747,29 @@ sub get_addon_modules {
         $mod->import;
     }
     return $addon_modules;
+}
+
+##########################################################
+# federation data (site name, OMD version, host name) is reported by a
+# possibly untrusted peer and later reaches ssh/ansible command lines and
+# the hook environment. Accept only safe tokens, empty unsafe values.
+sub _safe_federation_value {
+    my($field, $value) = @_;
+    return('') unless defined $value && $value ne '';
+    my %allow = ('omd_version' => qr/\A[A-Za-z0-9._+~-]+\z/mx, 'host_name' => qr/\A[A-Za-z0-9][A-Za-z0-9._:-]*\z/mx);
+    my $re = $allow{$field} // qr/\A[A-Za-z0-9][A-Za-z0-9_-]*\z/mx;
+    return($value) if $value =~ $re;
+    _warn("node-control: ignoring unsafe %s reported by a peer: %s", $field, $value);
+    return('');
+}
+
+##########################################################
+# quote a value for use in a /bin/sh command line
+sub _shell_quote {
+    my($value) = @_;
+    $value = '' unless defined $value;
+    $value =~ s/'/'\\''/gmx;
+    return(qq{'$value'});
 }
 
 ##########################################################

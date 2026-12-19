@@ -9,6 +9,7 @@ next:
           - escape X-Forwarded-For in user details
           - Node-Control:
             - reject shell metacharacters in federation-derived site names
+            - sanitize version and site names (GHSA-w48g-g27m-9hmq)
           - Panorama:
             - parse grid responses as JSON
             - resolve grid renderer and action handler names without eval
