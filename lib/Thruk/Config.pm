@@ -562,6 +562,8 @@ sub set_default_config {
 
     if(Thruk::Base->mode eq 'CLI_SETUID') {
         if(defined $uid && $> == 0) {
+            # switching to root would keep all privileges and load rc files from the var_path
+            die("'".$var_path."' is owned by root, refusing to run as root. Make sure it is owned by the thruk user and has proper groups/permissions") if $uid == 0;
             switch_user($uid, $groups, $var_path);
             _fatal("re-exec with uid $uid did not work");
         }
@@ -800,6 +802,11 @@ sub _load_config_files {
             push @{$local_files}, $path.'/thruk_local.conf' if -f $path.'/thruk_local.conf';
             last if scalar @base_files > 0;
         }
+    }
+
+    # the thruk user owns the local files, they must not pick the user root switches to and are read after the re-exec
+    if($> == 0 && Thruk::Base->mode eq 'CLI_SETUID') {
+        $local_files = [];
     }
 
     my $cfg = [];

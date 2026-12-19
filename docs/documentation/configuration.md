@@ -809,6 +809,11 @@ themes_path = ./themes
 
 Path to the var directory. Thruk stores user specific date here.
 
+If root starts the `thruk` command, it switches to the owner of this
+directory. Only the `var_path` from the `thruk.conf` selects that user.
+The `thruk_local.conf` and `thruk_local.d` are read after the switch.
+Root must not be the owner of this directory.
+
 ex.:
 
 ```apache
