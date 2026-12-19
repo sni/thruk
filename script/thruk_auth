@@ -39,8 +39,25 @@ use strict;
 BEGIN {
     ## no critic
     $ENV{'THRUK_AUTH_SCRIPT'} = 1;
-    # drop root when started as root
-    $ENV{'THRUK_MODE'} = 'CLI_SETUID';
+
+    # apache runs rewrite map programs as root: become the thruk user here, ahead of any config file or plugin.
+    # make install fills in user and group, a source checkout keeps the placeholders and stays as it is.
+    my($user, $group) = ('@THRUKUSER@', '@THRUKGROUP@');
+    if($> == 0 && $user !~ m/^\@/mx) {
+        require POSIX;
+        my $uid = getpwnam($user);
+        my $gid = getgrnam($group);
+        die("cannot switch to ".$user.":".$group.", user or group does not exist") unless(defined $uid && defined $gid);
+        my @groups = ($gid);
+        while(my($id, $members) = (getgrent())[2, 3]) {
+            push @groups, $id if grep({ $_ eq $user } split(/\s+/mx, $members));
+        }
+        $! = 0;
+        $) = join(" ", $gid, @groups);
+        die("setgroups failed: ".$!) if $!;
+        POSIX::setgid($gid) || die("setgid failed: ".$!);
+        POSIX::setuid($uid) || die("setuid failed: ".$!);
+    }
     ## use critic
 }
 

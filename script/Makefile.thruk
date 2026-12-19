@@ -220,6 +220,8 @@ local_install: local_patches
 	       -e 's+@DATADIR@+${DATADIR}+g' \
 	       -e 's+@THRUKLIBS@+${THRUKLIBS}+g' \
 	       -e 's+@HTMLURL@+${HTMLURL}+g' \
+	       -e 's+@THRUKUSER@+${THRUKUSER}+g' \
+	       -e 's+@THRUKGROUP@+${THRUKGROUP}+g' \
 	       -i ${DESTDIR}${DATADIR}/script/* \
 	       -i ${DESTDIR}${DATADIR}/thruk_auth \
 	       -i ${DESTDIR}${BINDIR}/*
