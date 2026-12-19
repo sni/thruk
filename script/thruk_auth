@@ -39,6 +39,8 @@ use strict;
 BEGIN {
     ## no critic
     $ENV{'THRUK_AUTH_SCRIPT'} = 1;
+    # drop root when started as root
+    $ENV{'THRUK_MODE'} = 'CLI_SETUID';
     ## use critic
 }
 
