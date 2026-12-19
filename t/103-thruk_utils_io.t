@@ -1,13 +1,14 @@
 use warnings;
 use strict;
-use File::Temp qw/tempfile/;
+use Cwd ();
+use File::Temp qw/tempdir tempfile/;
 use Test::More;
 use utf8;
 
 use Thruk::Utils::Encode ();
 
 plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-plan tests => 53;
+plan tests => 56;
 
 use_ok('Thruk::Utils::IO');
 use_ok('Thruk::Config');
@@ -72,3 +73,18 @@ for my $teststr (@{$testdata->{'data'}}) {
 }
 
 ################################################################################
+# a failed chmod must list the path without running it through a shell
+SKIP: {
+    skip("chmod does not fail as root", 3) if $> == 0;
+
+    my $cwd = Cwd::getcwd();
+    my $dir = tempdir(CLEANUP => 1);
+    chdir($dir);
+    my $link = $dir."/x';touch injected;'";
+    ok(symlink("/dev/null", $link), "symlink to a file we cannot chmod created");
+    local $ENV{'THRUK_TEST_NO_LOG'} = "";
+    Thruk::Utils::IO::ensure_permissions('file', $link);
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr|failed\ to\ ensure\ permissions.*\n.*\Q$link\E\ \->\ /dev/null|mx, "warning for failed chmod contains the ls output");
+    ok(!-e $dir."/injected", "no shell command from the path was run");
+    chdir($cwd);
+};

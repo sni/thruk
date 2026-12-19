@@ -324,16 +324,16 @@ sub ensure_permissions {
     # set modes
     if($mode eq 'file') {
         if($cur ne $config->{'mode_file'}) {
-            chmod(oct($config->{'mode_file'}), $path) || _warn("failed to ensure permissions (0660/$cur) with uid: ".$>." - ".$<." for ".$path.": ".$!."\n".`ls -dn '$path'`);
+            chmod(oct($config->{'mode_file'}), $path) || _warn("failed to ensure permissions (0660/$cur) with uid: ".$>." - ".$<." for ".$path.": ".$!."\n"._ls($path));
         }
     }
     elsif($mode eq 'dir') {
         if($cur ne $config->{'mode_dir'}) {
-            chmod(oct($config->{'mode_dir'}), $path) || _warn("failed to ensure permissions (0770/$cur) with uid: ".$>." - ".$<." for ".$path.": ".$!."\n".`ls -dn '$path'`);
+            chmod(oct($config->{'mode_dir'}), $path) || _warn("failed to ensure permissions (0770/$cur) with uid: ".$>." - ".$<." for ".$path.": ".$!."\n"._ls($path));
         }
     }
     else {
-        chmod($mode, $path) || _warn("failed to ensure permissions (".$mode.") with uid: ".$>." - ".$<." for ".$path.": ".$!."\n".`ls -dn '$path'`);
+        chmod($mode, $path) || _warn("failed to ensure permissions (".$mode.") with uid: ".$>." - ".$<." for ".$path.": ".$!."\n"._ls($path));
     }
 
     # change owner too if we are root
@@ -1307,6 +1307,13 @@ sub all_perl_files {
         }
     }
     return(@files);
+}
+
+##############################################
+sub _ls {
+    my($path) = @_;
+    my $out = cmd(['ls', '-dn', '--', $path]);
+    return($out);
 }
 
 ##############################################
