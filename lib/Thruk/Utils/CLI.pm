@@ -595,8 +595,12 @@ sub from_local {
 main entry point for cli commands over http(s).
 
 =cut
+## no critic (Subroutines::RequireArgUnpacking)
 sub from_fcgi {
+## use critic (Subroutines::RequireArgUnpacking)
     my($c, $data_str) = @_;
+    # empty the argument list, else each stacktrace shows the raw request with the credential and is returned to the caller
+    @_ = ();
     confess('no data?') unless defined $data_str;
     $data_str = encode_utf8($data_str);
     my $data  = decode_json($data_str);

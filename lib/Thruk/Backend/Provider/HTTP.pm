@@ -1003,7 +1003,8 @@ sub _req {
         };
         my $err = $@;
         if($err) {
-            die(sprintf("decode_json failed: %s\nrequest:\n%s\n\nresponse:\n%s\n", $err, $response->request->as_string(), $response->as_string()));
+            # our request has the auth key of this backend in its body, mask it
+            die(Thruk::Base::clean_credentials_from_string(sprintf("decode_json failed: %s\nrequest:\n%s\n\nresponse:\n%s\n", $err, $response->request->as_string(), $response->as_string())));
         }
         my $remote_version = $data->{'version'};
         $remote_version = $remote_version.'.'.$data->{'branch'} if $data->{'branch'};
@@ -1012,7 +1013,8 @@ sub _req {
             if($data->{'output'} =~ m/no\ such\ command/mx) {
                 die('backend too old, version returned: '.($remote_version || 'unknown'));
             }
-            die('internal error: '.$data->{'output'}) if $data->{'output'};
+            # the remote error can be a stacktrace which shows the request we sent, mask the auth key in it
+            die(Thruk::Base::clean_credentials_from_string('internal error: '.$data->{'output'})) if $data->{'output'};
             die('protocol error: '.Dumper($data));
         }
         if(ref $data->{'output'} eq 'ARRAY') {
@@ -1023,7 +1025,8 @@ sub _req {
                 $err =~ s/^\Qhttp backend error: \E//gmx;
                 $err =~ s/,\s*<GEN\d+>\s+line\s+1\.//gmx;
                 _debug_log_request_response($c, $response);
-                die("http backend error: ".$err);
+                # the remote error can be a stacktrace which shows the request we sent, mask the auth key in it
+                die(Thruk::Base::clean_credentials_from_string("http backend error: ".$err));
             }
             $self->_replace_peer_key($data->{'output'}->[2]);
 
