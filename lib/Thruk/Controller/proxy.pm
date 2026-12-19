@@ -130,12 +130,12 @@ sub proxy_request {
     }
     my $req = HTTP::Request->new($base_req->method, $request_url, $base_req->headers->clone);
     my $content = $base_req->content();
-    if($c->check_user_roles('admin')) {
-        my $update = _update_federate_remote_req($c, $peer, $request_url, $content);
-        if(defined $update) {
-            $content = $update;
-            $req->header('Content-Length', length($content));
-        }
+    my $update = _update_federate_remote_req($c, $peer, $url, $content);
+    if(defined $update) {
+        # a remote call carries our own secret key, do not send it without the replaced credential
+        die("forwarding remote requests requires admin permissions") unless $c->check_user_roles('admin');
+        $content = $update;
+        $req->header('Content-Length', length($content));
     }
     $req->content($content);
     # cleanup a few headers
@@ -279,9 +279,10 @@ sub _add_cookie {
 }
 ##########################################################
 sub _update_federate_remote_req {
-    my($c, $peer, $request_url, $content) = @_;
+    my($c, $peer, $url, $content) = @_;
 
-    return unless $request_url =~ m|/thruk/cgi-bin/remote.cgi$|gmx;
+    # match the requested path, the url of the next hop may point to another proxy.cgi
+    return unless $url =~ m|/thruk/cgi-bin/remote.cgi$|gmx;
     return unless $content =~ m|^\{|gmx;
 
     my $data;
