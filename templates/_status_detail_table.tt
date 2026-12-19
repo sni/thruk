@@ -100,7 +100,7 @@
             </td>
           [% END %]
         [% ELSIF col.field == "peer_name" %]
-          <td class='backend_[% peer_key %] peer_name text-center'>[% pi_detail.$peer_key.peer_name %]</td>
+          <td class='backend_[% peer_key %] peer_name text-center'>[% pi_detail.$peer_key.peer_name | html %]</td>
         [% ELSIF col.field == "description" %]
           <td class='description'>
             <div class="status col_description flex items-center min-w-max">

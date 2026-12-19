@@ -132,7 +132,7 @@
                       [% FOREACH s = interval_lengths.$i.keys.sort %]
                         [% names.push(peer_name(s)) %]
                       [% END %]
-                      [% names.sort().join(", ") %]
+                      [% names.sort().join(", ") | html %]
                     </div>
                   </div>
                 [% END %]

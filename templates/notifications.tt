@@ -148,7 +148,7 @@
             [% END %]
           </td>
           [% IF backends.size > 1 %]
-          <td>[% peer_name(n) %]</td>
+          <td>[% peer_name(n) | html %]</td>
           [% END %]
           <td class='[% statusclass %]'>[% level %]</td>
           <td>[% date_format(c, n.time) %]</td>

@@ -62,7 +62,7 @@
         [% IF backends.size > 1 %]
           <td class='[% class %] border-l-0'>
             [% IF d.peer_key.size < backends.size %]
-              [% peer_name(d).join(', ') %]
+              [% peer_name(d).join(', ') | html %]
             [% ELSE %]
             <i>all</i>
             [% END %]

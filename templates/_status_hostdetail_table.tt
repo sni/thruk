@@ -82,7 +82,7 @@
             </div>
           </td>
         [% ELSIF col.field == "peer_name" %]
-          <td class='[% class %] backend_[% peer_key %] peer_name text-center'>[% pi_detail.$peer_key.peer_name %]</td>
+          <td class='[% class %] backend_[% peer_key %] peer_name text-center'>[% pi_detail.$peer_key.peer_name | html %]</td>
         [% ELSIF col.field == "state" %]
           <td class='[% status %] state'>
             <div class='status col_state text-center'>[% status %]</div>

@@ -412,7 +412,7 @@
           </tr>
           [% FOREACH s = lmd_stats %]
           <tr>
-            <td>[% s.name %]</td>
+            <td>[% s.name | html %]</td>
             <td>[% n = reduce_number(s.bytes_send, 'B', 1024); sprintf('%.2f %s',n.0, n.1) %]</td>
             <td>[% n = reduce_number(s.bytes_received, 'B', 1024); sprintf('%.2f %s',n.0, n.1) %]</td>
             <td>[% n = reduce_number(s.bytes_send_rate, 'B', 1024); sprintf('%.2f %s',n.0, n.1) %]/s</td>

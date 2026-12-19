@@ -12,7 +12,7 @@
         <td>
           <select name="backend" size="5" multiple class="w-full">
             [% FOREACH b IN backends %]
-              <option value="[% b | html %]"[% IF backend_detail.$b.disabled != 2 && (b == backend || backend == '') %] selected[% END %]>[% backend_detail.$b.name %]</option>
+              <option value="[% b | html %]"[% IF backend_detail.$b.disabled != 2 && (b == backend || backend == '') %] selected[% END %]>[% backend_detail.$b.name | html %]</option>
             [% END %]
           </select>
         </td>

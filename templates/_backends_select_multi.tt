@@ -49,7 +49,7 @@
    %]
   [% FOREACH b = list_intersect(active_backends, backends) %]
     selected_backends.push('[% b %]');
-    options.push(new Option('[% backend_detail.$b.name %]', '[% b %]'));
+    options.push(new Option([% json_encode([backend_detail.$b.name]) %][0], '[% b %]'));
   [% END %]
 
   set_select_options('[% param_name %]', options);
@@ -61,7 +61,7 @@
 
   [% FOREACH b = list_not_intersect(backends, active_backends) %]
     available_backends.push('[% b %]');
-    options.push(new Option('[% backend_detail.$b.name %]', '[% b %]'));
+    options.push(new Option([% json_encode([backend_detail.$b.name]) %][0], '[% b %]'));
   [% END %]
 
   set_select_options('available_backends', options);

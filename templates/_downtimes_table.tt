@@ -58,7 +58,7 @@
           [% END %]
         [% END %]
         [% IF backends.size > 1 %]
-          <td class='text-center'>[% peer_name(d) %]</td>
+          <td class='text-center'>[% peer_name(d) | html %]</td>
         [% END %]
       [% END %]
       <td class='text-center'>[% date_format(c, d.entry_time) %]</td>

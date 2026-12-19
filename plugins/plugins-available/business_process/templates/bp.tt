@@ -91,7 +91,7 @@
               </div>
             </td>
             [% IF type != "local" %]
-            <td class="text-center">[% bp.site %]</td>
+            <td class="text-center">[% bp.site | html %]</td>
             [% END %]
             <td class="[% statusClass %] text-center">[% statusText %]</td>
             <td class="text-center">[% IF bp.draft %][% ELSE %][% IF bp.last_check %][% date_format(c, bp.last_check) %][% ELSE %]never[% END %][% END %]</td>

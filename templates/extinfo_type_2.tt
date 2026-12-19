@@ -20,7 +20,7 @@
             <span>This service is ambiguous:</span>
             <select name="backend">
               [% FOREACH b IN matching_backends %]
-                <option value="[% b | html %]"[% IF b == backend %] selected[% END %]>[% peer_name(b) %]</option>
+                <option value="[% b | html %]"[% IF b == backend %] selected[% END %]>[% peer_name(b) | html %]</option>
               [% END %]
             </select>
             <button>go</button>

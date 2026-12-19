@@ -43,7 +43,7 @@
       <a href="proxy.cgi/[% pd %][% remote_thruk_url %]" target="_blank">
       [% END %]
       [% IF backend_detail.$pd.name %]
-        [% backend_detail.$pd.name %]
+        [% backend_detail.$pd.name | html %]
       [% ELSE %]
       unknown
       [% END %]

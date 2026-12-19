@@ -8,7 +8,7 @@
       <a href="extinfo.cgi?type=4" class="button header-button rounded min-w-[70px] w-[70px]" title="Go back to Performance Info">
         <i class="uil uil-angle-double-left"></i>Back
       </a>
-      <h3>Logcache Details for [% peer.name %]</h3>
+      <h3>Logcache Details for [% peer.name | html %]</h3>
       <div class="w-[70px]"></div>
     </div>
     <div>
@@ -26,7 +26,7 @@
         </tr>
         [% s = logcache_stats %]
         <tr>
-          <td>[% s.name %]</td>
+          <td>[% s.name | html %]</td>
           <td>[% n = reduce_number(s.data_size, 'B', 1024); sprintf('%.2f %s',n.0, n.1) %]</td>
           <td>[% n = reduce_number(s.index_size, 'B', 1024); sprintf('%.2f %s',n.0, n.1) %]</td>
           <td>[% format_number(s.items) %]</td>

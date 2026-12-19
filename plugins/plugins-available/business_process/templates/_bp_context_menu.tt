@@ -547,7 +547,7 @@
                 </div>
                 <select id="bp_backends" name="bp_backends" multiple class="mt-1 w-56" style="min-width: 180px;[% IF !backends_selected %] display: none;[% END %]">
                   [% FOREACH b = backends %]
-                  <option value="[% b | html %]"[% FOREACH rb = bp.backends %][% IF backends_selected && rb == b %] selected[% END %][% END %]>[% backend_detail.$b.name %]</option>
+                  <option value="[% b | html %]"[% FOREACH rb = bp.backends %][% IF backends_selected && rb == b %] selected[% END %][% END %]>[% backend_detail.$b.name | html %]</option>
                   [% END %]
                 </select>
               [% ELSE %]
