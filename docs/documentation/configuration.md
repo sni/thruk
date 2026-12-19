@@ -3522,7 +3522,8 @@ this to override the global `default_state_order`.
 
 ### default_maintenance_text
 
-Sets the default text when setting dashboards into maintenance mode. You can use html to format the text.
+Sets the default text when setting dashboards into maintenance mode. You can use html to format the text,
+the same formatting tags as in icon labels are allowed.
 
 ### geo_map_default_center
 

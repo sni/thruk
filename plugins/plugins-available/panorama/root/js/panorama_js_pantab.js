@@ -1339,6 +1339,10 @@ Ext.define('TP.Pantab', {
         var tab = this;
         var text = tab.maintenance;
         if(text) {
+            /* text comes from dashboard users, only label markup is allowed */
+            var warnings = TP.labelWarnings(tab, 'maintenance');
+            text = TP.labelMarkup(String(text), warnings);
+            warnings.finish();
             if(!readonly && !tab.readonly) {
                 text += '<center><a href="#" class="show" onclick="Ext.getCmp(\''+tab.id+'\').maintEl.hide(); return false;">show anyway<\/a><\/center>';
             }

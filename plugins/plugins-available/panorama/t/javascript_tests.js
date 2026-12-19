@@ -88,6 +88,35 @@ function test_shared_label_rendering() {
     return 1;
 }
 
+function test_maintenance_text_rendering() {
+    var tab = {
+        id: 'maintenance_test',
+        readonly: true,
+        maintEl: { hide: function() {} },
+        maintenanceMask: {},
+        isActiveTab: function() { return false; }
+    };
+    var cases = [
+        ['back at 14:00', 'back at 14:00'],
+        ['back at <b>14:00</b>', 'back at <b>14:00</b>'],
+        ['<img src=x onerror="unused"><script>unused()</script><b onclick="unused">back</b> soon', '<img><b>back</b> soon']
+    ];
+    var originalWarn = console.warn;
+    var logs = [];
+    try {
+        console.warn = function(message) { logs.push(message); };
+        cases.forEach(function(c) {
+            tab.maintenance = c[0];
+            TP.Pantab.prototype.applyMaintenance.call(tab);
+            if(tab.maintenanceMask.msg !== c[1]) { throw Error(c[0]+': expected '+c[1]+', got '+tab.maintenanceMask.msg); }
+        });
+        if(logs.length != 1 || tab.maintenanceWarning.indexOf('onerror') < 0) { throw Error('missing maintenance warning'); }
+    } finally {
+        console.warn = originalWarn;
+    }
+    return 1;
+}
+
 function test_get_group_status_unknown() {
     var group = {"hosts":{"ack_down":0,"ack_unreachable":0,
                           "down":0, "pending":0, "unreachable":0,"up":0,
