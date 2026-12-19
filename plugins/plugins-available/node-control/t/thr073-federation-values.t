@@ -37,15 +37,25 @@ my %cases = (
         [ '2001:db8::1',                                  '2001:db8::1' ],
     ],
 );
+sub check_federation_value {
+    my($field, $value, $expected, $name) = @_;
+    local $ENV{'THRUK_TEST_NO_LOG'} = '';
+    is(Thruk::NodeControl::Utils::_safe_federation_value($field, $value), $expected, $name);
+    if(defined $value && $value ne '' && $expected eq '') {
+        isnt($ENV{'THRUK_TEST_NO_LOG'}, '', "$name: warning logged");
+    } else {
+        is($ENV{'THRUK_TEST_NO_LOG'}, '', "$name: no warning");
+    }
+}
+
 for my $field (sort keys %cases) {
     for my $case (@{$cases{$field}}) {
         my($value, $expected) = @{$case};
-        is(Thruk::NodeControl::Utils::_safe_federation_value($field, $value), $expected,
-           "$field: '$value' -> '".($expected//'').'"');
+        check_federation_value($field, $value, $expected, "$field: '$value' -> '$expected'");
     }
 }
-is(Thruk::NodeControl::Utils::_safe_federation_value('omd_site', undef),  '', 'undef value emptied');
-is(Thruk::NodeControl::Utils::_safe_federation_value('omd_site', ''),     '', 'empty value kept empty');
+check_federation_value('omd_site', undef, '', 'undef value emptied');
+check_federation_value('omd_site', '',    '', 'empty value kept empty');
 
 # regression for the get_server fallback source: omd_site can also come from
 # get_remote_thruk_site_name (node-reported federation address), which is
@@ -72,7 +82,7 @@ my $peer = T073Peer->new(key=>'k', name=>'n',
 my $c    = T073C->new(T073DB->new($peer));
 my $raw_site = Thruk::Utils::get_remote_thruk_site_name($c, 'k');
 like($raw_site, qr/\Q$(\E/, 'fallback source yields an unsanitized site name');
-is(Thruk::NodeControl::Utils::_safe_federation_value('omd_site', $raw_site), '', 'fallback omd_site rejected by guard');
+check_federation_value('omd_site', $raw_site, '', 'fallback omd_site rejected by guard');
 
 # the hostname fallback source takes the URL authority, so poison it there
 my $peer_host = T073Peer->new(key=>'k2', name=>'n',
@@ -82,7 +92,7 @@ my $peer_host = T073Peer->new(key=>'k2', name=>'n',
 my $c_host    = T073C->new(T073DB->new($peer_host));
 my($raw_host) = Thruk::Utils::get_remote_thruk_hostname($c_host, 'k2');
 like($raw_host, qr/\$\(/, 'fallback source yields an unsafe host name');
-is(Thruk::NodeControl::Utils::_safe_federation_value('host_name', $raw_host), '', 'fallback host_name rejected by guard');
+check_federation_value('host_name', $raw_host, '', 'fallback host_name rejected by guard');
 
 # shell quoting for command builders and the export prefix
 is(Thruk::NodeControl::Utils::_shell_quote("it's"),  "'it'\\''s'", 'single quote escaped');
