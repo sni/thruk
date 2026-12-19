@@ -1030,7 +1030,8 @@ var TP = {
             /* contains a message? */
             var msg = Ext.util.Cookies.get('thruk_message');
             if(msg) {
-                TP.Msg.msg(msg);
+                // Thruk::Utils::set_message stores the cookie raw, escape it here
+                TP.Msg.msg(Ext.String.htmlEncode(msg));
                 // clear message
                 Ext.util.Cookies.clear('thruk_message', cookie_path);
             }

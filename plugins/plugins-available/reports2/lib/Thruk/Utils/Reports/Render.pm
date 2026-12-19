@@ -385,27 +385,30 @@ hostname and fqdn and hosts explicitly allowed via the
 report_allow_url_hosts config option may be fetched.
 hostnames are matched literally (not resolved) so a dns rebinding
 attacker can not sneak past the list.
+urls which contain credentials (http://user:pass@host/) and urls with
+a host which is not a plain hostname or ip address are rejected.
 
 =cut
 sub check_report_url {
     my($c, $url) = @_;
-    return if $url !~ m{^[a-z]+://}mx;
-    die("report from url '$url' not allowed: unsupported scheme\n") unless $url =~ m{^https?://}mx;
+    # only urls without a scheme are relative, request_url() sends all others to the network
+    return if $url !~ m{^[a-z]+:}mx;
 
-    my $host;
-    if($url =~ m{^https?://\[([^\]]+)\]}mx) {
-        $host = $1;
-    } elsif($url =~ m{^https?://([^:/?\#]+)}mx) {
-        $host = $1;
-    }
-    $host = lc($host // '');
+    # use the URI module to split the url, the request is built with it too.
+    # this way the host in this check is the host which receives the request
+    require URI;
+    my $uri = URI->new($url);
+    die("report from url '$url' not allowed: unsupported scheme\n") unless(($uri->scheme // '') =~ m/\Ahttps?\z/mx);
+
+    # no user:password part, an allowed name in there must not count as host (http://allowedhost:x@otherhost/)
+    die("report from url '$url' not allowed: credentials are not supported\n") if defined $uri->userinfo;
+
+    my $host = lc($uri->host // '');
     die("report from url '$url' not allowed: no host found\n") unless $host;
-    my $port;
-    if($url =~ m{^https?://\[?[^\]/:\#]+\]?:([0-9]{1,5})}mx) {
-        $port = 0 + $1;
-    } else {
-        $port = $url =~ m{^https://}mx ? 443 : 80;
-    }
+    # the host must be a plain hostname or ip address. escapes and other special
+    # characters are not read the same way by browser, curl and the socket layer
+    die("report from url '$url' not allowed: invalid host\n") unless $uri->authority =~ m/\A(?:[a-z0-9._\-]+|\[[a-f0-9:.]+\])(?::[0-9]+)?\z/imx;
+    my $port = $uri->port;
 
     # allow the local omd site (operator-generated url) on the configured port only
     if(defined $c->config->{'omd_local_site_url'}) {
@@ -505,6 +508,9 @@ sub get_url {
         }
     }
     if($url !~ m/\?/mx) { $url =~ s/\&/?/mx; }
+
+    # the url changed since the first check and can be an absolute url now, so check the final url too
+    check_report_url($c, $url);
 
     local $ENV{THRUK_REPORT} = $url;
     my @res = Thruk::Utils::CLI::request_url($c, $url, { thruk_auth => $sessionid });

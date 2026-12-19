@@ -1701,7 +1701,8 @@ function showMessageFromCookie() {
     if(cls == "success_message") {
         rc = 0;
     }
-    msg = decodeURIComponent(msg);
+    // Thruk::Utils::set_message stores the cookie raw, escape it here
+    msg = escapeHTML(decodeURIComponent(msg));
     thruk_message(rc, msg);
     return true;
 }
@@ -4806,6 +4807,8 @@ function getXHRerrorMsg(responseText, textStatus, jqXHR, errorThrown) {
         if(tmp[1]) {
             msg = decodeURIComponent(tmp[1]);
         }
+        // Thruk::Utils::set_message stores the cookie raw, escape it here
+        msg = escapeHTML(msg);
     }
     else if(msg) {}
     else if(errorThrown && jqXHR && textStatus) {

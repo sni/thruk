@@ -17,9 +17,11 @@ next:
             - html-escape the page title in the panorama and config tool bare templates (GHSA-j9jm-vqf2-324h)
             - escape the icon link in panorama icon and label elements (GHSA-jh5f-jj9q-jxq3)
             - escape maintenance message (GHSA-3q98-rcqq-hh2w)
+            - escape cookie message (GHSA-f6wx-x9xq-c66q)
           - Rest:
             - strip credentials from /sites backend addresses
           - Reports:
+            - prevent crafted report_from_url URLs from bypassing report_allow_url_hosts (GHSA-mh9m-58vr-pm4q)
             - refuse report numbers with line breaks or shell metacharacters in reports2 (GHSA-gj73-37mj-q268)
             - enforce readonly role (GHSA-5728-q6pp-6pw3)
             - privilege escalation to report owner (GHSA-jc2x-fp26-8q4q)

@@ -186,12 +186,10 @@ sub request_url {
         if($cookies) {
             my $domain = lc($c->config->{'cookie_auth_domain'} || '');
             $domain =~ s/^\.(?=.)/''/mx;
-            my $host;
-            if($url =~ m{^https?://\[([^\]]+)\](?::\d+)?}mx) {
-                $host = $1; # ipv6
-            } elsif($url =~ m{^https?://([^:/]+)}mx) {
-                $host = $1;
-            }
+            # take the host from URI, HTTP::Request uses it to build the request, so this is the host which gets the cookie
+            require URI;
+            my $uri  = URI->new($url);
+            my $host = $uri->can('host') ? $uri->host : undef;
             my $trusted = $host && (lc($host) eq 'localhost'
                               || $host eq '127.0.0.1'
                               || $host eq '::1'

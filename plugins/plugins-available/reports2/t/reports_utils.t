@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 60;
+    plan tests => 67;
 }
 
 BEGIN {
@@ -116,6 +116,13 @@ for my $url (@{$urls}) {
         'http://evil.com/',                     # not in allowlist
         'http://example.evil.com/',             # lookalike suffix
         'ftp://example.com/',                   # unsupported scheme
+        'http://example.com:x@127.0.0.1/',      # allowed host used as user name
+        'http://[example.com]@127.0.0.1/',
+        'http://127.0.0.1:8388@evil.com/',      # omd host and port used as credentials
+        "http://127.0.0.1/\nhttp://[example.com]/", # allowed host only in the second line
+        'http://127.0.0.1%3a.example.com/',     # escaped character in the host
+        'http://127.0.0.1\\.example.com/',      # browsers read a backslash as path separator
+        'http:/127.0.0.1/',                     # single slash, no host
     ) {
         my $err;
         eval { Thruk::Utils::Reports::Render::check_report_url($c, $url) };
