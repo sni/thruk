@@ -190,7 +190,7 @@ sub load_dashboard {
     $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab' unless $file;
 
     # only numbers and letters allowed
-    return if $nr !~ m/^\-?[a-zA-Z_\-\d]+$/gmx;
+    return unless _is_valid_nr($nr);
 
     # startpage can be overridden, only load original file if there is none in etc/
     if($nr eq "0" && !-s $file) {
@@ -314,6 +314,10 @@ sub save_dashboard {
 
     my $nr   = delete $dashboard->{'id'};
     $nr      =~ s/^pantab_//gmx;
+
+    # the nr becomes part of several filenames, refuse anything but numbers and letters
+    return unless _is_valid_nr($nr);
+
     my $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab';
 
     my $existing = $nr eq 'new' ? $dashboard : load_dashboard($c, $nr, 1);
@@ -432,6 +436,9 @@ sub is_authorized_for_dashboard {
     my($c, $nr, $dashboard) = @_;
     $nr =~ s/^pantab_//gmx;
 
+    # an invalid nr is no dashboard at all, not a new one which would belong to the current user
+    return ACCESS_NONE unless _is_valid_nr($nr);
+
     my $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab';
 
     # super user have permission for all reports
@@ -510,7 +517,7 @@ rename dashboard file and return new dashboard data
 sub move_dashboard {
     my($c, $dashboard, $filename, $newfile) = @_;
 
-    if($newfile !~ m/^[a-zA-Z0-9_\-]+\.tab$/gmx) {
+    if($newfile !~ m/\A[a-zA-Z0-9_\-]+\.tab\z/mx) {
         Thruk::Utils::set_message($c, 'fail_message', 'Renaming dashboard failed, invalid filename.');
         return($dashboard);
     }
@@ -621,6 +628,16 @@ sub save_runtime_file {
     $runtime_file = get_runtime_file($c, $nr, 1);
     Thruk::Utils::IO::touch($runtime_file); # update timestamp because thats what we use for last_used
 
+    return;
+}
+
+##########################################################
+# returns 1 if the dashboard nr / name is safe to be used in a filename.
+# must match from start to end of the string, ^ and $ would accept a single valid line.
+sub _is_valid_nr {
+    my($nr) = @_;
+    return unless defined $nr;
+    return 1 if $nr =~ m/\A\-?[a-zA-Z_\-\d]+\z/mx;
     return;
 }
 

@@ -18,6 +18,7 @@ next:
             - escape the icon link in panorama icon and label elements (GHSA-jh5f-jj9q-jxq3)
             - escape maintenance message (GHSA-3q98-rcqq-hh2w)
             - escape cookie message (GHSA-f6wx-x9xq-c66q)
+            - fix path traversal in dashboard id (GHSA-gr5j-2m9j-5w94)
           - Rest:
             - strip credentials from /sites backend addresses
           - Reports:
