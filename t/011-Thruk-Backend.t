@@ -33,6 +33,7 @@ sub get_subs {
             my $func = $1;
             next if $func =~ m/^_/mx; # skip private subs
             next if $func eq 'propagate_session_file';       # not required
+            next if $func eq 'remote_session_id';            # only available on http
             next if $func eq 'rpc';                          # only available on http
             next if $func eq 'request';                      # only available on http
             next if $func eq 'rest_request';                 # only available on http

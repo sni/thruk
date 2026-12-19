@@ -10,6 +10,7 @@ use Time::HiRes ();
 
 use Thruk::UserAgent ();
 use Thruk::Utils ();
+use Thruk::Utils::Crypt ();
 use Thruk::Utils::Log qw/:all/;
 
 use base 'Thruk::Backend::Provider::Base';
@@ -809,6 +810,24 @@ sub _get_logs_start_end {
 
 ##########################################################
 
+=head2 remote_session_id
+
+  remote_session_id($c)
+
+returns the session id of the current user for this remote site. The id is a
+digest of the local session id and the peer key. The local session id itself
+is never used, because the remote site could log in on this site with it.
+
+=cut
+sub remote_session_id {
+    my($self, $c) = @_;
+    return unless($c->{'session'} && $c->{'session'}->{'private_key'});
+    my($digest, $digest_nr) = Thruk::Utils::Crypt::hexdigest($c->{'session'}->{'private_key'}.'-'.$self->{'key'});
+    return($digest.'_'.$digest_nr);
+}
+
+##########################################################
+
 =head2 propagate_session_file
 
   propagate_session_file($c)
@@ -818,7 +837,7 @@ propagate local session to remote site
 =cut
 sub propagate_session_file {
     my($self, $c) = @_;
-    my $session_id = $c->cookies('thruk_auth');
+    my $session_id = $self->remote_session_id($c);
     confess("no user") unless $c->user_exists();
     my $r = $self->_req("Thruk::Utils::get_fake_session", ["Thruk::Context", $session_id, $c->stash->{'remote_user'}, $c->user->{'roles'}], { auth => $c->stash->{'remote_user'}, keep_su => 1 } );
     $session_id = $r->[0] if $r && ref($r) eq 'ARRAY';

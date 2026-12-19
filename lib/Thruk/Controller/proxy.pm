@@ -104,7 +104,10 @@ sub proxy_request {
         }
     }
 
-    my $session_id  = $c->cookies('thruk_auth') || $peer->{'class'}->propagate_session_file($c);
+    # use a session id made for this remote site, the local id must stay on this site
+    my $session_id;
+    $session_id = $peer->{'class'}->remote_session_id($c) if $c->cookies('thruk_auth');
+    $session_id = $peer->{'class'}->propagate_session_file($c) unless $session_id;
     my $request_url = Thruk::Utils::absolute_url($peer->{'addr'}, $url, 1);
 
     # federated peers forward to the next hop
@@ -142,6 +145,10 @@ sub proxy_request {
     for my $h (qw/host via x-forwarded-for referer/) {
         $req->header($h, undef);
     }
+    # remove credentials of this site, the remote site has no use for them
+    for my $h (qw/authorization x-thruk-auth-key x-thruk-auth-user/) {
+        $req->header($h, undef);
+    }
 
     $req->header('X-Thruk-Passthrough', undef);
     if($passthrough) {
@@ -169,11 +176,6 @@ sub proxy_request {
         $session_id = $peer->{'class'}->propagate_session_file($c);
         _add_cookie($req, 'thruk_auth', $session_id);
         $res = $ua->request($req);
-    }
-
-    # in case we don't have a cookie yet, set the last session_id, so it can be reused
-    if(!$c->cookies('thruk_auth')) {
-        $c->cookie('thruk_auth', $session_id, { 'httponly' => 1 });
     }
 
     _cleanup_response($c, $peer, $url, $res);
