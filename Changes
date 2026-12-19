@@ -22,6 +22,7 @@ next:
           - Reports:
             - refuse report numbers with line breaks or shell metacharacters in reports2 (GHSA-gj73-37mj-q268)
             - enforce readonly role (GHSA-5728-q6pp-6pw3)
+            - privilege escalation to report owner (GHSA-jc2x-fp26-8q4q)
           - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
           - fix forging admin sessions (GHSA-ccxp-m667-2rcr)
           - proxy: never pass the secret key of a site on to the next federated http site (GHSA-jpmf-5qq2-jv2x)

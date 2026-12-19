@@ -164,6 +164,13 @@
             <tr id="report_type">
               <td colspan=3 class="pt-5"><h3 class="text-center">Report Type</h3></td>
             </tr>
+            [% IF r.nr != "new" && r.user != remote_user && !c.check_user_roles('admin') %]
+            <tr>
+              <td colspan=3 class="text-center whitespace-normal">
+                <span class="textHINT">Reports are generated with the permissions of their owner. Only the owner ([% r.user | html %]) or an administrator can change report type, options and backends. Clone the report to change them.</span>
+              </td>
+            </tr>
+            [% END %]
             <tr>
               <th>Type</th>
               <td colspan=2>

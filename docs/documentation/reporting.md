@@ -26,6 +26,11 @@ Select a template, then complete its input fields on the second page.
 
 If you make a report public, everyone can view and refresh it.
 
+A report is always generated with the permissions of its owner. Contacts and groups
+with read-write permission can change the name, description, mail settings, schedule
+and permissions of a report. Only the owner or an admin can change the report type,
+the report options and the backends.
+
 #### Report Templates
 
 Report templates are in 'plugins/plugins-enabled/reports2/templates/reports'.

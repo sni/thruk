@@ -422,6 +422,14 @@ sub report_save {
     # Runtime state must never come from submitted report data.
     $report->{'var'}  = $old_report->{'var'} || {};
 
+    # a report runs as its owner. Only the owner or an admin can change what it does (type, options, backends),
+    # other users with write access keep the stored values. This must come before the validation below.
+    if(defined $old_report->{'user'} && !_is_report_owner($c, $old_report)) {
+        for my $key (qw/template params backends backends_hash/) {
+            $report->{$key} = $old_report->{$key};
+        }
+    }
+
     # validate the url of report_from_url reports against report_allow_url_hosts (ssrf)
     if(($report->{'template'} // '') eq 'report_from_url.tt' && defined $report->{'params'}->{'url'}) {
         my $url = $report->{'params'}->{'url'};
@@ -1637,6 +1645,15 @@ sub _is_authorized_for_report {
         return 2;
     }
     _debug("user: ".(defined $c->stash->{'remote_user'} ? $c->stash->{'remote_user'} : '?')." is not authorized for report: ".$report->{'nr'});
+    return;
+}
+
+##########################################################
+# true for the owner of the report and for admins, there is no exception for cli mode
+sub _is_report_owner {
+    my($c, $report) = @_;
+    return 1 if $c->check_user_roles('admin');
+    return 1 if(defined $c->stash->{'remote_user'} && defined $report->{'user'} && $report->{'user'} eq $c->stash->{'remote_user'});
     return;
 }
 
