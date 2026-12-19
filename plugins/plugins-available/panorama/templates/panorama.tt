@@ -8,7 +8,7 @@
     -->
     </script>
     [% PROCESS custom_perf_bar_adjustments.tt %]
-    <title>[% title_prefix %][% title %]</title>
+    <title>[% title_prefix %][% escape_html(title) %]</title>
     [% PROCESS _favicon.tt %]
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <link rel="stylesheet" type="text/css" href="[% url_prefix %]vendor/extjs-[% extjs_version %]/resources/css/ext-all-gray.css">

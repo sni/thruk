@@ -1,7 +1,7 @@
 ﻿<!DOCTYPE HTML>
 <html class="w-full h-full">
   <head>
-    <title>[% title_prefix %][% title %]</title>
+    <title>[% title_prefix %][% escape_html(title) %]</title>
     [% PROCESS _favicon.tt %]
     [% PROCESS _common_css.tt %]
     <link rel='stylesheet' type='text/css' href='[% url_prefix %]plugins/[% plugin_name %]/conf-[% fileversion %].css' />
