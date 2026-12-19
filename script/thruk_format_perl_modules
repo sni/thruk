@@ -215,6 +215,11 @@ sub _parse_file {
             my($src, $mod, $arg) = ($1, $2, $3);
 
             if($src eq 'package') {
+                # Inline test mocks need no imports of their own.
+                if($file =~ m/\.t$/mx && $line =~ m/^\s+/mx) {
+                    $lastblock->{'modules'}->{$mod} = 2 if $lastblock;
+                    next;
+                }
                 return if $mod eq 'Thruk::Template::Exception';
                 $lastblock = _new_block($mod);
                 $blocks->{$mod} = $lastblock;
@@ -294,8 +299,8 @@ sub _parse_file {
             $test =~ s/load_module\([^\)]+\)/load_module()/mx;
         }
 
-        # loaded by use_ok during tests
-        if($test =~ m/use_ok(\s*\(|\s+)'?"?([^'"]+)'?"?/mx) {
+        # loaded by Test::More
+        if($test =~ m/(?:use|require)_ok(\s*\(|\s+)'?"?([^'"]+)'?"?/mx) {
             my $mod = $2;
             $lastblock->{'modules'}->{$mod} = 2;
             $test = "";
