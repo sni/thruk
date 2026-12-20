@@ -2363,11 +2363,6 @@ sub _rest_get_thruk_users {
         return({ 'message' => 'config tool plugin is disabled', code => 400 });
     }
 
-    if(!defined $id && !$statsonly) {
-        # prefill contacts / groups cache
-        $c->db->fill_get_can_submit_commands_cache();
-        $c->db->fill_get_contactgroups_by_contact_cache();
-    }
     my $locked_users = {};
     if($statsonly) {
         $locked_users = _fill_locked_users($c);

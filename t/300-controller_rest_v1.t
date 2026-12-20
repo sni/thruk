@@ -8,7 +8,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s ($ENV{'THRUK_CONFIG'} || '.').'/thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 1118;
+    plan tests => 1126;
 }
 
 BEGIN {
@@ -383,6 +383,22 @@ TestUtils::test_page(
         'like'         => [$host, 'peer_name', 'peer_key', 'name'],
         'unlike'       => ['ARRAY'],
     );
+};
+
+################################################################################
+# the users list must leave later contact permission lookups on the backends
+{
+    TestUtils::test_page(
+        'url'          => '/thruk/r/thruk/users',
+        'content_type' => 'application/json; charset=utf-8',
+    );
+    my $c = TestUtils::get_c();
+    my $queried = [];
+    no warnings qw/redefine/;
+    local *Thruk::Backend::Manager::_do_on_peers = sub { push @{$queried}, $_[1]; return []; };
+    $c->db->get_can_submit_commands('test');
+    $c->db->get_contactgroups_by_contact('test');
+    is_deeply($queried, [qw/get_can_submit_commands get_contactgroups_by_contact/], "permission lookups still reach the backends after the users list was requested");
 };
 
 ################################################################################
