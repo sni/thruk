@@ -16,7 +16,7 @@
         "-",
         {"icon":"uil-file-check-alt",
         "label":"Syntax Check",
-        "action":"server://perlsyntax/$TMPFILENAME$"
+        "action":"server://perlsyntax"
         },
       ]
 - name: "create etc/thruk/action_menus/json_editor_menu.json"
@@ -29,7 +29,7 @@
         "-",
         {"icon":"uil-file-check-alt",
         "label":"Syntax Check",
-        "action":"server://jsonsyntax/$TMPFILENAME$"
+        "action":"server://jsonsyntax"
         },
       ]
 
@@ -58,7 +58,7 @@
         </files>
       </editor>
       <action_menu_actions>
-        perlsyntax   = /usr/bin/perl -Mstrict -wc
-        jsonsyntax   = /usr/bin/python3 -m json.tool
+        perlsyntax   = /usr/bin/perl -Mstrict -wc $TMPFILENAME$
+        jsonsyntax   = /usr/bin/python3 -m json.tool $TMPFILENAME$
       </action_menu_actions>
 

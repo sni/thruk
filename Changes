@@ -28,6 +28,7 @@ next:
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Security:
+            - editor: set $TMPFILENAME$ in the configured command for syntax check examples (GHSA-h84r-4gmm-h3vg)
             - reject executable bookmark schemes
             - escape profile stack rows in HTML report output
             - escape X-Forwarded-For in user details

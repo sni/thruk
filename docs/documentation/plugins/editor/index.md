@@ -45,11 +45,21 @@ For example:
 </editor>
 
 <action_menu_actions>
-  perlsyntax   = /usr/bin/perl -Mstrict -wc
+  perlsyntax   = /usr/bin/perl -Mstrict -wc $TMPFILENAME$
 </action_menu_actions>
 ```
 
 Reload Apache to activate changes from `thruk_local.d`.
+
+::: warning
+Keep the file name macro in the configured command line. Do not append it in the menu link.
+The browser sends the arguments of the link, so users can forge them. See the security
+notes for [server actions](../../action-menu.html#authorization-security).
+A bare interpreter such as `/usr/bin/perl -Mstrict -wc` runs whatever the link supplies.
+
+`perl -c` runs the `BEGIN` blocks of the checked file. Offer this syntax check only if the
+users of your editor sections are allowed to run code anyway.
+:::
 
 ### Authorization
 
@@ -95,7 +105,7 @@ With this content:
   "-",
   {"icon":"fa-spell-check",
     "label":"Syntax Check",
-    "action":"server://perlsyntax/$TMPFILENAME$"
+    "action":"server://perlsyntax"
   },
 ]
 ```
