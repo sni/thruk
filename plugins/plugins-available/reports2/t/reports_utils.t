@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 89;
+    plan tests => 96;
 }
 
 BEGIN {
@@ -260,4 +260,35 @@ for my $url (@{$urls}) {
         unlike($err, qr/thruk_auth|secretsession/mx, $name."() error has no session cookie");
         unlike($err, qr/secret\ content/mx, $name."() error has no response content");
     }
+}
+
+###########################################################
+# report_show
+{
+    my $c      = TestUtils::get_c();
+    my $report = Thruk::Utils::Reports::report_save($c, 'new', {
+        'name'     => 'test url report',
+        'template' => 'report_from_url.tt',
+        'params'   => { 'url' => '/thruk/r/thruk/reports' },
+    });
+    ok($report, 'report_save() saved url report');
+    my $nr   = $report->{nr};
+    my $file = $c->{config}->{var_path}.'/reports/'.$nr;
+
+    # html=1 on a json url report has to be the json download, not a html page (xss)
+    Thruk::Utils::IO::write($file.'.dat', '[{ "name" : "<script>alert(1)</script>" }]');
+    Thruk::Utils::IO::json_lock_patch($file.'.rpt', { var => { ctype => 'application/json', attachment => 'url_report.dat' } }, { pretty => 1 });
+    local $c->req->parameters->{'html'} = 1;
+    ok(Thruk::Utils::Reports::report_show($c, $nr), 'report_show() returned json report');
+    is($c->stash->{'text'}, undef, 'report_show() does not put json report data into the html preview');
+    is($c->res->content_type, 'application/json', 'report_show() keeps content type of json report');
+    like($c->res->headers->header('Content-Disposition'), qr/^attachment;/mx, 'report_show() sends json report as attachment');
+
+    # reports with a html file still have their preview
+    Thruk::Utils::IO::write($file.'.html', "<html>\n<body>\ntest report\n</body>\n</html>\n");
+    Thruk::Utils::IO::json_lock_patch($file.'.rpt', { var => { ctype => 'html2pdf', attachment => undef } }, { pretty => 1 });
+    ok(Thruk::Utils::Reports::report_show($c, $nr), 'report_show() returned html preview');
+    like($c->stash->{'text'}, qr/<body\ class="preview">\s+test\ report/mx, 'report_show() shows html preview of html report');
+
+    unlink($file.'.rpt', $file.'.dat', $file.'.html');
 }

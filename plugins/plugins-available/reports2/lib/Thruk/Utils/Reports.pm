@@ -121,11 +121,10 @@ sub report_show {
 
     if(defined $report_file and -f $report_file) {
         $c->stash->{'template'} = 'passthrough.tt';
-        if($c->req->parameters->{'html'}) {
-            my $html_file   = $c->config->{'var_path'}.'/reports/'.$nr.'.html';
-            if(!-e $html_file) {
-                $html_file = $c->config->{'var_path'}.'/reports/'.$nr.'.dat';
-            }
+        # the preview requires a html file written by the report generation,
+        # report data of any other type (ex.: json of url reports) must not become a html page
+        my $html_file = $c->config->{'var_path'}.'/reports/'.$nr.'.html';
+        if($c->req->parameters->{'html'} && -e $html_file) {
             my $report_text = decode_utf8(Thruk::Utils::IO::read($html_file));
             $report_text    =~ s/^<body>/<body class="preview">/mx;
             $report_text    =~ s/^<html>/<html class="preview">/mx;

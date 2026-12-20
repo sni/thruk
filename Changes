@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - prevent cross-site scripting in reports2 previews by requiring an HTML file (GHSA-fj5f-q243-5phr)
             - prevent cross-site scripting through malformed Panorama panel names (GHSA-928g-jmmr-vhrj)
             - prevent SQL injection in MySQL and PostgreSQL logcache filters (GHSA-r5fv-52r4-rh9q)
             - escape log types and messages, including plugin output, in reports2 event reports (GHSA-vx3r-q55m-fx9w)
