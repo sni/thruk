@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - prevent shell command injection through folder names in /tmp during Puppeteer cleanup (GHSA-cxcp-4h2q-r2x9)
             - check permissions on the start page file that Panorama loads (GHSA-cvx4-xmfw-vp93)
             - prevent configuration injection through SNClient service names (GHSA-7jg5-pcgm-g3cq)
             - prevent internal requests from inheriting a previous request's user identity (GHSA-5j29-vfgg-4wjq)

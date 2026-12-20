@@ -164,10 +164,13 @@ sub cleanup_puppeteer_folders {
     my($total, $removed) = (0, 0);
     my $max_age      = time() - 7200;      # keep them for two hours
     for my $olddir (glob("/tmp/puppeteer_dev_chrome_profile-*"), glob("/tmp/org.chromium.Chromium.*")) {
+        # other users can create entries in /tmp too, skip everything which is not ours
+        my @stat = lstat($olddir);
+        next unless(defined $stat[4] && $stat[4] == $>);
         $total++;
-        my @stat = stat($olddir);
         if($stat[9] < $max_age) {
-            Thruk::Utils::IO::cmd("rm -rf $olddir");
+            # the name is untrusted, hand it to rm as single argument without a shell
+            Thruk::Utils::IO::cmd(["rm", "-rf", $olddir]);
             $removed++;
             if($verbose && -d $olddir.'/.') {
                 _warn("unable to remove puppeteer folder: %s", $olddir);
