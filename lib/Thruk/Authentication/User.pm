@@ -128,6 +128,8 @@ sub set_dynamic_attributes {
     # internal technical users do not have any dynamic attributes
     if($self->{'internal'}) {
         $self->clean_roles($roles, $force_roles);
+        # the role limit is the exception: sessions and api keys made by this user take their ceiling from it
+        $self->{'roles_restriction'} = $roles if defined $roles;
         $c->stats->profile(end => "User::set_dynamic_attributes");
         return $self;
     }

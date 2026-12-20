@@ -634,7 +634,7 @@ sub from_fcgi {
                 auth_src  => 'api',
                 internal  => 1,
                 superuser => 1,
-                roles     => $c->user->{'roles'},
+                roles     => $c->user->{'roles_restriction'},
             );
         } else {
             if(!Thruk::Utils::change_user($c, $data->{'options'}->{'auth'}, "fcgi")) {

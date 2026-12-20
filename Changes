@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - preserve role restrictions when internal users create sessions and API keys (GHSA-8jqq-xcq3-3gm2)
             - thruk_auth: preserve role restrictions for sessions and API keys on Thruk URLs (GHSA-4q38-xmqc-75cq)
             - prevent JavaScript execution when Panorama loads saved dashboards and panel responses (GHSA-5vmf-5x77-5f64)
             - prevent JavaScript execution when Panorama parses icon filters, dashboard data and imports (GHSA-v976-xfmp-f538)

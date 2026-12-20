@@ -67,6 +67,25 @@ subtest 'derived credentials preserve role restrictions' => sub {
         unlink($remotedata->{'file'});
         unlink($sessiondata->{'file'});
     }
+
+    # a superuser api key used without a user name is an internal user, its role ceiling applies too
+    for my $restriction (['authorized_for_all_hosts'], []) {
+        local $c->{'user'} = Thruk::Authentication::User->new($c, '(api)', undef, 1, 1);
+        $c->user->set_dynamic_attributes($c, 1, $restriction);
+
+        my($privatekey, undef, $file) = Thruk::Utils::APIKeys::create_key_by_params($c, {});
+        my $key = Thruk::Utils::APIKeys::get_key_by_private_key($c->config, $privatekey);
+        is_deeply($key->{'roles'}, $restriction, 'child key of internal user inherits the role ceiling');
+        unlink($file);
+
+        my($sessionid, $sessiondata) = Thruk::Utils::get_fake_session($c, undef, $username);
+        is_deeply($sessiondata->{'roles_restriction'}, $restriction, 'session of internal user retains the role ceiling');
+        local $c->{'req'} = Thruk::Request->new({ HTTP_COOKIE => 'thruk_auth='.$sessionid });
+        $c->{'user'} = undef;
+        my $user = $c->authenticate(apikey => '', skip_db_access => 1);
+        is_deeply($user->{'roles'}, $restriction, 'session of internal user stays inside the role ceiling');
+        unlink($sessiondata->{'file'});
+    }
     done_testing();
 };
 
