@@ -58,7 +58,7 @@ sub index {
     $c->stash->{'has_jquery_ui'}       = 1;
     $c->stash->{'disable_backspace'}   = 1;
     $c->stash->{editmode}              = 0;
-    $c->stash->{testmode}              = $c->req->parameters->{'testmode'} || 0;
+    $c->stash->{testmode}              = $c->req->parameters->{'testmode'} ? 1 : 0;
     $c->stash->{debug}                 = $c->req->parameters->{'debug'} || 0;
     $c->stash->{highlight_node}        = $c->req->parameters->{'node'} || '';
     $c->stash->{testmodes}             = {};
@@ -422,7 +422,7 @@ sub index {
 
     # readonly actions
     if($id) {
-        $c->stash->{editmode} = $c->req->parameters->{'edit'} || 0;
+        $c->stash->{editmode} = $c->req->parameters->{'edit'} ? 1 : 0;
         $c->stash->{editmode} = 0 unless $allowed_for_edit;
         my $bps = Thruk::BP::Utils::load_bp_data($c, { id => $id, edit => $c->stash->{editmode}, backend => $bp_backend_id });
         if(scalar @{$bps} == 0) {

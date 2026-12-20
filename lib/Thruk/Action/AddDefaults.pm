@@ -104,7 +104,7 @@ sub begin {
 
     # hide navigation
     $c->stash->{'show_nav'} = (defined $c->req->parameters->{'nav'} && $c->req->parameters->{'nav'} eq '0') ? 0 : 1;
-    $c->stash->{'iframed'}  = $c->req->parameters->{'iframed'} || 0;
+    $c->stash->{'iframed'}  = $c->req->parameters->{'iframed'} ? 1 : 0;
     $c->stash->{'show_nav'} = 0 if $c->stash->{'iframed'};
 
     # minmal custom monitor screen

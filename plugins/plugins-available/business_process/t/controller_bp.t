@@ -5,7 +5,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s ($ENV{'THRUK_CONFIG'} || '.').'/thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 72;
+    plan tests => 87;
 }
 
 BEGIN {
@@ -80,6 +80,13 @@ my $page = TestUtils::test_page(
 );
 my $data = decode_json($page->{'content'});
 is(ref $data, 'ARRAY', "json result is an array");
+
+# url parameters used as flags must be printed as 0 or 1 and not as script
+TestUtils::test_page(
+    'url'          => '/thruk/cgi-bin/bp.cgi?action=details&bp='.$data->[0]->{'id'}.'&iframed=alert(1)&testmode=alert(2)&edit=alert(3)',
+    'like'         => ['New Test Business Process', 'var\s+editmode\s+=\s+1;', 'var\s+testmode\s+=\s+1;', 'var\s+bp_iframed\s+=\s+1;'],
+    'unlike'       => ['internal server error', 'HASH', 'ARRAY', 'var\s+\w+\s+=\s+alert'],
+);
 
 $page = TestUtils::test_page(
     'url'          => "/thruk/r/thruk/bp/".$data->[0]->{'id'},
