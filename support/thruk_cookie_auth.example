@@ -9,7 +9,10 @@ RewriteCond %{HTTP_COOKIE}           (thruk_auth=[^;]+|$)  [NC]
 RewriteRule ^/(.*)$                  /auth:%1/%{REMOTE_ADDR}~~%{HTTP:Authorization}~~%{HTTP:X-Thruk-Auth-Key}~~%{HTTP:X-Thruk-Auth-User}/____/$1/____/%{QUERY_STRING} [C,NS]
 RewriteRule ^(.*)$                   ${thruk_users:$1|/loginbad/} [C,NS]
 RewriteRule ^/pass/(.*)$             /$1 [NS,PT,L,E=!REMOTE_USER]
+# the next two rules are outside of the chain, the condition makes sure they only match the result of thruk_auth and not the requested url
+RewriteCond %{REQUEST_URI}           ^/thruk
 RewriteRule ^/redirect/(.*)$         /$1 [NS,L,R=302]
+RewriteCond %{REQUEST_URI}           ^/thruk
 RewriteRule ^/loginok/([^/]+)/(.*)$  /$2 [NS,PT,L,E=REMOTE_USER:$1]
 
 <LocationMatch ^/thruk(?!/cgi-bin/restricted.cgi)>
