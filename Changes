@@ -4,9 +4,6 @@ This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
           - improve lmd start up delay
-          - reject executable bookmark schemes
-          - escape profile stack rows in HTML report output
-          - escape X-Forwarded-For in user details
           - Node-Control:
             - reject shell metacharacters in federation-derived site names
             - sanitize version and site names (GHSA-w48g-g27m-9hmq)
@@ -30,19 +27,23 @@ next:
             - enforce report permissions in background jobs, remote.cgi and internal requests (GHSA-jc3w-8p8w-hrmp)
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
-          - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
-          - fix forging admin sessions (GHSA-ccxp-m667-2rcr)
-          - proxy: never pass the secret key of a site on to the next federated http site (GHSA-jpmf-5qq2-jv2x)
-          - proxy: do not send local session id and api keys to http backends (GHSA-xxxh-66r4-xr2x)
-          - proxy: preserve role restrictions when forwarding sessions to HTTP backends (GHSA-p497-wvg2-f7r7)
-          - escape all site names (GHSA-56ff-8f45-3cxc)
-          - find the user for a root started thruk by the var_path from thruk.conf only (GHSA-jc34-8fc2-fwwv)
-          - fix xss in job output page (GHSA-qv29-7ff5-cfh4)
-          - fix HTTP backend errors leak remote secret (GHSA-p898-gj5f-c9rx)
-          - escape hostgroup and object names (GHSA-5j7j-2f6v-gjjc)
-          - escape ids, trigger ids and authors of comments and downtimes (GHSA-6g68-cxg5-mrff)
-          - escape copy paste plugin output (GHSA-6j8m-f4xf-x9f4)
-          - restrict graph file output to the local CLI and reject multiline authentication keys (GHSA-4j8r-rjqp-7557)
+          - Security:
+            - reject executable bookmark schemes
+            - escape profile stack rows in HTML report output
+            - escape X-Forwarded-For in user details
+            - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
+            - fix forging admin sessions (GHSA-ccxp-m667-2rcr)
+            - proxy: never pass the secret key of a site on to the next federated http site (GHSA-jpmf-5qq2-jv2x)
+            - proxy: do not send local session id and api keys to http backends (GHSA-xxxh-66r4-xr2x)
+            - proxy: preserve role restrictions when forwarding sessions to HTTP backends (GHSA-p497-wvg2-f7r7)
+            - escape all site names (GHSA-56ff-8f45-3cxc)
+            - find the user for a root started thruk by the var_path from thruk.conf only (GHSA-jc34-8fc2-fwwv)
+            - fix xss in job output page (GHSA-qv29-7ff5-cfh4)
+            - fix HTTP backend errors leak remote secret (GHSA-p898-gj5f-c9rx)
+            - escape hostgroup and object names (GHSA-5j7j-2f6v-gjjc)
+            - escape ids, trigger ids and authors of comments and downtimes (GHSA-6g68-cxg5-mrff)
+            - escape copy paste plugin output (GHSA-6j8m-f4xf-x9f4)
+            - restrict graph file output to the local CLI and reject multiline authentication keys (GHSA-4j8r-rjqp-7557)
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)
