@@ -495,11 +495,10 @@ sub diff {
     if($ignore_whitespace) {
         $options = $options."w";
     }
-    my $cmd = 'diff '.$options.' "'.$self->{'path'}.'" "'.$filename.'" 2>&1';
+    # run diff without a shell, the path is data and must not be expanded
+    my(undef, $out) = Thruk::Utils::IO::cmd(['diff', $options, '--', $self->{'path'}, $filename], { no_decode => 1 });
     my $diff = "";
-    open(my $ph, '-|', $cmd);
-    while(<$ph>) {
-        my $line = $_;
+    for my $line (split(/^/mx, $out)) {
         Thruk::Utils::Encode::decode_any($line);
         $diff .= $line;
     }

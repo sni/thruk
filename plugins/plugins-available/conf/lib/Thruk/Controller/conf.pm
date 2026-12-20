@@ -1882,6 +1882,12 @@ sub _get_context_object {
                                                 coretype => $c->{'obj_db'}->{'coretype'},
                                               );
         my $new_file   = $c->req->parameters->{'data.file'} || '';
+        # get_context_file puts a new file into the object database. only a
+        # store request which passed the csrf check is allowed to do that
+        if($c->stash->{'action'} ne 'store' || !Thruk::Utils::check_csrf($c)) {
+            $c->stash->{'new_file'} = $new_file;
+            return $obj;
+        }
         my $file = get_context_file($c, $obj, $new_file);
         return $obj unless $file;
         $obj->set_file($file);
