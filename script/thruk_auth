@@ -161,11 +161,24 @@ sub process {
     clean_session_cache() if($last_cache_clean < $now - ($sessioncachetimeout ? $sessioncachetimeout*2 : 120));
 
     # %{REMOTE_ADDR}~~%{HTTP:Authorization}~~%{HTTP:X-Thruk-Auth-Key}~~%{HTTP:X-Thruk-Auth-User}
-    $extra = [split(/~~/mx, $extra)];
+    $extra = [split(/~~/mx, $extra, -1)];
+
+    # a line with more separators than the rewrite rule writes has one in a client value
+    my @separators = $in =~ m|/____(?=/)|gmx;
+    if(scalar @separators > 2 || scalar @{$extra} > 4 || ($extra->[0] // '') =~ m|/|mx) {
+        _debug("too many separators in input: "._clean_credentials($in)) if $verbose;
+        return $loginurl;
+    }
 
     # remove last &
     $path =~ s|/____/|?|mxo;
     $path =~ s|\?$||mxo; # remove trailing ?
+
+    # a '..' segment in the returned path is not resolved again by the webserver
+    if($path =~ m#^(?:[^?]*/)?\.\.(?:[/?]|$)#mx) {
+        _debug("path with '..' segment: $path") if $verbose;
+        return $loginurl;
+    }
 
     # some urls must pass
     if($path =~ $pass_regex) {

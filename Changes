@@ -32,6 +32,7 @@ next:
             - escape profile stack rows in HTML report output
             - escape X-Forwarded-For in user details
             - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
+            - thruk_auth: reject field separators in cookies and request headers and `..` segments in paths (GHSA-w3q6-vf6v-vw47)
             - fix forging admin sessions (GHSA-ccxp-m667-2rcr)
             - proxy: never pass the secret key of a site on to the next federated http site (GHSA-jpmf-5qq2-jv2x)
             - proxy: do not send local session id and api keys to http backends (GHSA-xxxh-66r4-xr2x)

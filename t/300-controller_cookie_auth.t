@@ -6,7 +6,7 @@ BEGIN {
     eval "use Test::Cmd";
     plan skip_all => 'Test::Cmd required' if $@;
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 94;
+    plan tests => 122;
 
     use lib('t');
     require TestUtils;
@@ -59,3 +59,25 @@ TestUtils::test_command({
     stdin => '///____/thruk/cgi-bin/tac.cgi?test=blah',
     like => ['/^\/redirect\/thruk\/cgi\-bin\/login\.cgi\?nocookie&thruk\/cgi\-bin\/tac\.cgi&test=blah$/'],
 });
+
+TestUtils::test_command({
+    cmd   => './script/thruk_auth',
+    stdin => '/auth:/127.0.0.1~~~~~~/____/thruk/themes/x.css/____/a=b',
+    like => ['/^\/pass\/thruk\/themes\/x\.css\?a=b$/'],
+});
+
+# separators in the cookie or in a request header must not change path or address
+for my $line (
+    '/auth:/127.0.0.1~~x/____/thruk/themes/../../secret.key/____/~~~~/____/thruk//____/',
+    '/auth:/127.0.0.1~~x/____/thruk/themes/x.css/____/~~~~/____/thruk//____/',
+    '/auth:thruk_auth=x//____/thruk/themes/x.css/____//127.0.0.1~~~~~~/____/thruk//____/',
+    '/auth:thruk_auth=x/10.0.0.1~~~~~~x/127.0.0.1~~~~~~/____/thruk/themes/x.css/____/',
+    '/auth:thruk_auth=x/10.0.0.1/127.0.0.1~~~~~~/____/thruk/themes/x.css/____/',
+    '/auth:/127.0.0.1~~~~~~/____/thruk/themes/../../secret.key/____/',
+) {
+    TestUtils::test_command({
+        cmd   => './script/thruk_auth',
+        stdin => $line,
+        like => ['/^\/redirect\/thruk\/cgi\-bin\/login\.cgi$/'],
+    });
+}
