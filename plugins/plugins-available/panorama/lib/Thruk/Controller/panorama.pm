@@ -3668,10 +3668,7 @@ sub _add_json_dashboard_timestamps {
         my $nr = $tab;
            $nr =~ s/^pantab_//gmx;
         $json->{'dashboard_ts'} = {};
-        my $file  = $c->{'panorama_etc'}.'/'.$nr.'.tab';
-        if($nr eq "0" && !-s $file) {
-            $file = $c->config->{'plugin_path'}.'/plugins-enabled/panorama/0.tab';
-        }
+        my $file  = Thruk::Utils::Panorama::get_dashboard_file($c, $nr);
         my @stat = stat($file);
         if(-x $file) {
             my $dashboard = Thruk::Utils::Panorama::load_dashboard($c, $nr);

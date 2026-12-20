@@ -187,15 +187,11 @@ sub load_dashboard {
     my($c, $nr, $meta_data_only, $file) = @_;
 
     $nr   =~ s/^pantab_//gmx;
-    $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab' unless $file;
 
     # only numbers and letters allowed
     return unless _is_valid_nr($nr);
 
-    # startpage can be overridden, only load original file if there is none in etc/
-    if($nr eq "0" && !-s $file) {
-        $file = $c->config->{'plugin_path'}.'/plugins-enabled/panorama/0.tab';
-    }
+    $file = get_dashboard_file($c, $nr) unless $file;
 
     set_is_admin($c);
 
@@ -439,7 +435,7 @@ sub is_authorized_for_dashboard {
     # an invalid nr is no dashboard at all, not a new one which would belong to the current user
     return ACCESS_NONE unless _is_valid_nr($nr);
 
-    my $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab';
+    my $file = get_dashboard_file($c, $nr);
 
     # super user have permission for all reports
     return ACCESS_OWNER if $c->stash->{'is_admin'};
@@ -562,6 +558,26 @@ sub get_runtime_file {
         $user = $user.'.';
     }
     return($c->config->{'var_path'}.'/panorama/'.$nr.'.tab.'.$user.'runtime');
+}
+
+##########################################################
+
+=head2 get_dashboard_file
+
+    get_dashboard_file($c, $nr)
+
+return filename from which the given dashboard number is read
+
+=cut
+sub get_dashboard_file {
+    my($c, $nr) = @_;
+    my $file = $c->config->{'etc_path'}.'/panorama/'.$nr.'.tab';
+
+    # the startpage from etc/ has priority, use the shipped file only if there is none
+    if($nr eq "0" && !-s $file) {
+        $file = $c->config->{'plugin_path'}.'/plugins-enabled/panorama/0.tab';
+    }
+    return($file);
 }
 
 ##########################################################
