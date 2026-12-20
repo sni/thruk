@@ -28,6 +28,7 @@ next:
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Security:
+            - verify Basic Auth passwords for remote.cgi and the REST API in the nginx example configuration (GHSA-4j78-wvf8-m7vh)
             - prevent glob expansion in Panorama icon set names and REST broadcast names (GHSA-g73x-r6pg-chmh)
             - prevent command injection through line breaks in command fields and client-supplied command types in Panorama rescheduling (GHSA-7m5h-f3v8-gg8w)
             - prevent API keys with force_user from switching users (GHSA-xgh4-99r8-mhhc)

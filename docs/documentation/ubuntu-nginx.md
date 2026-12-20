@@ -29,6 +29,14 @@ Use htpasswd to create /etc/nginx/users.
 Example configuration:
 
 ```
+# $remote_user is the username a client sent. It is no proof of a login.
+# The locations without login use this realm. Nginx then checks the
+# password of each request that contains a username.
+map $remote_user $thruk_auth_realm {
+    ""      off;
+    default "Thruk server authentication";
+}
+
 server {
     server_name thruk.example.com;
 
@@ -68,14 +76,27 @@ server {
         # as directory, then fall back to displaying a 404.
         try_files $uri @thruk;
     }
+    # Open without login, Thruk checks API keys itself.
     location /thruk/cgi-bin/remote.cgi {
+        auth_basic              $thruk_auth_realm;
+        auth_basic_user_file    /etc/nginx/users;
+
         try_files $uri @thruk;
     }
     location /thruk/r/ {
+        auth_basic              $thruk_auth_realm;
+        auth_basic_user_file    /etc/nginx/users;
+
         try_files $uri @thruk;
     }
 }
 ```
+
+::: warning Unverified usernames
+Thruk accepts the `REMOTE_USER` from the web server as a completed login.
+Nginx fills `$remote_user` from the request header and verifies the password only in locations with `auth_basic`.
+Keep `auth_basic` in each location that passes requests to `@thruk`.
+:::
 
 ## Thruk
 
