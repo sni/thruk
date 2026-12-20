@@ -2565,7 +2565,9 @@ sub remote_file_sync {
         $self->update();
     }
 
-    for my $f (@{$self->{'files'}}) {
+    # sync handles the copies in the cache folder of this peer, nothing else
+    my @cached = grep { _is_remote_cache_path($localdir, $_->{'path'}) } @{$self->{'files'}};
+    for my $f (@cached) {
         next unless -f $f->{'path'};
         $files->{$f->{'display'}} = {
             'mtime'        => $f->{'mtime'},
@@ -2594,7 +2596,7 @@ sub remote_file_sync {
             $c->req->parameters->{'refreshdata'} = 1; # must be set to save changes to tmp obj retention
         }
     }
-    for my $f (@{$self->{'files'}}) {
+    for my $f (@cached) {
         if(!defined $remotefiles->{$f->{'display'}}) {
             _debug('deleting file: '.$f->{'display'});
             $c->req->parameters->{'refreshdata'} = 1; # must be set to save changes to tmp obj retention
@@ -2633,6 +2635,16 @@ sub _remote_cache_path {
         confess("symlink in remote configuration cache") if -l $localpath;
     }
     return $localpath;
+}
+
+##########################################################
+sub _is_remote_cache_path {
+    my($localdir, $path) = @_;
+    return 0 if $path =~ m{(?:^|/)\.\.(?:/|$)}mx;
+    $localdir = $localdir.'/';
+    $localdir =~ s|/+|/|gmx;
+    $path     =~ s|/+|/|gmx;
+    return(index($path, $localdir) == 0 ? 1 : 0);
 }
 
 ##########################################################

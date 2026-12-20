@@ -1813,8 +1813,13 @@ sub _do_on_peers {
                 # only use remote if the local one is empty
                 next if(scalar keys %{$peer->{'configtool'}} != 0 && !$peer->{'configtool'}->{'remote'});
                 $peer->{'configtool'} = { remote => 1 };
-                for my $attr (keys %{$configtool}) {
-                    $peer->{'configtool'}->{$attr} = $configtool->{$attr};
+                # take only what Thruk::Utils::CLI::_cmd_raw sends, other keys name local paths and commands
+                for my $attr (qw/core_type obj_readonly/) {
+                    $peer->{'configtool'}->{$attr} = $configtool->{$attr} if exists $configtool->{$attr};
+                }
+                # check and reload run on the remote site, a flag is enough here
+                for my $attr (qw/obj_check_cmd obj_reload_cmd/) {
+                    $peer->{'configtool'}->{$attr} = ($configtool->{$attr} ? 1 : 0) if exists $configtool->{$attr};
                 }
             }
         }

@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - restrict config tool settings from HTTP backends and limit file sync to the peer's cache (GHSA-c68v-p2r3-w49v)
             - escape object names, comments, file names and parse errors in config tool HTML output (GHSA-hcg9-43vx-hxq9)
             - keep the report owner's session cookie out of image errors and delete temporary sessions when reports fail (GHSA-crv4-6jwj-ppc6)
             - reject an authentication key of "0" instead of falling back to another login method (GHSA-wj6h-vp3h-7jmj)
