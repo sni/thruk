@@ -1,6 +1,6 @@
 use warnings;
 use strict;
-use Test::More tests => 76;
+use Test::More tests => 98;
 
 BEGIN {
     use lib('t');
@@ -43,6 +43,16 @@ if(!Thruk::Config::secret_key()) {
     local $ENV{'THRUK_MODE'} = 'FASTCGI';
     Thruk::_create_secret_file();
 }
+# a key with a false value is still a key: it must be refused, not replaced by another login
+for my $key ('"0"', '0') {
+    TestUtils::test_page(
+        'url'          => '/thruk/cgi-bin/remote.cgi',
+        'post'         => { data => '{"options":{"action": "raw", "sub":"Thruk::Config::get_thruk_version"},"credential":'.$key.'}' },
+        'code'         => 403,
+        'like'         => 'wrong authentication key',
+    );
+}
+
 # backends required for this test
 my $c        = TestUtils::get_c();
 my $backends = $c->db->get_peers();

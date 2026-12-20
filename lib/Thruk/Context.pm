@@ -422,7 +422,7 @@ sub _request_username {
     $sessiondata  = Thruk::Utils::CookieAuth::retrieve_session(config => $c->config, id => $sessionid) if $sessionid;
 
     # authenticate by secret.key from http header
-    if($apikey) {
+    if(defined $apikey && $apikey ne '') {
         my $secret_key = Thruk::Config::secret_key();
         $apikey        = Thruk::Base::trim_whitespace($apikey);
         if($apikey !~ m/\A[a-zA-Z0-9_]+\z/mx) {
