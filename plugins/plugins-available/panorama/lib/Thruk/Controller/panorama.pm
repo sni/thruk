@@ -3577,18 +3577,26 @@ sub _merge_dashboard_into_hash {
     my($c, $dashboard, $data) = @_;
     return $data unless $dashboard;
 
+    # every key sent here ends up as attribute of the extjs component in the
+    # browser, so hand out only the keys panorama stores on its own.
     my $id = $dashboard->{'id'};
     for my $key (keys %{$dashboard}) {
         # the whole key has to be a panel name, the browser uses it as element id
         if($key =~ m/\Apanlet_\d+\z/mx) {
-            $data->{$id.'_'.$key} = $dashboard->{$key};
+            next unless ref $dashboard->{$key} eq 'HASH';
+            my $panlet = {};
+            for my $k (qw/xdata title pos size width height collapsed maximized/) {
+                $panlet->{$k} = $dashboard->{$key}->{$k} if defined $dashboard->{$key}->{$k};
+            }
+            $data->{$id.'_'.$key} = $panlet;
         }
         elsif($key eq 'tab') {
             # add some values to the tab
+            my $tab = { xdata => $dashboard->{'tab'}->{'xdata'} };
             for my $k (qw/user public readonly ts scripted maintenance/) {
-                $dashboard->{'tab'}->{$k} = $dashboard->{$k} if defined $dashboard->{$k};
+                $tab->{$k} = $dashboard->{$k} if defined $dashboard->{$k};
             }
-            $data->{$id} = $dashboard->{'tab'};
+            $data->{$id} = $tab;
 
             # touch runtime file, since thats what we use to reflect last_used date
             my $runtime_file = Thruk::Utils::Panorama::get_runtime_file($c, $dashboard->{'nr'}, 1);

@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - restrict tab and panel properties loaded from saved Panorama dashboards (GHSA-f563-43wx-rj28)
             - prevent JavaScript execution through unregistered Panorama icon appearance types (GHSA-4xp6-xvrm-pf7g)
             - prevent JavaScript execution through Panorama shape icon colors and gradients (GHSA-fx3v-33v8-hv6v)
             - prevent cross-site scripting in Panorama icon tooltips and host and service performance data (GHSA-7fgq-xhc6-2hm8)
