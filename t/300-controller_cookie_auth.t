@@ -6,7 +6,7 @@ BEGIN {
     eval "use Test::Cmd";
     plan skip_all => 'Test::Cmd required' if $@;
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 122;
+    plan tests => 146;
 
     use lib('t');
     require TestUtils;
@@ -80,4 +80,34 @@ for my $line (
         stdin => $line,
         like => ['/^\/redirect\/thruk\/cgi\-bin\/login\.cgi$/'],
     });
+}
+
+# a role limited session or api key must not end up as REMOTE_USER for thruk urls
+SKIP: {
+    skip "internal test only", 24 if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
+    require Thruk::Utils::APIKeys;
+    require Thruk::Utils::CookieAuth;
+    my $c = TestUtils::get_c();
+    for my $test (
+        [undef,                        'thruk/cgi-bin/tac.cgi', '/^\/loginok\/test\/thruk\/cgi\-bin\/tac\.cgi$/'],
+        [['authorized_for_read_only'], 'thruk/cgi-bin/tac.cgi', '/^\/pass\/thruk\/cgi\-bin\/tac\.cgi$/'],
+        [['authorized_for_read_only'], 'pnp4nagios/index.php',  '/^\/loginok\/test\/pnp4nagios\/index\.php$/'],
+    ) {
+        my($roles, $path, $like) = @{$test};
+        my $session = Thruk::Utils::CookieAuth::store_session($c->config, undef, { hash => 'none', username => 'test', roles => $roles });
+        TestUtils::test_command({
+            cmd   => './script/thruk_auth',
+            stdin => '/auth:thruk_auth='.$session->{'private_key'}.'/127.0.0.1~~~~~~/____/'.$path,
+            like  => [$like],
+        });
+        unlink($session->{'file'});
+
+        my($privatekey, undef, $file) = Thruk::Utils::APIKeys::create_key($c, 'test', 'thruk_auth test', $roles);
+        TestUtils::test_command({
+            cmd   => './script/thruk_auth',
+            stdin => '/auth:/127.0.0.1~~~~'.$privatekey.'~~/____/'.$path,
+            like  => [$like],
+        });
+        unlink($file, $file.'.stats');
+    }
 }

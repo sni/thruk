@@ -205,7 +205,7 @@ sub process {
                     $user = $data->{'force_user'} || ((defined $extra->[3] && $extra->[3] ne '') ? $extra->[3] : '(api)');
                 }
                 Thruk::Utils::IO::json_lock_store($data->{'file'}.'.stats', { last_used => $now, last_from => $extra->[0]//'' }, { pretty => 1 });
-                return "/loginok/".$user."/".$path if defined $user;
+                return _login_ok($user, $path, defined $data->{'roles'}) if defined $user;
                 return "/pass/".$path;
             }
         }
@@ -230,7 +230,7 @@ sub process {
                 return $loginurl."?invalid&"._encode_path($path);
             }
             _debug("basic auth login by cache hit: ".$sessioncache->{$auth}->{'login'}) if $verbose > 1;
-            return "/loginok/".$sessioncache->{$auth}->{'login'}."/".$path;
+            return _login_ok($sessioncache->{$auth}->{'login'}, $path, $sessioncache->{$auth}->{'restricted'});
         }
 
         _debug("trying basic auth from auth header for $path") if $verbose > 1;
@@ -269,7 +269,7 @@ sub process {
             return $loginurl."?invalid&"._encode_path($path);
         }
         _debug("login by cache hit: ".$sessioncache->{$auth}->{'login'}) if $verbose > 1;
-        return "/loginok/".$sessioncache->{$auth}->{'login'}."/".$path;
+        return _login_ok($sessioncache->{$auth}->{'login'}, $path, $sessioncache->{$auth}->{'restricted'});
     }
 
     # does our sessionfile exist?
@@ -284,10 +284,12 @@ sub process {
 
     # fill sessioncache, so we don't have to revalidate new sessions immediately
     my $user = $session->{'username'};
+    my $restricted = (defined $session->{'roles_restriction'} || scalar @{$session->{'roles'}} > 0) ? 1 : 0;
     if(!$sessioncache->{$auth}) {
         $sessioncache->{$auth} = {
-                'login' => $user,
-                'time'  => $now,
+                'login'      => $user,
+                'time'       => $now,
+                'restricted' => $restricted,
         };
     }
 
@@ -347,10 +349,27 @@ sub process {
 
     # grant access
     $sessioncache->{$auth} = {
-            'login' => $user,
-            'time'  => $now,
+            'login'      => $user,
+            'time'       => $now,
+            'restricted' => $restricted,
     };
     _debug(((defined $basicauth && $basicauth ne 'none') ? 'basic ' : '').'auth ok for '.$user) if $verbose > 1;
+    return _login_ok($user, $path, $restricted);
+}
+
+##########################################################
+# REMOTE_USER only carries a name, no roles. A role limited session or api key
+# is therefore passed on for thruk urls, so thruk applies the limit itself.
+sub _login_ok {
+    my($user, $path, $restricted) = @_;
+    if($restricted) {
+        my $url = "/".$path;
+        $url =~ s|/+|/|gmx;
+        if($url =~ m|^\Q$urlprefix\E|mx) {
+            _debug("role limited login, pass $path") if $verbose > 1;
+            return "/pass/".$path;
+        }
+    }
     return "/loginok/".$user."/".$path;
 }
 
