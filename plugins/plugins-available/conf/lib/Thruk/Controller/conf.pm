@@ -1134,9 +1134,9 @@ sub _process_objects_page {
     # check if we have a history for our configs
     my $files_root = _set_files_stash($c);
     my $dir        = $c->{'obj_db'}->{'config'}->{'git_base_dir'} || $c->config->{'Thruk::Plugin::ConfigTool'}->{'git_base_dir'} || $files_root;
-    if(-d $dir) {
-        my $cmd       = "cd '".$dir."' && git log --pretty='format:%H' -1 2>&1";
-        my($rc, $out) = Thruk::Utils::IO::cmd($cmd);
+    # history is for local backends only, the peer sets the folders of a remote one
+    if(!$c->{'obj_db'}->is_remote() && -d $dir && Thruk::Base::has_binary('git')) {
+        my($rc) = Thruk::Utils::IO::cmd(['git', '-C', $dir, 'log', '--pretty=format:%H', '-1']);
         $c->stash->{'has_history'} = 1 if $rc == 0;
     }
 
@@ -2676,7 +2676,7 @@ sub _file_history_commit {
     my($c, $commit, $dir) = @_;
 
     # verify our commit id
-    if($commit !~ m/^[a-zA-Z0-9]+$/mx) {
+    if($commit !~ m/\A[a-zA-Z0-9]+\z/mx) {
         Thruk::Utils::set_message( $c, 'fail_message', 'Not a valid commit id!' );
         return;
     }
@@ -2743,7 +2743,7 @@ sub _file_history_blame_obj {
 ##########################################################
 sub _get_git_logs {
     my($c, $dir) = @_;
-    my $cmd = "cd '".$dir."' && git log --pretty='format:".join("\x1f", '%h', '%an', '%ae', '%at', '%s')."\x1e'";
+    my $cmd = ['git', '-C', $dir, 'log', '--pretty=format:'.join("\x1f", '%h', '%an', '%ae', '%at', '%s')."\x1e"];
     my($rc, $out) = Thruk::Utils::IO::cmd($cmd);
     my $logs = [];
     my $last;
@@ -2771,7 +2771,7 @@ sub _get_git_logs {
 ##########################################################
 sub _get_git_commit {
     my($c, $dir, $commit) = @_;
-    my $cmd = "cd '".$dir."' && git show --pretty='format:".join("\x1f", '%h', '%an', '%ae', '%at', '%p', '%t', '%s', '%b')."\x1f' ".$commit;
+    my $cmd = ['git', '-C', $dir, 'show', '--pretty=format:'.join("\x1f", '%h', '%an', '%ae', '%at', '%p', '%t', '%s', '%b')."\x1f", $commit];
     my $output = Thruk::Utils::IO::cmd($cmd);
     my @d = split(/\x1f/mx, $output);
     return if scalar @d < 4;
@@ -2793,7 +2793,7 @@ sub _get_git_commit {
 sub _get_git_blame {
     my($c, $path, $line_start, $line_end) = @_;
     my $dir = Thruk::Base::dirname($path);
-    my $cmd = "cd '".$dir."' && git blame -swp -L $line_start,$line_end '".$path."' 2>&1";
+    my $cmd = ['git', '-C', $dir, 'blame', '-swp', '-L', "$line_start,$line_end", '--', $path];
     my($rc, $output) = Thruk::Utils::IO::cmd($cmd);
 
     my $blame = {lines => [], commits => {}};

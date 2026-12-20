@@ -231,12 +231,15 @@ sub commit {
     my $filesroot    = $self->get_files_root();
     my $backend_name = '';
 
+    # remote sites choose their files root, escape it for the hook command lines
+    (my $filesroot_quoted = $filesroot) =~ s/'/'\\''/gmx;
+
     # run pre hook
     if($c and $c->config->{'Thruk::Plugin::ConfigTool'}->{'pre_obj_save_cmd'}) {
         $backend_name = $c->db->get_peer_by_key($c->stash->{'param_backend'})->{'name'};
         local $ENV{THRUK_BACKEND_ID}   = $c->stash->{'param_backend'};
         local $ENV{THRUK_BACKEND_NAME} = $backend_name;
-        my $cmd = $c->config->{'Thruk::Plugin::ConfigTool'}->{'pre_obj_save_cmd'}." pre '".$filesroot."' 2>&1";
+        my $cmd = $c->config->{'Thruk::Plugin::ConfigTool'}->{'pre_obj_save_cmd'}." pre '".$filesroot_quoted."' 2>&1";
         my($rc, $out) = Thruk::Utils::IO::cmd($cmd);
         _debug("pre save hook: '" . $cmd . "', rc: " . $rc);
         if($rc != 0) {
@@ -320,7 +323,7 @@ sub commit {
     if($c and $c->config->{'Thruk::Plugin::ConfigTool'}->{'post_obj_save_cmd'}) {
         local $ENV{THRUK_BACKEND_ID}   = $c->stash->{'param_backend'};
         local $ENV{THRUK_BACKEND_NAME} = $backend_name;
-        my $cmd = $c->config->{'Thruk::Plugin::ConfigTool'}->{'post_obj_save_cmd'}." post '".$filesroot."' 2>&1";
+        my $cmd = $c->config->{'Thruk::Plugin::ConfigTool'}->{'post_obj_save_cmd'}." post '".$filesroot_quoted."' 2>&1";
         my($rc, $out) = Thruk::Utils::IO::cmd($cmd);
         _debug("post save hook: '" . $cmd . "', rc: " . $rc);
         if($rc != 0) {
