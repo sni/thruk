@@ -445,7 +445,7 @@ TP.renderTipDetails = function(data) {
     var panel      = TP.iconTip.panel;
     // host names, service descriptions and display names come from the
     // monitoring backend and must not be interpreted as HTML (stored XSS,
-    // GHSA-j445-m9r7-q45g); plugin_output is intentionally kept as HTML,
+    // GHSA-j445-m9r7-q45g); plugin_output is escaped if escape_html_tags is set,
     // like on the status detail pages
     var _esc = function(v) { return v == undefined || v == null ? '' : Ext.String.htmlEncode(v); };
     var details    = '';
@@ -476,7 +476,7 @@ TP.renderTipDetails = function(data) {
             var detail  = '<tr>';
             detail += '<td class="host"><table class="icons"><tr><td>'+_esc(d[prefix+'name'])+'<\/td><td class="icons">'+icons+'<\/td><\/tr><\/table><\/td>';
             detail += '<td class="state '+statename.toUpperCase()+'"><div class="extinfostate">'+statename.toUpperCase()+'<\/div><\/td>';
-            detail += '<td class="plugin_output">'+d[prefix+'plugin_output']+'<\/td>';
+            detail += '<td class="plugin_output">'+TP.plugin_output_html(d[prefix+'plugin_output'])+'<\/td>';
             detail += '<\/tr>';
             if(data.length > 10 && (num_shown >= 10 || (panel.xdata.state != 0 && d[prefix+'state'] == 0))) {
                 skipped++;
@@ -521,7 +521,7 @@ TP.renderTipDetails = function(data) {
             }
             details += '<td class="descr"><table class="icons"><tr><td>'+_esc(d['description'])+'<\/td><td class="icons">'+icons+'<\/td><\/tr><\/table><\/td>';
             details += '<td class="state '+statename.toUpperCase()+'"><div class="extinfostate">'+statename.toUpperCase()+'<\/div><\/td>';
-            details += '<td class="plugin_output">'+d['plugin_output']+'<\/td>';
+            details += '<td class="plugin_output">'+TP.plugin_output_html(d['plugin_output'])+'<\/td>';
             details += '<\/tr>';
             last_host = d['host_name'];
             num_shown++;

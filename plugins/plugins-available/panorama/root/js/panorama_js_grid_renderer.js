@@ -221,6 +221,11 @@ TP.render_systat_graph = function(v, td, item, row, col, store, view) {
     return "<div><div style='width:"+perc+"%; height: 15px;' class='systat_"+status+"'>&nbsp;<\/div><\/div>";
 }
 
+/* return plugin output for use in html, encoded unless escape_html_tags is off */
+TP.plugin_output_html = function(v) {
+    return escape_html_tags ? Ext.String.htmlEncode(v) : v;
+}
+
 /* render plugin output */
 TP.render_plugin_output = function(v, td, item) {
     var type = 'Host';
