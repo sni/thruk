@@ -987,7 +987,7 @@ sub do_parent_stuff {
     Thruk::Utils::IO::write($dir."/hostname", $Thruk::Globals::NODE_ID."\n".$Thruk::Globals::HOSTNAME."\n");
 
     # write start file
-    Thruk::Utils::IO::write($dir."/start", time()."\n".Dumper(_clean_context_refs($conf))."\n");
+    Thruk::Utils::IO::write($dir."/start", time()."\n".Dumper(_clean_context_refs($conf, $c->config))."\n");
 
     # write user file
     if(!defined $conf->{'allow'} || defined $conf->{'allow'} eq 'user') {
@@ -1302,12 +1302,14 @@ sub _clean_unstorable_refs {
 ##############################################
 # replace $c and such with placeholders, useful before Dumping
 sub _clean_context_refs {
-    my($var) = @_;
+    my($var, $config) = @_;
 
     if(ref $var eq 'HASH') {
+        # job owner can read this dump, so the config and its secrets must stay out
+        return '<Thruk::Config>' if($config && $var == $config);
         my $clone = {};
         for my $key (keys %{$var}) {
-            $clone->{$key} = _clean_context_refs($var->{$key});
+            $clone->{$key} = _clean_context_refs($var->{$key}, $config);
         }
         return $clone;
     }
@@ -1315,7 +1317,7 @@ sub _clean_context_refs {
     if(ref $var eq 'ARRAY') {
         my $clone = [];
         for my $val (@{$var}) {
-            push @{$clone}, _clean_context_refs($val);
+            push @{$clone}, _clean_context_refs($val, $config);
         }
         return $clone;
     }
