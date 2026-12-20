@@ -3621,7 +3621,8 @@ sub _add_recursive_dashboards {
         if(ref $dashboard->{$key} eq 'HASH' && $dashboard->{$key}->{'xdata'} && $dashboard->{$key}->{'xdata'}->{'appearance'}) {
             my $shape = $dashboard->{$key}->{'xdata'}->{'appearance'}->{'shapename'};
             if(defined $shapes && $shape && !exists $shapes->{$shape}) {
-                if(-e $c->stash->{'usercontent_folder'}.'/shapes/'.$shape.'.js') {
+                # a shape name is a file name in the shapes folder, not a path
+                if(!Thruk::Base::check_for_nasty_filename($shape) && -e $c->stash->{'usercontent_folder'}.'/shapes/'.$shape.'.js') {
                     $shapes->{$shape} = Thruk::Utils::IO::read($c->stash->{'usercontent_folder'}.'/shapes/'.$shape.'.js');
                 } else {
                     $shapes->{$shape} = undef;
