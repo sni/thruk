@@ -7,7 +7,7 @@
     <div class="card">
       [% IF d.sub_title %]
         <div class="head">
-          <h3>[% d.sub_title %]</h3>
+          <h3>[% d.sub_title | html %]</h3>
         </div>
       [% END %]
       <div class="body">

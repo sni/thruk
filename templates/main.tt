@@ -520,7 +520,7 @@ function drawGraphs() {
         ["x", "Number of hosts"],
         [% IF hostgroups.size > 0 %]
         [% FOR hostgroup = hostgroups %]
-          [ "[% hostgroup.name %]", [% hostgroup.value %] ][% IF !loop.last %],[% END %]
+          [% json_encode([hostgroup.name, hostgroup.value]) %][% IF !loop.last %],[% END %]
         [% END %]
         [% ELSE %]
           ["no hostgroups defined", 0]

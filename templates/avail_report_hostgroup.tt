@@ -6,7 +6,7 @@
   [% IF hostgroup == 'all' %]
     All Hostgroups
   [% ELSE %]
-    Hostgroup '[% hostgroup %]'
+    Hostgroup '[% hostgroup | html %]'
   [% END %]
 [% END %]
 

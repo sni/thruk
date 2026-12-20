@@ -53,7 +53,7 @@
                 [% END %]
               </option>
               [% FOREACH opt = data %]
-              <option>[% opt %]</option>
+              <option>[% opt | html %]</option>
               [% END %]
             </select>
           </td>

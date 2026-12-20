@@ -6,7 +6,7 @@
   [% IF servicegroup == 'all' %]
   All Servicegroups
   [% ELSE %]
-  Servicegroup '[% servicegroup %]'
+  Servicegroup '[% servicegroup | html %]'
   [% END %]
 [% END %]
 
