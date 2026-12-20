@@ -29,7 +29,7 @@
       [% IF !has_parents || last_parent != p.parent %]
       [% END %]
       [% IF has_parents %]
-      <td class="text-right">[% IF last_parent != p.parent %][% p.parent %][% last_parent = p.parent %][% ELSE %][% END %]</td>
+      <td class="text-right">[% IF last_parent != p.parent %][% p.parent | html %][% last_parent = p.parent %][% ELSE %][% END %]</td>
       [% END %]
       <td class="text-left">[% p.name | html %]</td>
       <td class="text-right">[% format_perf_number(p.value, p.unit, 1) %]</td>

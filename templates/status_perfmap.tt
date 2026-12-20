@@ -65,7 +65,7 @@
           </th>
           [% FOREACH key IN sortedkeys %]
             <th>
-              <a class='sort-by' href="#" data-sort-type[% sortprefix %]="1" data-sort-option[% sortprefix %]="[% key  %]">[% key %]</a>
+              <a class='sort-by' href="#" data-sort-type[% sortprefix %]="1" data-sort-option[% sortprefix %]="[% key | html %]">[% key | html %]</a>
             </th>
           [% END %]
         </tr>
@@ -119,7 +119,7 @@
               <td class='[% serviceclass %]' colspan=[% sortedkeys.size %]>[% IF thruk_escape_html_tags(s, escape_html_tags) %][% s.plugin_output | escape_html %][% ELSE %][% s.plugin_output %][% END %]</td>
             [% ELSE %]
               [% FOREACH key IN sortedkeys %]
-              <td class='[% serviceclass %]' style="min-width:60px;">[% IF s.perf.exists(key) %][% s.$key %][% END %]</td>
+              <td class='[% serviceclass %]' style="min-width:60px;">[% IF s.perf.exists(key) %][% s.$key | html %][% END %]</td>
               [% END %]
             [% END %]
           </tr>
