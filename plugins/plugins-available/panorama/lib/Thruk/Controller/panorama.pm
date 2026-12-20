@@ -1827,7 +1827,7 @@ sub _task_hosts {
             { 'header' => 'Status Information',     flex  => 1,   dataIndex => 'plugin_output',                        renderer => 'TP.render_plugin_output' },
             { 'header' => 'Performance',            width => 80,  dataIndex => 'perf_data',                            renderer => 'TP.render_perfbar' },
 
-            { 'header' => 'Alias',                    dataIndex => 'alias',                       hidden => Cpanel::JSON::XS::true },
+            { 'header' => 'Alias',                    dataIndex => 'alias',                       hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
             { 'header' => 'Parents',                  dataIndex => 'parents',                     hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_clickable_host_list' },
             { 'header' => 'Current Attempt',          dataIndex => 'current_attempt',             hidden => Cpanel::JSON::XS::true },
             { 'header' => 'Max Check Attempts',       dataIndex => 'max_check_attempts',          hidden => Cpanel::JSON::XS::true },
@@ -1847,11 +1847,11 @@ sub _task_hosts {
             { 'header' => 'Scheduled Downtime Depth', dataIndex => 'scheduled_downtime_depth',    hidden => Cpanel::JSON::XS::true },
             { 'header' => 'Action Url',               dataIndex => 'action_url_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_action_url' },
             { 'header' => 'Notes url',                dataIndex => 'notes_url_expanded',          hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_notes_url' },
-            { 'header' => 'Notes',                    dataIndex => 'notes',                       hidden => Cpanel::JSON::XS::true },
-            { 'header' => 'Icon Image',               dataIndex => 'icon_image_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_icon_url' },
-            { 'header' => 'Icon Image Alt',           dataIndex => 'icon_image_alt',              hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Custom Variable Names',    dataIndex => 'custom_variable_names',       hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Custom Variable Values',   dataIndex => 'custom_variable_values',      hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
+            { 'header' => 'Notes',                    dataIndex => 'notes',                       hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_notes' },
+            { 'header' => 'Icon Image',               dataIndex => 'icon_image_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Icon Image Alt',           dataIndex => 'icon_image_alt',              hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Custom Variable Names',    dataIndex => 'custom_variable_names',       hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Custom Variable Values',   dataIndex => 'custom_variable_values',      hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
             { 'header' => 'Long Plugin Output',       dataIndex => 'long_plugin_output',          hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_long_pluginoutput' },
 
             { 'header' => 'Last Time Up',          dataIndex => 'last_time_up',          hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_date' },
@@ -1868,7 +1868,7 @@ sub _task_hosts {
         for my $var (@{Thruk::Utils::get_exposed_custom_vars($c->config, 1)}) {
             $var =~ s/^_//gmx;
             push @{$json->{'columns'}},
-            { 'header' => $var, dataIndex => $var, hidden => Cpanel::JSON::XS::true };
+            { 'header' => $var, dataIndex => $var, hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' };
         }
         for my $h ( @{$c->stash->{'data'}}) {
             my $cust = Thruk::Utils::get_custom_vars($c, $h);
@@ -1917,11 +1917,11 @@ sub _task_services {
     my $json = {
         columns => [
             { 'header' => 'Hostname',               width => 120, dataIndex => 'host_display_name',                    renderer => 'TP.render_service_host' },
-            { 'header' => 'Host Alias',                           dataIndex => 'host_alias',        hidden => Cpanel::JSON::XS::true },
-            { 'header' => 'Host',                                 dataIndex => 'host_name',         hidden => Cpanel::JSON::XS::true },
+            { 'header' => 'Host Alias',                           dataIndex => 'host_alias',        hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Host',                                 dataIndex => 'host_name',         hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
             { 'header' => 'Host Icons',             width => 75,  dataIndex => 'icons',             align => 'right',  renderer => 'TP.render_host_service_icons' },
             { 'header' => 'Service',                width => 120, dataIndex => 'display_name',                         renderer => 'TP.render_clickable_service' },
-            { 'header' => 'Description',                          dataIndex => 'description',       hidden => Cpanel::JSON::XS::true },
+            { 'header' => 'Description',                          dataIndex => 'description',       hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
             { 'header' => 'Icons',                  width => 75,  dataIndex => 'icons',             align => 'right',  renderer => 'TP.render_service_icons' },
             { 'header' => 'Status',                 width => 70,  dataIndex => 'state',             align => 'center', renderer => 'TP.render_service_status' },
             { 'header' => 'Last Check',             width => 80,  dataIndex => 'last_check',        align => 'center', renderer => 'TP.render_last_check' },
@@ -1949,10 +1949,10 @@ sub _task_services {
             { 'header' => 'Scheduled Downtime Depth', dataIndex => 'scheduled_downtime_depth',    hidden => Cpanel::JSON::XS::true },
             { 'header' => 'Action Url',               dataIndex => 'action_url_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_action_url' },
             { 'header' => 'Notes url',                dataIndex => 'notes_url_expanded',          hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_notes_url' },
-            { 'header' => 'Icon Image',               dataIndex => 'icon_image_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_icon_url' },
-            { 'header' => 'Icon Image Alt',           dataIndex => 'icon_image_alt',              hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Custom Variable Names',    dataIndex => 'custom_variable_names',       hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Custom Variable Values',   dataIndex => 'custom_variable_values',      hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
+            { 'header' => 'Icon Image',               dataIndex => 'icon_image_expanded',         hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Icon Image Alt',           dataIndex => 'icon_image_alt',              hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Custom Variable Names',    dataIndex => 'custom_variable_names',       hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Custom Variable Values',   dataIndex => 'custom_variable_values',      hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
             { 'header' => 'Long Plugin Output',       dataIndex => 'long_plugin_output',          hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_long_pluginoutput' },
 
             { 'header' => 'Host Parents',                   dataIndex => 'host_parents',                  hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_clickable_host_list' },
@@ -1967,11 +1967,11 @@ sub _task_services {
             { 'header' => 'Host Scheduled Downtime Depth',  dataIndex => 'host_scheduled_downtime_depth', hidden => Cpanel::JSON::XS::true },
             { 'header' => 'Host Action Url',                dataIndex => 'host_action_url_expanded',      hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_action_url' },
             { 'header' => 'Host Notes Url',                 dataIndex => 'host_notes_url_expanded',       hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_notes_url' },
-            { 'header' => 'Host Notes',                     dataIndex => 'host_notes',                    hidden => Cpanel::JSON::XS::true },
-            { 'header' => 'Host Icon Image',                dataIndex => 'host_icon_image_expanded',      hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_icon_url' },
-            { 'header' => 'Host Icon Image Alt',            dataIndex => 'host_icon_image_alt',           hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Host Custom Variable Names',     dataIndex => 'host_custom_variable_names',    hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
-            { 'header' => 'Host Custom Variable Values',    dataIndex => 'host_custom_variable_values',   hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false },
+            { 'header' => 'Host Notes',                     dataIndex => 'host_notes',                    hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_notes' },
+            { 'header' => 'Host Icon Image',                dataIndex => 'host_icon_image_expanded',      hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Host Icon Image Alt',            dataIndex => 'host_icon_image_alt',           hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Host Custom Variable Names',     dataIndex => 'host_custom_variable_names',    hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
+            { 'header' => 'Host Custom Variable Values',    dataIndex => 'host_custom_variable_values',   hidden => Cpanel::JSON::XS::true, hideable => Cpanel::JSON::XS::false, renderer => 'Ext.String.htmlEncode' },
 
             { 'header' => 'Last Time Ok',       dataIndex => 'last_time_ok',       hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_date' },
             { 'header' => 'Last Time Warning',  dataIndex => 'last_time_warning',  hidden => Cpanel::JSON::XS::true, renderer => 'TP.render_date' },
@@ -1988,7 +1988,7 @@ sub _task_services {
         for my $var (@{Thruk::Utils::get_exposed_custom_vars($c->config, 1)}) {
             $var =~ s/^_//gmx;
             push @{$json->{'columns'}},
-            { 'header' => $var, dataIndex => $var, hidden => Cpanel::JSON::XS::true };
+            { 'header' => $var, dataIndex => $var, hidden => Cpanel::JSON::XS::true, renderer => 'Ext.String.htmlEncode' };
         }
     }
     for my $s ( @{$c->stash->{'data'}}) {
@@ -2348,6 +2348,7 @@ sub _task_servicesminemap {
               'width'        => 120,
               'height'       => $height,
               'dataIndex'    => 'host_display_name',
+              'renderer'     => 'TP.render_html',
             },
         ],
         data        => [],
@@ -2365,6 +2366,7 @@ sub _task_servicesminemap {
                     'width'        => 20,
                     'height'       => $height,
                     'dataIndex'    => $index,
+                    'renderer'     => 'TP.render_html',
                     'align'        => 'center',
                     'tdCls'        => 'mine_map_cell',
         };
@@ -3339,7 +3341,11 @@ sub _do_filter {
 ##########################################################
 sub _generate_service_popup {
     my ($c, $service) = @_;
-    return ' title="'.Thruk::Utils::Filter::escape_quotes($service->{'plugin_output'}).'" onclick="TP.add_panlet({type:\'TP.PanletService\', conf: { xdata: { host: \''.Thruk::Utils::Filter::escape_bslash($service->{'host_name'}).'\', service: \''.Thruk::Utils::Filter::escape_bslash($service->{'description'}).'\', }}})"';
+    # the names end up as javascript string literals within a html attribute
+    my $json = Cpanel::JSON::XS->new->allow_nonref;
+    my $host = Thruk::Utils::Filter::escape_html($json->encode("".$service->{'host_name'}));
+    my $desc = Thruk::Utils::Filter::escape_html($json->encode("".$service->{'description'}));
+    return ' title="'.Thruk::Utils::Filter::escape_quotes($service->{'plugin_output'}).'" onclick="TP.add_panlet({type:\'TP.PanletService\', conf: { xdata: { host: '.$host.', service: '.$desc.', }}})"';
 }
 
 ##########################################################

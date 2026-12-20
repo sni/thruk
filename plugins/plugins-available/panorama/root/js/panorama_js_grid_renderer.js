@@ -19,14 +19,32 @@ TP.render_date_only = function(v, td, item) {
     return TP.date_format(v, "Y-m-d");
 }
 
+/* pass the value through unchanged, use only for columns with html from the server */
+TP.render_html = function(v, td, item, row, col, store, view) {
+    return v;
+}
+
 /* just add title */
 TP.add_title  = function(v, td, item, row, col, store, view) {
+    v = Ext.String.htmlEncode(v);
     return "<div title='"+v+"'>"+v+"<\/div>";
+}
+
+/* build the icon image tag from image path and alt text of the backend */
+TP.icon_image = function(src, alt) {
+    src = Ext.String.htmlEncode(logo_path_prefix+src);
+    alt = Ext.String.htmlEncode(alt);
+    return "<img src='"+src+"' border='0' width='20' height='20' alt='"+alt+"' title='"+alt+"'>";
+}
+
+/* encode value as quoted javascript string for use in inline event handlers */
+TP.js_attribute = function(v) {
+    return Ext.String.htmlEncode(Ext.JSON.encode(v));
 }
 
 /* render icon image */
 TP.render_icon = function(v, td, item, row, col, store, view) {
-    return "<img src='"+logo_path_prefix+v+"' border='0' width='20' height='20' alt='"+item.data.icon_image_alt+"' title='"+item.data.icon_image_alt+"'>";
+    return TP.icon_image(v, item.data.icon_image_alt);
 }
 
 /* render log icon */
@@ -38,7 +56,7 @@ TP.render_icon_log = function(v, td, item) {
 TP.render_icon_site = function(v, td, item, row, col, store, view) {
     var title="";
     if(item.data.runtime=="") {
-        title="title=\""+item.data.version+"\"";
+        title="title=\""+Ext.String.htmlEncode(item.data.version)+"\"";
     };
     var panel = view.up().up();
     var tab   = panel.tab;
@@ -175,10 +193,10 @@ TP.render_peer_name = function(v, td, item) {
 
 /* render current attempt */
 TP.render_attempt = function(v, td, item) {
-    var ret = item.data.current_attempt + '/' + item.data.max_check_attempts;
+    var ret = Ext.String.htmlEncode(item.data.current_attempt + '/' + item.data.max_check_attempts);
     if(!show_notification_number) { return(ret);}
     if(item.data.current_notification_number > 0) {
-       ret = ret + ' #'+ item.data.current_notification_number;
+       ret = ret + ' #'+ Ext.String.htmlEncode(item.data.current_notification_number);
     }
     if(item.data.first_notification_delay > 0) {
         var first_remaining = TP.calculate_first_notification_delay_remaining(item.data);
@@ -301,11 +319,11 @@ TP.render_host_icons = function(v, td, item, row, col, store, view, data) {
 
     if(d.is_flapping)                       { icons += '<i class="fa-solid fa-shuffle" style="font-size:16px; line-height: 18px;" title="This host is flapping between states"><\/i>'; }
     if(d.acknowledged)                      { icons += '<i class="fa-solid fa-person-digging" style="font-size:16px; line-height: 18px;" title="This host problem has been acknowledged"><\/i>'; }
-    if(d.comments && d.comments.length > 0) { icons += '<i class="fa-solid fa-comment clickable" style="font-size:16px; line-height: 18px;" title="This host has '+d.comments.length+' comments associated with it" onclick="return(host_comments_popup(\''+d.name+'\', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
-    if(d.scheduled_downtime_depth > 0)      { icons += '<i class="fa-solid fa-moon clickable" style="font-size:16px; line-height: 18px;" title="This host is currently in a period of scheduled downtime" onclick="return(host_downtimes_popup(\''+d.name+'\', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
+    if(d.comments && d.comments.length > 0) { icons += '<i class="fa-solid fa-comment clickable" style="font-size:16px; line-height: 18px;" title="This host has '+d.comments.length+' comments associated with it" onclick="return(host_comments_popup('+TP.js_attribute(d.name)+', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
+    if(d.scheduled_downtime_depth > 0)      { icons += '<i class="fa-solid fa-moon clickable" style="font-size:16px; line-height: 18px;" title="This host is currently in a period of scheduled downtime" onclick="return(host_downtimes_popup('+TP.js_attribute(d.name)+', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
     if(d.action_url_expanded )              { icons += "<a href='"+TP.action_url_attribute(d.action_url_expanded)+"' target='_blank'><i class='fa-solid fa-chart-line clickable' style='font-size:16px; line-height: 18px;' title='Show Performance Chart'><\/i><\/a>"; }
     if(d.notes_url_expanded )               { icons += "<a href='"+TP.url_attribute(d.notes_url_expanded, escape_notes_url_html)+"' target='_blank' title='View Extra Host Notes'><i class='fa-solid fa-clipboard' style='font-size:16px; line-height: 18px;'><\/i><\/a>"; }
-    if(d.icon_image_expanded )              { icons += "<img src='"+logo_path_prefix+d.icon_image_expanded+"' border='0' width='20' height='20' alt='"+d.icon_image_alt+"' title='"+d.icon_image_alt+"'>"; }
+    if(d.icon_image_expanded )              { icons += TP.icon_image(d.icon_image_expanded, d.icon_image_alt); }
     var action_menu;
     if(d.THRUK_ACTION_MENU) {
         action_menu = d.THRUK_ACTION_MENU;
@@ -342,11 +360,11 @@ TP.render_service_icons = function(v, td, item, row, col, store, view, data) {
 
     if(d.is_flapping)                       { icons += '<i class="fa-solid fa-shuffle" style="font-size:16px; line-height: 18px;" title="This service is flapping between states"><\/i>'; }
     if(d.acknowledged)                      { icons += '<i class="fa-solid fa-person-digging" style="font-size:16px; line-height: 18px;" title="This service problem has been acknowledged"><\/i>'; }
-    if(d.comments && d.comments.length > 0) { icons += '<i class="fa-solid fa-comment clickable" style="font-size:16px; line-height: 18px;" title="This service has '+d.comments.length+' comments associated with it" onclick="return(service_comments_popup(\''+d.host_name+'\', \''+d.description+'\', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
-    if(d.scheduled_downtime_depth > 0)      { icons += '<i class="fa-solid fa-moon clickable" style="font-size:16px; line-height: 18px;" title="This service is currently in a period of scheduled downtime" onclick="return(service_downtimes_popup(\''+d.host_name+'\', \''+d.description+'\', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
+    if(d.comments && d.comments.length > 0) { icons += '<i class="fa-solid fa-comment clickable" style="font-size:16px; line-height: 18px;" title="This service has '+d.comments.length+' comments associated with it" onclick="return(service_comments_popup('+TP.js_attribute(d.host_name)+', '+TP.js_attribute(d.description)+', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
+    if(d.scheduled_downtime_depth > 0)      { icons += '<i class="fa-solid fa-moon clickable" style="font-size:16px; line-height: 18px;" title="This service is currently in a period of scheduled downtime" onclick="return(service_downtimes_popup('+TP.js_attribute(d.host_name)+', '+TP.js_attribute(d.description)+', \''+((item && item.raw) ? item.raw.peer_key : '')+'\'))"><\/i>'; }
     if(d.action_url_expanded )              { icons += "<a href='"+TP.action_url_attribute(d.action_url_expanded)+"' target='_blank'><i class='fa-solid fa-chart-line clickable' style='font-size:16px; line-height: 18px;' title='Show Performance Chart'><\/i><\/a>"; }
     if(d.notes_url_expanded )               { icons += "<a href='"+TP.url_attribute(d.notes_url_expanded, escape_notes_url_html)+"' style='font-size:16px; line-height: 18px;' target='_blank' title='View Extra Service Notes'><i class='fa-solid fa-clipboard'><\/i><\/a>"; }
-    if(d.icon_image_expanded )              { icons += "<img src='"+logo_path_prefix+d.icon_image_expanded+"' border='0' width='20' height='20' alt='"+d.icon_image_alt+"' title='"+d.icon_image_alt+"'>"; }
+    if(d.icon_image_expanded )              { icons += TP.icon_image(d.icon_image_expanded, d.icon_image_alt); }
     var action_menu = d.THRUK_ACTION_MENU || (item && item.raw) ? item.raw.THRUK_ACTION_MENU : null;
     if(action_menu) {
         icons += TP.addActionIconsFromMenu(action_menu, d.host_name, d.description, view);
@@ -359,8 +377,7 @@ TP.render_service_icons = function(v, td, item, row, col, store, view, data) {
 TP.render_clickable_host = function(v, td, item, row, col, store, view) {
     td.tdCls += ' clickable';
     var host  = item.data.host_name ? item.data.host_name : item.data.name;
-    host      = host.replace(/\\/g, '\\\\');
-    return "<div class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletHost', conf: { userOpened: true, xdata: { host: '"+host+"'}}})\">"+Ext.String.htmlEncode(v)+"<\/div>";
+    return "<div class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletHost', conf: { userOpened: true, xdata: { host: "+TP.js_attribute(host)+"}}})\">"+Ext.String.htmlEncode(v)+"<\/div>";
 }
 
 /* make host clickable */
@@ -375,7 +392,7 @@ TP.render_clickable_host_list = function(v, td, item, row, col, store, view) {
     }
     for(var nr=0; nr<v.length; nr++) {
         host = v[nr];
-        msg += "<span class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletHost', conf: { userOpened: true, xdata: { host: '"+host+"'}}})\">"+Ext.String.htmlEncode(host)+"<\/span>";
+        msg += "<span class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletHost', conf: { userOpened: true, xdata: { host: "+TP.js_attribute(host)+"}}})\">"+Ext.String.htmlEncode(host)+"<\/span>";
         if(nr+1 < v.length) {
             msg += ", ";
         }
@@ -387,9 +404,8 @@ TP.render_clickable_host_list = function(v, td, item, row, col, store, view) {
 TP.render_clickable_service = function(v, td, item, row, col, store, view) {
     td.tdCls = 'clickable';
     var description = item.data.service_description || item.data.description || '';
-    description = description.replace(/\\/g, '\\\\');
-    var host_name   = item.data.host_name.replace(/\\/g, '\\\\');
-    return "<div class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletService', conf: { userOpened: true, xdata: { host: '"+host_name+"', service: '"+description+"'}}})\">"+Ext.String.htmlEncode(v)+"<\/div>";
+    var host_name   = item.data.host_name;
+    return "<div class='clickable' onClick=\"TP.add_panlet({type:'TP.PanletService', conf: { userOpened: true, xdata: { host: "+TP.js_attribute(host_name)+", service: "+TP.js_attribute(description)+"}}})\">"+Ext.String.htmlEncode(v)+"<\/div>";
 }
 
 TP.url_attribute = function(url, escape) {
@@ -424,6 +440,11 @@ TP.render_notes_url = function(v, td, item, row, col, store, view) {
     } else {
         return "";
     }
+}
+
+/* render notes, html is kept only if escape_notes_html is disabled */
+TP.render_notes = function(v, td, item, row, col, store, view) {
+    return escape_notes_html ? Ext.String.htmlEncode(v) : v;
 }
 
 

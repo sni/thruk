@@ -1653,7 +1653,8 @@ Set to `0` only if all expanded notes URLs are trusted and require embedded HTML
 ### escape_notes_html
 
 <Badge type="tip" text="New in Thruk 3.34" />
-Defaults to `1`. HTML-escape host and service notes on the extinfo pages.
+Defaults to `1`. HTML-escape host and service notes on the extinfo pages and
+in the notes columns of the panorama grids.
 Set to `0` only if all your notes are trusted and intentionally contain HTML.
 
 **NOTE: breaking change.** Before this version host and service notes were

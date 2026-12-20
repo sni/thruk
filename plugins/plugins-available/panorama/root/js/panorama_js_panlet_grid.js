@@ -95,7 +95,7 @@ Ext.define('TP.GridLoader', {
 
         var pagingToolbar   = new TP.PagingToolbar({panel: panel});
         var groupingFeature = Ext.create('Ext.grid.feature.Grouping',{
-            groupHeaderTpl: '{name}'
+            groupHeaderTpl: '{name:htmlEncode}'
         });
         var grid = Ext.create('Ext.grid.Panel', {
             store:        gridStore,
@@ -324,6 +324,10 @@ TP.extractDataFields = function(panel, data) {
                     }
                 }
             }
+        }
+        /* cell values are printed as html, encode them if the column brings no renderer */
+        if(!data.columns[key].renderer && !data.columns[key].xtype) {
+            data.columns[key].renderer = Ext.String.htmlEncode;
         }
     }
     return(fields);
