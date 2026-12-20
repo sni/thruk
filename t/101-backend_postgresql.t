@@ -1,7 +1,7 @@
 use warnings;
 use strict;
 use Data::Dumper;
-use Test::More tests => 75;
+use Test::More tests => 76;
 
 $Data::Dumper::Sortkeys = 1;
 
@@ -314,6 +314,11 @@ test_filter(
     'single quote escape',
     [{ 'name' => "test'value" }],
     " WHERE name = 'test''value'",
+);
+test_filter(
+    'numeric line is not a number',
+    [{ 'message' => "1\nOR 1=1" }],
+    " WHERE message = '1\nOR 1=1'",
 );
 
 is($m->_quote("test'value"), "'test''value'", "quote escaping single quote");
