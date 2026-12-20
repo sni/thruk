@@ -638,6 +638,7 @@ sub _extract_checks {
 
         $chk->{'name'} =~ s|[`~!\$%^&*\|'"<>?,()=]*||gmx; # remove nasty chars from object name
         $chk->{'name'} =~ s|\\$||gmx; # remove trailing slashes from service names, ex.: in windows drives
+        $chk->{'name'} =~ s|[\x00-\x1f\x7f;]+| |gmx; # inventory data: a line break or semicolon ends the value in the object file, keep the name on one line
 
         $command               = Thruk::Base::trim_whitespace($command);
         $current_args          = Thruk::Base::trim_whitespace($current_args);

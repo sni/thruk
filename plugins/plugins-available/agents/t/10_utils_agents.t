@@ -9,7 +9,7 @@ use Thruk::Utils::IO ();
 BEGIN {
     plan skip_all => 'test skipped' if defined $ENV{'NO_DISABLED_PLUGINS_TEST'};
 
-    plan tests => 28;
+    plan tests => 29;
 }
 
 BEGIN {
@@ -101,6 +101,20 @@ subtest 'inventory values remain literal shell arguments' => sub {
         }
     }
     is_deeply(\%expected, {}, 'all affected inventory check types covered');
+};
+
+###########################################################
+subtest 'inventory values cannot add lines to service names' => sub {
+    local $c->config->{'Thruk::Agents'} = {};
+    local $Thruk::Agents::SNClient::conf;
+    my $cached = { inventory => {
+        kernel_stats => [{ name => 'ctxt', label => "ctxt\n}\r\ndefine command {\n command_name a;b" }],
+    }};
+    my $checks = Thruk::Agents::SNClient::get_services_checks(
+        undef, $c, 'dummy', undef, '', { cached => $cached }, '', 'https', {}, [],
+    );
+    my $names = { map { $_->{'check'} => $_->{'svc_conf'}->{'service_description'} } grep { $_->{'check'} } @{$checks} };
+    is($names->{'check_kernel_stats'}, 'kernel ctxt } define command {  command_name a b', 'control characters removed from service name');
 };
 
 ###########################################################
