@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - prevent internal requests from inheriting a previous request's user identity (GHSA-5j29-vfgg-4wjq)
             - prevent header injection through Livestatus filters (GHSA-8fvw-65p7-vxwv)
             - prevent header injection through Livestatus query options (GHSA-42xh-4gx8-q3pj)
             - prevent command injection through HTTP backend paths in the config tool and limit Git history to local backends (GHSA-9jcx-mjw6-vmph)

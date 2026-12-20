@@ -497,8 +497,8 @@ sub _internal_request {
     local $ENV{'THRUK_KEEP_CONTEXT'} = 1;
     local $ENV{'THRUK_CLI_SRC'}      = 'INTERNAL'; # a web request of the transferred user, must not count as local command line
 
-    delete $Thruk::thruk->{'TRANSFER_USER'} if $app->{'thruk'};
-    $Thruk::thruk->{'TRANSFER_USER'} = $user if defined $user;
+    # keep the user for this request only, pages without authentication do not remove it
+    local $Thruk::thruk->{'TRANSFER_USER'} = $user;
 
     # serve static files internally
     # shortcut: reject '..' path components to keep the request inside home/root; no symlink containment needed for the lexical traversal case
