@@ -31,8 +31,14 @@ sub _rest_get_thruk_broadcast {
     if($file && Thruk::Base::check_for_nasty_filename($file)) {
         return({ 'message' => 'invalid file name', 'code' => 400 });
     }
-    $file = '*' unless $file;
-    my @files  = glob($c->config->{'var_path'}.'/broadcast/'.$file.'.json');
+    my @files;
+    if($file) {
+        # a named broadcast is one literal path, glob() would split the name at spaces and expand ~
+        @files = ($c->config->{'var_path'}.'/broadcast/'.$file.'.json');
+    } else {
+        $file  = '*';
+        @files = glob($c->config->{'var_path'}.'/broadcast/*.json');
+    }
     my $broadcasts = Thruk::Controller::rest_v1::load_json_files($c, {
             files                  => \@files,
             authorization_callback => $c->user->check_user_roles('authorized_for_broadcasts') ? undef : \&Thruk::Utils::Broadcast::is_authorized_for_broadcast,

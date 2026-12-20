@@ -879,11 +879,12 @@ sub _task_save_dashboard {
                 next if $file eq 'tfl';
                 next if $file eq 'emoji';
                 next if $file eq 'emoji_64';
-                my @files = glob($c->stash->{'usercontent_folder'}.'/images/status/'.$file.'/*');
+                # list the folder literally, glob() would split the name at spaces and expand ~
+                my $files = Thruk::Utils::IO::find_files($c->stash->{'usercontent_folder'}.'/images/status/'.$file, '\.(png|gif|jpg|jpeg|svg)$') || [];
                 my $usercontent_folder = $c->stash->{'usercontent_folder'}.'/';
-                for my $f (@files) {
+                for my $f (@{$files}) {
                     my $short = $f;
-                    $short =~ s|^$usercontent_folder||mx;
+                    $short =~ s|^\Q$usercontent_folder\E||mx;
                     $images->{$short} = $f;
                 }
             }
