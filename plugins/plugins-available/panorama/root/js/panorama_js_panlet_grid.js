@@ -2,7 +2,9 @@ Ext.define('TP.GridLoader', {
     extend: 'Ext.ComponentLoader',
 
     autoLoad: false,
-    renderer: 'data',
+    renderer: function(loader, response, active) {
+        // do nothing, the callback reads the response. The 'data' renderer of ExtJS evaluates it and puts it into the panel
+    },
     url:      '',
     ajaxOptions: { method: 'POST' },
     loading:  false,
@@ -285,17 +287,17 @@ Ext.define('TP.PanletGrid', {
     }
 });
 
-/* resolve a dotted name like 'TP.render_date' to a function without eval */
-TP.resolveDottedFunction = function(name) {
-    if(typeof name != 'string' || !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(name)) {
-        return(undefined);
+/* returns the function for a renderer or handler name from the server, ex.: TP.render_date. Only known names are valid. */
+TP.getGridFunction = function(name) {
+    if(name == 'Ext.String.htmlEncode') {
+        return(Ext.String.htmlEncode);
     }
-    var parts = name.split('.');
-    var obj = window[parts[0]];
-    for(var i=1; i<parts.length && obj != undefined; i++) {
-        obj = obj[parts[i]];
+    var matches = String(name).match(/^TP\.(render_\w+|add_title|dashboardActionHandler)$/);
+    if(matches) {
+        return(TP[matches[1]]);
     }
-    return(Ext.isFunction(obj) ? obj : undefined);
+    TP.logError("global", "unknownGridFunctionException", new Error("not a grid renderer or handler: "+name));
+    return(undefined);
 };
 
 TP.extractDataFields = function(panel, data) {
@@ -305,10 +307,9 @@ TP.extractDataFields = function(panel, data) {
             fields.push(data.columns[key].dataIndex);
         }
         for(var key2 in data.columns[key]) {
-            /* this is usually a function name like 'TP.render_date' */
+            /* the server sends the name of the function */
             if(key2 == 'renderer') {
-                var fn = TP.resolveDottedFunction(data.columns[key][key2]);
-                if(fn) { data.columns[key][key2] = fn; }
+                data.columns[key][key2] = TP.getGridFunction(data.columns[key][key2]);
             }
             if(Ext.isIE && key2 == 'headerIE') {
                 data.columns[key]['header'] = data.columns[key]['headerIE'];
@@ -319,8 +320,7 @@ TP.extractDataFields = function(panel, data) {
             if(key2 == 'items') {
                 for(var x=0; x<data.columns[key][key2].length; x++) {
                     if(data.columns[key][key2][x].handler) {
-                        var fn2 = TP.resolveDottedFunction(data.columns[key][key2][x].handler);
-                        if(fn2) { data.columns[key][key2][x].handler = fn2; }
+                        data.columns[key][key2][x]["handler"] = TP.getGridFunction(data.columns[key][key2][x].handler);
                     }
                 }
             }

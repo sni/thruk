@@ -266,7 +266,9 @@ TP.ExtinfoPanel = function(panel, type) {
 TP.ExtinfoPanelLoader = function(scope) {
     return {
         autoLoad: false,
-        renderer: 'data',
+        renderer: function(loader, response, active) {
+            // do nothing, the callback reads the response. The 'data' renderer of ExtJS evaluates it and puts it into the panel
+        },
         scope:    scope,
         ajaxOptions: { method: 'POST' },
         loading:  false,

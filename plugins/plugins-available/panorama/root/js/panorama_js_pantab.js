@@ -389,11 +389,10 @@ Ext.define('TP.Pantab', {
         return(false);
     },
     applyState: function(state) {
-        this.callParent(arguments);
+        TP.applyTabState(this, state);
         this.applyXdata();
         if(state) {
             /* create panlets */
-            Ext.apply(this, state);
             this.createInitialPanlets();
         }
         // save normalized state, ex.: without scripted, ts, etc...

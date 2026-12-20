@@ -17,7 +17,9 @@ Ext.define('TP.PanletPieChart', {
 
         this.loader = {
             autoLoad: false,
-            renderer: 'data',
+            renderer: function(loader, response, active) {
+                // do nothing, the callback reads the response. The 'data' renderer of ExtJS evaluates it and puts it into the panel
+            },
             scope:    this,
             url:      '',
             ajaxOptions: { method: 'POST' },

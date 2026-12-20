@@ -835,6 +835,27 @@ var TP = {
         panel.loader.load({url:url, baseParams: baseParams});
     },
 
+    /* copy the saved state of a dashboard, limited to the keys from getState and the keys which panorama.pm adds */
+    applyTabState: function(tab, state) {
+        if(state) {
+            Ext.copyTo(tab, state, 'xdata,user,public,readonly,ts,scripted,maintenance');
+        }
+    },
+
+    /* copy the saved state of a panel, limited to the keys from getState */
+    applyPanelState: function(panel, state) {
+        var url = panel.xdata ? panel.xdata.url : undefined;
+        Ext.copyTo(panel, state, 'title,pos,size,width,height,collapsed,xdata');
+        /* the panel class sets the data url, a saved url is valid for url panels only */
+        if(panel.xdata && !panel.noChangeUrlParams) {
+            if(url == undefined) {
+                delete panel.xdata.url;
+            } else {
+                panel.xdata.url = url;
+            }
+        }
+    },
+
     /* only request proc update information every 30 seconds */
     setUpdateProcInfo: function() {
         var d   = new Date();
@@ -941,7 +962,7 @@ var TP = {
         }
         return(true);
     },
-    /* eval response data */
+    /* decode json response data */
     getResponse: function(panlet, response, no_json, no_ts) {
         var refresh = {setType: Ext.emptyFn };
         if(panlet != undefined && panlet.getTool) {
@@ -2134,7 +2155,7 @@ var TP = {
                         if(p && key.match(/^pantab_/) && !key.match(/^pantab_.*_panlet_\d+/)) {
                             if((p.xdata.map && !cfg.xdata.map) || (!p.xdata.map && cfg.xdata.map)) { mapChanged = true; }
                             /* changes in our dashboard itself */
-                            Ext.apply(p, cfg);
+                            TP.applyTabState(p, cfg);
                             p.applyXdata();
                             p.forceSaveState();
                         }
@@ -2169,7 +2190,7 @@ var TP = {
                         }
                         else if(p && !TP.JSONequals(TP.cp.get(key), data[key])) {
                             /* position and size changes can be applied by animation */
-                            Ext.apply(p, cfg);
+                            TP.applyPanelState(p, cfg);
                             TP.cp.set(key, cfg);
                             if(p.applyAnimated && p.rendered) {
                                 p.applyAnimated({duration:duration});

@@ -96,10 +96,9 @@ Ext.define('TP.SmallWidget', {
             delete state.xdata.appearance.speedoaxis_max;
             return state;
         };
-        this.origApplyState = this.applyState;
         this.applyState = function(state) {
             Ext.apply(this.xdata, state.xdata);
-            this.origApplyState(state);
+            TP.applyPanelState(this, state);
             this.moveToMapLonLat(); /* recalculate x/y from coordinates */
             if(state) {
                 this.applyXdata(state.xdata);

@@ -159,7 +159,7 @@ Ext.define('TP.Panlet', {
         this.callParent(arguments);
         if(state) {
             TP.log('['+this.id+'] applyState: '+Ext.JSON.encode(state));
-            Ext.apply(this, state);
+            TP.applyPanelState(this, state);
             this.setRawPosition(state.pos[0], state.pos[1]);
             this.setTitle(state.title);
             this.applyBorderAndBackground();
