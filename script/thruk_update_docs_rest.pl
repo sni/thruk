@@ -45,9 +45,9 @@ use Thruk::Action::AddDefaults ();
 use Thruk::Controller::cmd ();
 use Thruk::Controller::rest_v1 ();
 use Thruk::Utils::CLI ();
+use Thruk::Utils::CookieAuth ();
 use Thruk::Utils::DocsMarkdown qw/md_escape_cell md_heading md_slug md_description _parse_attribute_docs _parse_additional_attributes/;
 use Thruk::Utils::Log qw/:all/;
-use Thruk::Utils::OAuth ();
 
 ################################################################################
 my %created_fixtures;
@@ -75,7 +75,13 @@ my $host_group          = $test_svc->{'host_groups'}->[0];
 my $service_group       = $test_svc->{'groups'}->[0];
 
 # create example session
-Thruk::Utils::OAuth::store_oauth_session($c, "docs-update", ["example-team"]);
+my $session = Thruk::Utils::CookieAuth::store_session($c->config, undef, {
+    address           => $c->req->address,
+    username          => "docs-update",
+    oauth_groups      => ["example-team"],
+    roles_restriction => [],
+});
+$created_fixtures{$session->{'file'}} = 1;
 
 my $root = $c->config->{'project_root'};
 my $cmds = _update_cmds($c);
