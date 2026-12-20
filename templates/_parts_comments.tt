@@ -14,7 +14,7 @@
     [% FOR com = comments %]
     <tr>
       <td class="align-top pl-2">[% date_format(c, com.entry_time) %]</td>
-      <td class="align-top">[% escape_quotes(com.author) %]</td>
+      <td class="align-top">[% com.author | html %]</td>
       <td class="align-top whitespace-normal">[% IF escape_html_tags %][% escape_html(com.comment) | replace_links %][% ELSE %][% com.comment | replace_links %][% END %]</td>
       <td class="align-top">[% IF com.entry_type == 1 %]User[% ELSIF com.entry_type == 2 %]Scheduled Downtime[% ELSIF com.entry_type == 3 %]Flap Detection[% ELSIF com.entry_type == 4 %]Acknowledgement[% ELSE %]?[% END %]</td>
       [% UNLESS command_disabled(c, 2) && command_disabled(c, 4) %]
@@ -26,7 +26,7 @@
             <input type='hidden' name='cmd_typ' value='4'>
             [% END %]
             <input type='hidden' name='cmd_mod' value='2'>
-            <input type='hidden' name='com_id' value='[% com.id %]'>
+            <input type='hidden' name='com_id' value="[% com.id | html %]">
             <input type='hidden' name='json' value='1'>
             <input type='hidden' name='host' value="[% com.host_name | html %]">
             <input type='hidden' name='service' value="[% com.service_description | html %]">

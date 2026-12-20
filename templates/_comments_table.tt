@@ -41,7 +41,7 @@
     </tr>
   </thead>
   [%  FOREACH com = comments %]
-    <tr class='[% IF names %] clickable[% END %] js-downtime-row' id="com_[% IF com.service_description == '' %]hst[% ELSE %]svc[% END %]_[% com.id %]_[% com.peer_key %]">
+    <tr class='[% IF names %] clickable[% END %] js-downtime-row' id="com_[% IF com.service_description == '' %]hst[% ELSE %]svc[% END %]_[% com.id | html %]_[% com.peer_key %]">
       [% IF names %]
         <td><a class="link" href="extinfo.cgi?type=1&amp;host=[% com.host_name | uri %]">[% _host(com.host_name) | html %]</a></td>
         [% IF type == 'service' %]
@@ -58,17 +58,17 @@
       <td class='text-center'>[% date_format(c, com.entry_time) %]</td>
       <td >[% com.author | html %]</td>
       <td class='whitespace-nowrap truncate w-1/2 max-w-xs'>[% IF escape_html_tags %][% escape_html(com.comment) | replace_links %][% ELSE %][% com.comment | replace_links %][% END %]</td>
-      <td class='text-center'>[% com.id %]</td>
+      <td class='text-center'>[% com.id | html %]</td>
       <td class='text-center'>[% IF com.persistent %]Yes[% ELSE %]No[% END %]</td>
       <td >[% IF com.entry_type == 1 %]User[% ELSIF com.entry_type == 2 %]Scheduled Downtime[% ELSIF com.entry_type == 3 %]Flap Detection[% ELSIF com.entry_type == 4 %]Acknowledgement[% ELSE %]?[% END %]</td>
       <td class='text-center'>[% IF com.expires %][% date_format(c, com.expire_time) %][% ELSE %]N/A[% END %]</td>
       [% IF com.service_description == '' %]
         [% UNLESS command_disabled(c, 2) %]
-        <td class='text-center'><a class="js-modal-command-link" href='cmd.cgi?cmd_typ=2&amp;com_id=[% com.id %]&amp;backend=[% com.peer_key %]'><i class="fa-solid fa-trash text-base" title='Delete This Comment'></i></a></td>
+        <td class='text-center'><a class="js-modal-command-link" href="cmd.cgi?cmd_typ=2&amp;com_id=[% com.id | uri %]&amp;backend=[% com.peer_key %]"><i class="fa-solid fa-trash text-base" title='Delete This Comment'></i></a></td>
         [% END %]
       [% ELSE %]
         [% UNLESS command_disabled(c, 4) %]
-        <td class='text-center'><a class="js-modal-command-link" href='cmd.cgi?cmd_typ=4&amp;com_id=[% com.id %]&amp;backend=[% com.peer_key %]'><i class="fa-solid fa-trash text-base" title='Delete This Comment'></i></a></td>
+        <td class='text-center'><a class="js-modal-command-link" href="cmd.cgi?cmd_typ=4&amp;com_id=[% com.id | uri %]&amp;backend=[% com.peer_key %]"><i class="fa-solid fa-trash text-base" title='Delete This Comment'></i></a></td>
         [% END %]
       [% END %]
     </tr>

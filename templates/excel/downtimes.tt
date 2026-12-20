@@ -35,8 +35,8 @@
         [% ELSIF col == "End Time"    %]<format num_format='yyyy-mm-dd hh:mm:ss'><cell>[% format_date(d.end_time, '%Y-%m-%dT%H:%M:%S') %]</cell></format>
         [% ELSIF col == "Type"        %]<cell>[% IF d.fixed %]Fixed[% ELSE%]Flexible[% END %]</cell>
         [% ELSIF col == "Duration"    %]<cell>[% IF d.fixed %][% duration(d.end_time - d.start_time) %][% ELSE%][% duration(d.duration) %][% END %]</cell>
-        [% ELSIF col == "Downtime ID" %]<cell>[% d.id %]</cell>
-        [% ELSIF col == "Trigger ID"  %]<cell>[% IF d.triggered_by %][% d.triggered_by %][% ELSE %]N/A[% END %]</cell>
+        [% ELSIF col == "Downtime ID" %]<cell>[% escape_xml(d.id) %]</cell>
+        [% ELSIF col == "Trigger ID"  %]<cell>[% IF d.triggered_by %][% escape_xml(d.triggered_by) %][% ELSE %]N/A[% END %]</cell>
         [% END %]
         [% END %]
       </row>

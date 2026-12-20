@@ -47,7 +47,7 @@
     </tr>
   </thead>
   [%  FOREACH d = downtimes %]
-    <tr class='[% IF names %] clickable[% END %] js-downtime-row' id="dtm_[% IF d.service_description == '' %]hst[% ELSE %]svc[% END %]_[% d.id %]_[% d.peer_key %]">
+    <tr class='[% IF names %] clickable[% END %] js-downtime-row' id="dtm_[% IF d.service_description == '' %]hst[% ELSE %]svc[% END %]_[% d.id | html %]_[% d.peer_key %]">
       [% IF names %]
         <td><a class="link" href="extinfo.cgi?type=1&amp;host=[% d.host_name | uri %]">[% _host(d.host_name) | html %]</a></td>
         [% IF type == 'service' %]
@@ -62,21 +62,21 @@
         [% END %]
       [% END %]
       <td class='text-center'>[% date_format(c, d.entry_time) %]</td>
-      <td >[% d.author %]</td>
+      <td >[% d.author | html %]</td>
       <td class='whitespace-nowrap truncate w-1/2 max-w-xs'>[% IF escape_html_tags %][% escape_html(d.comment) | replace_links %][% ELSE %][% d.comment | replace_links %][% END %]</td>
       <td class='text-center'>[% date_format(c, d.start_time) %]</td>
       <td class='text-center'>[% date_format(c, d.end_time) %]</td>
       <td class='text-center'>[% IF d.fixed %]Fixed[% ELSE%]Flexible[% END %]</td>
       <td class='text-center'>[% IF d.fixed %][% duration(d.end_time - d.start_time) %][% ELSE%][% duration(d.duration) %][% END %]</td>
-      <td class='text-center'>[% d.id %]</td>
-      <td class='text-center'>[% IF d.triggered_by %][% d.triggered_by %][% ELSE %]N/A[% END %]</td>
+      <td class='text-center'>[% d.id | html %]</td>
+      <td class='text-center'>[% IF d.triggered_by %][% d.triggered_by | html %][% ELSE %]N/A[% END %]</td>
       [% IF d.service_description == "" %]
         [% UNLESS command_disabled(c, 78) %]
-        <td class='text-center'><a class="js-modal-command-link" href='cmd.cgi?cmd_typ=78&amp;down_id=[% d.id %]&amp;backend=[% d.peer_key %]'><i class="fa-solid fa-trash text-base" title='Delete This Downtime'></i></a></td>
+        <td class='text-center'><a class="js-modal-command-link" href="cmd.cgi?cmd_typ=78&amp;down_id=[% d.id | uri %]&amp;backend=[% d.peer_key %]"><i class="fa-solid fa-trash text-base" title='Delete This Downtime'></i></a></td>
         [% END %]
       [% ELSE %]
         [% UNLESS command_disabled(c, 79) %]
-        <td class='text-center'><a class="js-modal-command-link" href='cmd.cgi?cmd_typ=79&amp;down_id=[% d.id %]&amp;backend=[% d.peer_key %]'><i class="fa-solid fa-trash text-base" title='Delete This Downtime'></i></a></td>
+        <td class='text-center'><a class="js-modal-command-link" href="cmd.cgi?cmd_typ=79&amp;down_id=[% d.id | uri %]&amp;backend=[% d.peer_key %]"><i class="fa-solid fa-trash text-base" title='Delete This Downtime'></i></a></td>
         [% END %]
       [% END %]
     </tr>

@@ -99,10 +99,10 @@
     <select name='trigger' class="min-w-[9rem]">
       <option value='0'> N/A </option>
       [% FOREACH d = hostdowntimes %]
-        <option value="[% d.id %]"> ID: [% d.id %], Host '[% d.host_name | html %]' starting @ [% format_date(d.start_time, '%Y-%m-%d %H:%M:00') %] </option>
+        <option value="[% d.id | html %]"> ID: [% d.id | html %], Host '[% d.host_name | html %]' starting @ [% format_date(d.start_time, '%Y-%m-%d %H:%M:00') %] </option>
       [% END %]
       [% FOREACH d = servicedowntimes %]
-        <option value="[% d.id %]"> ID: [% d.id %], Service '[% d.service_description | html %]' on host '[% d.host_name | html %]' starting @ [% format_date(d.start_time, '%Y-%m-%d %H:%M:00') %] </option>
+        <option value="[% d.id | html %]"> ID: [% d.id | html %], Service '[% d.service_description | html %]' on host '[% d.host_name | html %]' starting @ [% format_date(d.start_time, '%Y-%m-%d %H:%M:00') %] </option>
       [% END %]
     </select>
   </td>
