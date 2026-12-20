@@ -773,6 +773,22 @@ sub _send {
         $msg    = $self->_get_error($status);
     }
 
+    # each of these options is written as a single header line, a line break would add headers or a second request
+    elsif(grep { defined $_ && $_ =~ m/[\r\n]/mx } (
+            $opt->{'offset'},
+            (ref $opt->{'sort'}   eq 'ARRAY' ? @{$opt->{'sort'}}   : ()),
+            (ref $opt->{'header'} eq 'HASH'  ? %{$opt->{'header'}} : ()),
+    )) {
+        $status = 400;
+        $msg    = $self->_get_error($status, 'line breaks are not allowed in offset, sort and header options');
+    }
+
+    # only wait headers are safe to add, others (ex.: Or / Negate) would alter the authorization filter
+    elsif(ref $opt->{'header'} eq 'HASH' and grep { $_ !~ m/\AWait[A-Za-z]+\z/mx } keys %{$opt->{'header'}}) {
+        $status = 400;
+        $msg    = $self->_get_error($status, 'only Wait... headers are allowed in header option');
+    }
+
     else {
 
         # Add Limits header
