@@ -7175,9 +7175,11 @@ function perf_table_data(dataset) {
     for(var nr=0; nr<res.length; nr++) {
         if(res[nr] != undefined) {
             var graph = res[nr];
-            result += '<span class="perf-bar-container '+cls+'" style="width:'+graph.div_width+'px;" '+(no_title ? '' : 'title="'+graph.title+'"')+'>';
+            // the title holds the perfdata label, which is free text
+            var title = no_title ? '' : 'title="'+escapeHTML(graph.title).replace(/"/g, '&quot;')+'"';
+            result += '<span class="perf-bar-container '+cls+'" style="width:'+graph.div_width+'px;" '+title+'>';
             result += '<span class="bg"><\/span>';
-            result += '<span class="bar '+graph.cls+'" style="width:'+ graph.bar_width +'px;" '+(no_title ? '' : 'title="'+graph.title+'"')+'><\/span>';
+            result += '<span class="bar '+graph.cls+'" style="width:'+ graph.bar_width +'px;" '+title+'><\/span>';
             if(graph.warn_width_min != null) {
                 result += '<span class="threshold warn '+cls+'" style="margin-left:'+graph.warn_width_min+'px;"><\/span>';
             }
@@ -7198,6 +7200,7 @@ function perf_table_data(dataset) {
     }
 
     if(add_link && pnp_url != '') {
+        pnp_url     = escapeHTML(pnp_url).replace(/'/g, '&#39;');
         var rel_url = pnp_url.replace('/graph?', '/popup?');
         if(perf_bar_pnp_popup == 1) {
             result = "<a href='"+pnp_url+"' class='tips' rel='"+rel_url+"'>"+result+"<\/a>";
