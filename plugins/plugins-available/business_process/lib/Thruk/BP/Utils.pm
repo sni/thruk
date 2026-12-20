@@ -723,7 +723,7 @@ sub _get_nagios_objects {
         $str .= 'define host {'. "\n";
         my $keys = _get_sorted_keys([keys %{$obj->{'hosts'}->{$hostname}}]);
         for my $attr (@{$keys}) {
-            $str .= ' '. $attr. ' '. $obj->{'hosts'}->{$hostname}->{$attr}. "\n";
+            $str .= ' '. $attr. ' '. _clean_nagios_value($obj->{'hosts'}->{$hostname}->{$attr}). "\n";
         }
         $str .= "}\n";
     }
@@ -732,7 +732,7 @@ sub _get_nagios_objects {
             $str .= 'define service {'. "\n";
             my $keys = _get_sorted_keys([keys %{$obj->{'services'}->{$hostname}->{$description}}]);
             for my $attr (@{$keys}) {
-                $str .= ' '. $attr. ' '. $obj->{'services'}->{$hostname}->{$description}->{$attr}. "\n"
+                $str .= ' '. $attr. ' '. _clean_nagios_value($obj->{'services'}->{$hostname}->{$description}->{$attr}). "\n"
             }
             $str .= "}\n";
         }
@@ -742,13 +742,23 @@ sub _get_nagios_objects {
 }
 
 ##########################################################
+# the nagios format is line based, a value has to stay on the line of its attribute
+sub _clean_nagios_value {
+    my($val) = @_;
+    return('') unless defined $val;
+    $val =~ s/\s*[\r\n]+\s*/ /gmx;
+    $val =~ s/\\[\\\s]*\z//mx; # a backslash at the end would join the next line
+    return($val);
+}
+
+##########################################################
 # return objects in icinga2 format
 sub _get_icinga2_objects {
     my($c, $obj) = @_;
 
     my $str = "";
     for my $hostname (sort keys %{$obj->{'hosts'}}) {
-        $str .= 'object Host "'.$hostname.'" {'. "\n";
+        $str .= 'object Host "'._quote_icinga2_value($hostname).'" {'. "\n";
         my $keys = _get_sorted_keys([keys %{$obj->{'hosts'}->{$hostname}}]);
         for my $attr (@{$keys}) {
             next if $attr eq 'host_name';
@@ -759,7 +769,7 @@ sub _get_icinga2_objects {
     }
     for my $hostname (sort keys %{$obj->{'services'}}) {
         for my $description (sort keys %{$obj->{'services'}->{$hostname}}) {
-            $str .= 'object Service "'.$description.'" {'. "\n";
+            $str .= 'object Service "'._quote_icinga2_value($description).'" {'. "\n";
             my $keys = _get_sorted_keys([keys %{$obj->{'services'}->{$hostname}->{$description}}]);
             for my $attr (@{$keys}) {
                 next if $attr eq 'service_description';
@@ -776,6 +786,7 @@ sub _get_icinga2_objects {
 ##########################################################
 sub _get_icinga2_object_attr {
     my($type, $attr, $val) = @_;
+    $val = _quote_icinga2_value($val);
     my $key = $attr;
     if($attr =~ m/^_(.*)$/mx) {
         $key = 'vars.'.$1;
@@ -793,6 +804,16 @@ sub _get_icinga2_object_attr {
     }
     return(' '. $key. ' = "'.$val. "\"\n");
 
+}
+
+##########################################################
+# icinga2 values are double quoted strings, a value must neither close its string nor contain a line break
+sub _quote_icinga2_value {
+    my($val) = @_;
+    return('') unless defined $val;
+    $val =~ s/\s*[\r\n]+\s*/ /gmx;
+    $val =~ s/([\\"])/\\$1/gmx;
+    return($val);
 }
 
 ##########################################################

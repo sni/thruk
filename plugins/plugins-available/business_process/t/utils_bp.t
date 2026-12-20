@@ -5,7 +5,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 23;
+    plan tests => 29;
 }
 
 BEGIN {
@@ -131,3 +131,20 @@ $bp->{'nodes'}->[0]->{'event_handler'} = 'restart_service!httpd';
 is($bp->check_event_handler($c), undef, 'saved event handler arguments can be kept');
 eval { $bp->{'nodes'}->[0]->{'event_handler'} = 'restart_service!other'; $bp->save($c); };
 like($@, qr/bad\ request:.*no\ permission/mx, 'business process with new event handler arguments cannot be saved');
+
+###########################################################
+# a value must stay on its own line (nagios) and inside its own string (icinga2) in the exported objects
+my $obj = { 'hosts' => {}, 'services' => { 'test' => { 'svc' => {
+    'host_name'           => 'test',
+    'service_description' => 'svc',
+    'use'                 => "tpl\r\n}\ndefine command {\n command_name \"inject\"\\\n",
+}}}};
+my $nagios = Thruk::BP::Utils::_get_nagios_objects($c, $obj);
+is(scalar(split(/\n/mx, $nagios)), 5, 'nagios service has one line for each attribute');
+is(scalar(() = $nagios =~ m/^\s*define\s/gmx), 1, 'nagios value does not open a second object');
+like($nagios, qr/^\s+use\s+tpl\s+\}\s+define\s+command\s+\{\s+command_name\s+"inject"$/mx, 'nagios value is a single line and does not end with a continuation');
+
+my $icinga2 = Thruk::BP::Utils::_get_icinga2_objects($c, $obj);
+is(scalar(split(/\n/mx, $icinga2)), 4, 'icinga2 service has one line for each attribute');
+like($icinga2, qr/^\s+import\s+"tpl\s+\}\s+define\s+command\s+\{\s+command_name\s+\\"inject\\"\\\\\s*"$/mx, 'icinga2 value stays inside its string');
+is(Thruk::BP::Utils::_quote_icinga2_value('a"b\\c'), 'a\\"b\\\\c', 'icinga2 value has quotes and backslashes escaped');
