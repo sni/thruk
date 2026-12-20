@@ -526,6 +526,8 @@ sub _task_status {
     if($params->{'reschedule'}) {
         Thruk::Action::AddDefaults::set_enabled_backends($c, $tab_backends);
         # works only for a single host or service
+        # only the command type set below is sent, drop the one from the client
+        delete $params->{'cmd_typ'};
         $c->stash->{'now'}                   = time();
         $c->req->parameters->{'cmd_mod'}     = 2;
         $c->req->parameters->{'force_check'} = 0;

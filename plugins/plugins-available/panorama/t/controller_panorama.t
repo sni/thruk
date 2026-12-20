@@ -120,6 +120,31 @@ for my $url (@{$pages}) {
     _test_json_page($url);
 }
 
+#################################################
+# regression: the status task reschedules a single host or service and chooses
+# the command itself, a command type from the request must not be sent
+# (the commands are read from the audit log, which exists for local tests only)
+if(!defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'}) {
+    local $ENV{'THRUK_TEST_NO_AUDIT_LOG'} = 1;
+    _test_json_page({ url => '/thruk/cgi-bin/panorama.cgi?task=status', post => { reschedule => 1, cmd_typ => 1, host => $host, com_data => "test\nDISABLE_NOTIFICATIONS" } });
+    unlike($ENV{'THRUK_TEST_NO_AUDIT_LOG'}, qr/cmd:\ COMMAND/mx, 'reschedule sends no command from the request parameters');
+
+    $ENV{'THRUK_TEST_NO_AUDIT_LOG'} = 1;
+    _test_json_page({ url => '/thruk/cgi-bin/panorama.cgi?task=status', post => { reschedule => 1, cmd_typ => 1, host => $host, com_data => "test\nDISABLE_NOTIFICATIONS",
+          'types' => '{"filter":{},"hosts":{"does not exist":["pantab_4_panlet_1"]},"hostgroups":{},"services":{},"servicegroups":{}}',
+    }});
+    unlike($ENV{'THRUK_TEST_NO_AUDIT_LOG'}, qr/cmd:\ COMMAND/mx, 'reschedule sends no command from the request parameters if the host is not found');
+
+    $ENV{'THRUK_TEST_NO_AUDIT_LOG'} = 1;
+    _test_json_page({ url => '/thruk/cgi-bin/panorama.cgi?task=status', post => { reschedule => 1, cmd_typ => 1, com_data => "test\nDISABLE_NOTIFICATIONS",
+          'types' => '{"filter":{},"hosts":{"'.encode_utf8($host).'":["pantab_4_panlet_1"]},"hostgroups":{},"services":{},"servicegroups":{}}',
+    }});
+    my $hst  = encode_utf8($host);
+    my @cmds = $ENV{'THRUK_TEST_NO_AUDIT_LOG'} =~ m/cmd:\ (COMMAND.*)$/gmx;
+    ok(scalar @cmds <= 1, 'reschedule sends not more than one command for a single host');
+    is_deeply([grep { $_ !~ m/^COMMAND\ \[\d+\]\ SCHEDULE_HOST_CHECK;\Q$hst\E;\d+$/mx } @cmds], [], 'reschedule sends nothing but the host reschedule');
+}
+
 # some more normal pages
 $pages = [
     '/thruk/cgi-bin/panorama.cgi?map=__DASHBOARD__',

@@ -632,6 +632,11 @@ sub do_send_command {
         $c->req->parameters->{'com_author'} = $author;
     }
 
+    # each line of the rendered template is sent as a command of its own, so
+    # remove CR/LF from the free-text fields here, before anything is rendered.
+    # callers like the panorama reschedule do not come through index().
+    _set_request_param_defaults($c);
+
     # replace parsed dates
     my $start_time_unix = 0;
     my $end_time_unix   = 0;

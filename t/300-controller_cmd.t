@@ -5,7 +5,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 2128;
+    plan tests => 2129;
 }
 
 BEGIN {
@@ -114,6 +114,35 @@ subtest 'expire-ack date fields with embedded CR/LF are rejected, not split into
             is($c->stash->{'last_command_error'}, 'previous error', "$field rejected before any send was attempted");
             my $msg = ($c->stash->{'form_errors'}->[0] // {})->{'message'} // '';
             like($msg, qr/^\Q$field\E contains invalid CR\/LF characters$/m, "$field error recorded for the right field");
+        }
+    }
+    $restore->();
+    done_testing();
+};
+
+# regression: not every caller of do_send_command() comes through index()
+# (ex.: the panorama reschedule). The free-text fields must be stripped by the
+# function itself, before it renders the template and splits it on newlines
+subtest 'free-text fields with embedded CR/LF are stripped without index(), not split into a second command frame' => sub {
+    local $c->{session} = { fake => 1 };
+    local $c->stash->{'commands2send'} = {};
+
+    my $params = $c->req->parameters;
+    my $saved  = { %{$params} };
+    my $restore = sub { %{$params} = %{$saved}; };
+
+    # real command numbers whose templates interpolate the field
+    my %cmd_typ = ( com_data => '1', plugin_output => '87', performance_data => '87' );
+    for my $field (qw/com_data plugin_output performance_data/) {
+        for my $sep ("\n", "\r", "\r\n") {
+            $c->stash->{'commands2send'} = {};
+            %{$params} = ( cmd_typ => $cmd_typ{$field}, com_author => 'test', host => $host, plugin_state => 0,
+                           com_data => 'comment', plugin_output => 'output',
+                           $field => "first".$sep."DISABLE_NOTIFICATIONS" );
+            Thruk::Controller::cmd::do_send_command($c);
+            my @queued = map { @{$_} } values %{$c->stash->{'commands2send'} // {}};
+            is(scalar @queued, 1, "$field: exactly one command queued");
+            like($queued[0] // '', qr/^COMMAND\ \[\d+\]\ (?:ADD_HOST_COMMENT|PROCESS_HOST_CHECK_RESULT);.*firstDISABLE_NOTIFICATIONS/m, "$field: CR/LF stripped from the queued command");
         }
     }
     $restore->();
