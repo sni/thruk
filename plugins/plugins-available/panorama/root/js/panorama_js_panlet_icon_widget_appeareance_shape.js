@@ -55,7 +55,6 @@ Ext.define('TP.IconWidgetAppearanceShape', {
         }
 
         shapeData = shapeData.replace(/,\s*$/, ''); // remove trailing commas
-        shapeData += ",fill:'"+(TP.getShapeColor("shape", panel, xdata, forceColor).color)+"'";
         var spriteData;
         try {
             eval("spriteData = {"+shapeData+"};");
@@ -65,6 +64,8 @@ Ext.define('TP.IconWidgetAppearanceShape', {
             TP.Msg.msg("fail_message~~loading shape '"+xdata.appearance.shapename+"' failed: "+err);
             return;
         }
+        // color and gradient are dashboard data, set them as value and never evaluate them
+        spriteData.fill = TP.getShapeColor("shape", panel, xdata, forceColor).color;
         panel.surface.removeAll();
         var sprite = panel.surface.add(spriteData);
         var box = sprite.getBBox();
