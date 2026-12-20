@@ -447,7 +447,8 @@ sub _request_username {
             Thruk::Utils::IO::json_lock_store($data->{'file'}.'.stats', { last_used => time(), last_from => $addr }, { pretty => 1 });
             $username = $data->{'user'};
             if($data->{'superuser'}) {
-                $superuser = 1;
+                # a key bound by force_user gets no right to switch users
+                $superuser = $data->{'force_user'} ? 0 : 1;
                 $username  = $data->{'force_user'} || $c->req->header('X-Thruk-Auth-User') || $c->config->{'default_user_name'};
                 if(!$username) {
                     $username  = '(api)';

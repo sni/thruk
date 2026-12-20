@@ -202,7 +202,7 @@ sub process {
             if($data) {
                 my $user = $data->{'user'};
                 if($data->{'superuser'}) {
-                    $user = (defined $extra->[3] && $extra->[3] ne '') ? $extra->[3] : '(api)';
+                    $user = $data->{'force_user'} || ((defined $extra->[3] && $extra->[3] ne '') ? $extra->[3] : '(api)');
                 }
                 Thruk::Utils::IO::json_lock_store($data->{'file'}.'.stats', { last_used => $now, last_from => $extra->[0]//'' }, { pretty => 1 });
                 return "/loginok/".$user."/".$path if defined $user;

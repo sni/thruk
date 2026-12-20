@@ -7,7 +7,7 @@ use utf8;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 9;
+    plan tests => 10;
 
     use lib('t');
     require TestUtils;
@@ -66,6 +66,28 @@ subtest 'derived credentials preserve role restrictions' => sub {
         is_deeply($user->{'roles'}, $expected_roles, 'session propagated to http backend preserves effective roles');
         unlink($remotedata->{'file'});
         unlink($sessiondata->{'file'});
+    }
+    done_testing();
+};
+
+#########################
+subtest 'api keys with force_user stay bound to that user' => sub {
+    my $username = 'force-user-test';
+    local $c->{'stash'} = { %{$c->stash} };
+    local $c->{'session'};
+    local $c->{'req'} = Thruk::Request->new({ HTTP_X_THRUK_AUTH_USER => 'other' });
+
+    for my $force_user ($username, undef) {
+        my($privatekey, undef, $file) = Thruk::Utils::APIKeys::create_key($c, 'test', 'comment', undef, 1, $force_user);
+        local $c->{'user'} = undef;
+        my $user = $c->authenticate(apikey => $privatekey, skip_db_access => 1, keep_session => 1);
+        is($user->{'username'}, ($force_user // 'other'), 'user name comes from force_user first, then from the header');
+        is($user->{'superuser'}, ($force_user ? 0 : 1), 'superuser flag is set without force_user only');
+        unlink($c->{'session'}->{'file'}) if $c->{'session'};
+
+        my(undef, $sessiondata) = Thruk::Utils::get_fake_session($c, undef, 'thrukadmin');
+        is($sessiondata->{'username'}, ($force_user // 'thrukadmin'), 'session for another user is created without force_user only');
+        unlink($sessiondata->{'file'}, $file, $file.'.stats');
     }
     done_testing();
 };

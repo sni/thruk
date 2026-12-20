@@ -28,6 +28,7 @@ next:
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Security:
+            - prevent API keys with force_user from switching users (GHSA-xgh4-99r8-mhhc)
             - exclude the Thruk configuration from job start files (GHSA-rf6g-cpgg-x7h5)
             - editor: set $TMPFILENAME$ in the configured command for syntax check examples (GHSA-h84r-4gmm-h3vg)
             - reject executable bookmark schemes
