@@ -181,7 +181,11 @@ if test -d /etc/thruk/themes/themes-enabled/. && test -n "$(ls -A /etc/thruk/the
 fi
 if test -d /etc/thruk/plugins/plugins-enabled/. && test -n "$(ls -A /etc/thruk/plugins/plugins-enabled/)"; then
   mkdir -p /var/lib/thruk-update/plugins
-  cp -rp /etc/thruk/plugins/plugins-enabled/* /var/lib/thruk-update/plugins/
+  # the web server user owns plugins-enabled, keep only the symlinks and only as link targets
+  for link in /etc/thruk/plugins/plugins-enabled/*; do
+    target=$(readlink "$link") || continue
+    ln -s -- "$target" "/var/lib/thruk-update/plugins/${link##*/}"
+  done
 fi
 if test -d /etc/thruk/ssi/. && test -n "$(ls -A /etc/thruk/ssi/)"; then
   mkdir -p /var/lib/thruk-update/ssi
@@ -295,7 +299,11 @@ fi
 for link in /etc/thruk/themes/themes-enabled/*; do test -e $link/. || rm $link; done
 if [ -d /var/lib/thruk-update/plugins/. ]; then
   rm -f /etc/thruk/plugins/plugins-enabled/*
-  cp -rp /var/lib/thruk-update/plugins/* /etc/thruk/plugins/plugins-enabled/
+  # the web server user owns plugins-enabled, create the saved symlinks again and copy nothing
+  for link in /var/lib/thruk-update/plugins/*; do
+    test -h "$link" || continue
+    ln -sfT -- "$(readlink "$link")" "/etc/thruk/plugins/plugins-enabled/${link##*/}"
+  done
 fi
 # remove broken/old symlinks
 for link in /etc/thruk/plugins/plugins-enabled/*; do test -e $link/. || rm $link; done

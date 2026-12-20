@@ -13,7 +13,11 @@ if test -d /etc/thruk/themes/themes-enabled/. && test -n "$(ls -A /etc/thruk/the
 fi
 if test -d /etc/thruk/plugins/plugins-enabled/. && test -n "$(ls -A /etc/thruk/plugins/plugins-enabled/)"; then
   mkdir -p /var/lib/thruk-update/plugins
-  cp -rp /etc/thruk/plugins/plugins-enabled/* /var/lib/thruk-update/plugins/
+  # the web server user owns plugins-enabled, keep only the symlinks and only as link targets
+  for link in /etc/thruk/plugins/plugins-enabled/*; do
+    target=$(readlink "$link") || continue
+    ln -s -- "$target" "/var/lib/thruk-update/plugins/${link##*/}"
+  done
 fi
 if test -d /etc/thruk/ssi/. && test -n "$(ls -A /etc/thruk/ssi/)"; then
   mkdir -p /var/lib/thruk-update/ssi

@@ -77,7 +77,11 @@ case "$1" in
         fi
         if [ -d /var/lib/thruk-update/plugins/. ]; then
           rm -f /etc/thruk/plugins/plugins-enabled/*
-          cp -rp /var/lib/thruk-update/plugins/* /etc/thruk/plugins/plugins-enabled/
+          # the web server user owns plugins-enabled, create the saved symlinks again and copy nothing
+          for link in /var/lib/thruk-update/plugins/*; do
+            test -h "$link" || continue
+            ln -sfT -- "$(readlink "$link")" "/etc/thruk/plugins/plugins-enabled/${link##*/}"
+          done
         fi
         # remove broken/old symlinks
         for link in /etc/thruk/plugins/plugins-enabled/*; do test -e $link/. || rm $link; done
