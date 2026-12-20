@@ -9,8 +9,6 @@ This is a web interface written in perl (using the Plack framework not Catalyst)
 - Perl code is in `lib/Thruk` (controllers in `lib/Thruk/Controller`, views in `lib/Thruk/Views`).
 - Static assets live in `root` (web root), `themes` (styles), `templates` (HTML) and `ssi` (SSI includes).
 - Plugins follow the same layout and are located in `plugins/plugins-available` enabled by a symlink.
-- Follows standard perl module layout, requires `perl Makefile.PL` to build `Makefile`.
-- Then uses make targets for all tasks. Custom make targets are merged in from `script/Makefile.thruk`
 - Most tests require a configured backend in a `thruk_local.conf`.
 - After changes in the `themes` folder, update css and themes with `make themes`.
 
@@ -23,11 +21,33 @@ This is a web interface written in perl (using the Plack framework not Catalyst)
 - Do not add unnecessary tests.
 - Follow clean code principles; avoid bad practices like `goto`.
 - Documentation, comments and general text must follow STE80 style (80% of the way to ASD-STE100).
-- `make quicktest` validates successful changes.
 - Do not invent Fake packages for Tests. That's usually not required.
 - Keep code style to match existing files.
 - file and io related helpers are in Thruk::Utils::IO
 - date and other helpers are in Thruk::Utils or Thruk::Utils::Filter
 - prefer existing helper functions over adding new ones
 - new actions implemented must use the REST API
+
+## Testing
+
+### When to write a test
+- Test behavior: logic, conditions, data transformations, user interactions, emitted events, error and edge cases.
+- Before writing a test, name the bug it would catch. If you can't, don't write it.
+- No test is a valid outcome for purely presentational changes.
+- Prefer extending existing tests.
+- Prefer tests with a fixed plan. Use `done_testing` only if the number of tests changes dynamically.
+
+### Do not write tests that
+- only check that a component or an element exists
+- assert static text, CSS classes or markup structure
+- only verify that a mock returns what it was told to return
+
+### Integrity
+- For bug fixes, first write a test that fails, then fix the bug.
+- For new tests, confirm they fail when the logic is broken.
+- Never weaken, skip or delete a failing test to get a green run.
+  If you think the test is wrong, say why and ask.
+
+### Done
+- The change is done when `make quicktest` passes.
 
