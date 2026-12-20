@@ -135,7 +135,7 @@ Ext.define('TP.TabBarSearch', {
     menuAddFoundEntry: function(menu, data) {
         var This  = this;
 
-        var label    = "<span class='searchname'>"+data.name+"<\/span>";
+        var label    = "<span class='searchname'>"+Ext.String.htmlEncode(data.name)+"<\/span>";
         var hints    = {};
         var subitems = [];
 
@@ -161,7 +161,7 @@ Ext.define('TP.TabBarSearch', {
                 post = post.substr(0, 12)+"...";
             }
             var sublabel = "<span class='searchhint type'>"+match.type+":<\/span>"
-                          +"<span class='searchhint'>"+pre+"<b>"+text+"<\/b>"+post+"<\/span>";
+                          +"<span class='searchhint'>"+Ext.String.htmlEncode(pre)+"<b>"+Ext.String.htmlEncode(text)+"<\/b>"+Ext.String.htmlEncode(post)+"<\/span>";
             subitems.push({
                 text:      sublabel,
                 handler:   This.menuHandler,

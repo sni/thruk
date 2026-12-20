@@ -500,7 +500,7 @@ TP.render_long_pluginoutput = function(v, td, item, row, col, store, view) {
 
 /* render direct link */
 TP.render_directlink = function(v, td, item, row, col, store, view) {
-    return "<a target='_blank' href='panorama.cgi?map="+item.data.name+"'><img src='"+url_prefix+"plugins/panorama/images/application_put.png' border='0' width='16' height='16' alt='direct url' title='open this dashboard only (new window)'><\/a>";
+    return "<a target='_blank' href='panorama.cgi?"+Ext.String.htmlEncode(Ext.Object.toQueryString({map: item.data.name}))+"'><img src='"+url_prefix+"plugins/panorama/images/application_put.png' border='0' width='16' height='16' alt='direct url' title='open this dashboard only (new window)'><\/a>";
 }
 
 /* render enabled / disabled switch */

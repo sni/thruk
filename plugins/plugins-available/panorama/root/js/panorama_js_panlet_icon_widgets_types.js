@@ -678,7 +678,10 @@ Ext.define('TP.DashboardStatusIcon', {
                 valueField:     'nr',
                 listConfig : {
                     minWidth: 300,
-                    maxWidth: 800
+                    maxWidth: 800,
+                    getInnerTpl: function(displayField) {
+                        return '{'+displayField+':htmlEncode}';
+                    }
                 },
                 matchFieldWidth: false,
                 listeners: {

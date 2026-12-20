@@ -100,7 +100,7 @@ TP.getExportTab = function(options) {
             width:   150,
             margin: '0 0 0 10',
             handler: function() {
-                var exportText = '# Thruk Panorama Dashboard Export: '+options.tab.title+'\n'+encode64(Ext.JSON.encode(TP.cp.lastdata[options.tab.id])).match(/.{1,65}/g).join("\n")+"\n# End Export";
+                var exportText = '# Thruk Panorama Dashboard Export: '+options.tab.xdata.title+'\n'+encode64(Ext.JSON.encode(TP.cp.lastdata[options.tab.id])).match(/.{1,65}/g).join("\n")+"\n# End Export";
                 Ext.MessageBox.show({
                     cls:        'monospaced',
                     title:      'Current Tab Export',
@@ -116,7 +116,7 @@ TP.getExportTab = function(options) {
                         form.submit({
                             url:    'panorama.cgi',
                             target: '_blank',
-                            params: {text: exportText, task: 'textsave', file: options.tab.title+'.panorama'}
+                            params: {text: exportText, task: 'textsave', file: options.tab.xdata.title+'.panorama'}
                         });
                     }
                 });
@@ -136,7 +136,7 @@ TP.getExportTab = function(options) {
             width:  150,
             text: 'Clone Current Dashboard',
             handler: function() {
-                var exportText = '# Thruk Panorama Dashboard Export: '+options.tab.title+'\n'+encode64(Ext.JSON.encode(TP.cp.lastdata[options.tab.id])).match(/.{1,65}/g).join("\n")+"\n# End Export";
+                var exportText = '# Thruk Panorama Dashboard Export: '+options.tab.xdata.title+'\n'+encode64(Ext.JSON.encode(TP.cp.lastdata[options.tab.id])).match(/.{1,65}/g).join("\n")+"\n# End Export";
                 if(TP.importAllTabs(exportText)) {
                     if(TP.dashboardsSettingWindow) {
                         TP.dashboardsSettingWindow.destroy();
@@ -1016,7 +1016,7 @@ TP.tabSettingsWindowDo = function(mask, nr, closeAfterEdit) {
         modal:       true,
         width:       620,
         height:      400,
-        title:       'Settings: '+(tab.xdata.title ? tab.xdata.title+' - ' : '')+tab.nr()+'.tab',
+        title:       'Settings: '+(tab.xdata.title ? Ext.String.htmlEncode(tab.xdata.title)+' - ' : '')+tab.nr()+'.tab',
         layout :     'fit',
         buttonAlign: 'center',
         items:       tabPanel,

@@ -490,7 +490,7 @@ Ext.define('TP.Pantab', {
         if(This.hidden) { return; }
 
         This.setLock(xdata.locked);
-        This.setTitle(xdata.title);
+        This.setTitle(Ext.String.htmlEncode(xdata.title));
         if(!xdata.map) {
             if(This.mapEl) { This.mapEl.destroy(); This.mapEl = undefined; }
             if(This.map)   { This.map.destroy();   This.map   = undefined; }
