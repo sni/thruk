@@ -42,7 +42,9 @@ function setup(data, inclHst, inclSvc) {
     const updated = [];
     const sandbox = {
         Ext: { String: { htmlEncode: encode } },
+        escape_html_tags: true,
         TP: {
+            plugin_output_html: (v) => sandbox.escape_html_tags ? encode(v) : v,
             iconTip: {
                 panel: {
                     iconType: 'servicegroup',
@@ -80,10 +82,10 @@ const checks = [
     ['service: no raw img tag',           !out.service.includes('<img src=x')],
     ['service: host_name escaped',        out.service.includes('host&#39;&gt;&lt;script&gt;')],
     ['service: no raw script tag',        !out.service.includes('<script>')],
-    ['service: plugin_output stays HTML', out.service.includes('<b>ok</b>')],
+    ['service: plugin_output escaped',    out.service.includes('&lt;b&gt;ok&lt;/b&gt;')],
     ['host: name escaped',                out.host.includes('host&quot;&gt;&lt;script&gt;')],
     ['host: no raw script tag',           !out.host.includes('<script>')],
-    ['host: plugin_output stays HTML',    out.host.includes('<b>ok</b>')],
+    ['host: plugin_output escaped',       out.host.includes('&lt;b&gt;ok&lt;/b&gt;')],
 ];
 for (const [name, ok] of checks) {
     console.log((ok ? 'PASS' : 'FAIL') + ' ' + name);
