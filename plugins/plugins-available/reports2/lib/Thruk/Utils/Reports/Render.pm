@@ -1177,6 +1177,11 @@ sub _read_static_content_file {
     while($url =~ m|[^/\.]+/\.\./|mx) {
         $url   =~ s|[^/\.]+/\.\./||mx;
     }
+    # the url is taken from the page: a '..' component left over here would escape the static content folders, so refuse it
+    if($url =~ m{(?:^|/)\.\.(?:/|\?|$)}mx) {
+        return(404, { result => ''}) if wantarray;
+        return '';
+    }
     my $file;
 
     my $logo_path_prefix = $c->stash->{'logo_path_prefix'};

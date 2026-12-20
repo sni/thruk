@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 77;
+    plan tests => 81;
 }
 
 BEGIN {
@@ -128,6 +128,23 @@ for my $url (@{$urls}) {
         eval { Thruk::Utils::Reports::Render::check_report_url($c, $url) };
         chomp($err = $@);
         ok($err, "check_report_url('$url') rejected: $err");
+    }
+}
+
+###########################################################
+# _read_static_content_file
+{
+    my @res = Thruk::Utils::Reports::Render::_read_static_content_file(undef, undef, '/thruk/themes/Light/images/favicon-32x32.png');
+    is($res[0], 200, "_read_static_content_file() returns theme image");
+
+    # a '..' component must not lead out of the static content folders
+    for my $url (
+        '/thruk/../../thruk.conf',
+        '/thruk/themes/./../../thruk.conf',
+        '/thruk/themes/Light/..?.png',
+    ) {
+        @res = Thruk::Utils::Reports::Render::_read_static_content_file(undef, undef, $url);
+        is($res[0], 404, "_read_static_content_file('$url') rejected");
     }
 }
 

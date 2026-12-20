@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - prevent path traversal when loading static report content (GHSA-9f4x-xcjq-jwr7)
             - save and restore only symlinks in plugins-enabled during RPM and DEB upgrades (GHSA-v28v-gh2j-32r8)
             - prevent shell command injection through folder names in /tmp during Puppeteer cleanup (GHSA-cxcp-4h2q-r2x9)
             - check permissions on the start page file that Panorama loads (GHSA-cvx4-xmfw-vp93)
