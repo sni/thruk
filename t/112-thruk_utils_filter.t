@@ -3,7 +3,7 @@ use strict;
 use Test::More;
 use utf8;
 
-plan tests => 49;
+plan tests => 57;
 
 BEGIN {
     use lib('t');
@@ -97,6 +97,32 @@ use_ok('Thruk::Utils::Filter');
     ];
 
     is_deeply($data, $exp, "parsed perf data is ok");
+};
+
+###########################################################
+{
+    # the result is html escaped text, existing escapes are escaped again
+    is(Thruk::Utils::Filter::escape_js(q{<b>a&b</b>}), q{&lt;b&gt;a&amp;b&lt;/b&gt;}, "escape_js escapes html");
+    is(Thruk::Utils::Filter::escape_js(q{&lt;img src=x&gt; &quot;}), q{&amp;lt;img src=x&amp;gt; &amp;quot;}, "escape_js does not revert existing escapes");
+    # quotes and backslashes have a backslash in front, because event handler attributes decode the entities
+    is(Thruk::Utils::Filter::escape_js(q{load'-alert(1)-'}), q{load\&#39;-alert(1)-\&#39;}, "escape_js escapes single quotes");
+    is(Thruk::Utils::Filter::escape_js(q{a"b}), q{a\&quot;b}, "escape_js escapes double quotes");
+    is(Thruk::Utils::Filter::escape_js(q{disk C:\\}), q{disk C:\&#92;}, "escape_js escapes backslashes");
+};
+
+###########################################################
+{
+    is(Thruk::Utils::Filter::_replace_dollars('$1-$2-$3-$4', '$2', '$3', 'c'), '$2-$3-c-$4', "replaced text is not expanded again");
+
+    my $c = TestUtils::get_c();
+    local $c->config->{'copy_paste_link'} = ['(run command: )(.*?)( \\))'];
+    my $button = '<button class="inline iconOnly px-1 copy_button" onclick="copyCode(event, \'%s\'); return false;"><i class="uil uil-copy" title="Copy to clipboard"></i></button>';
+    is(Thruk::Utils::Filter::replace_copy_paste(Thruk::Utils::Filter::escape_html(q{OK (run command: echo "it's" > c:\\tmp )})),
+        'OK (run command: echo &quot;it&#39;s&quot; &gt; c:\\tmp '.sprintf($button, 'echo &amp;quot;it&amp;#39;s&amp;quot; &amp;gt; c:\\&#92;tmp').' )',
+        "replace_copy_paste adds copy button");
+    is(Thruk::Utils::Filter::replace_copy_paste(Thruk::Utils::Filter::escape_html(q{CRITICAL (run command: $3<img src=x onerror=alert(1)> )})),
+        'CRITICAL (run command: $3&lt;img src=x onerror=alert(1)&gt; '.sprintf($button, '$3&amp;lt;img src=x onerror=alert(1)&amp;gt;').' )',
+        "replace_copy_paste keeps plugin output escaped");
 };
 
 ###########################################################

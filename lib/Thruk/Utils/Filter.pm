@@ -843,15 +843,18 @@ sub _escape_tags_js {
 
 used to escape html tags so it can be used as javascript string
 
+the result is safe in quoted strings of script blocks and of event handler attributes (ex.: onclick="...").
+
 =cut
 sub escape_js {
     my($text) = @_;
     $text = escape_html($text);
-    $text =~ s/&amp;quot;/&quot;/gmx;
-    $text =~ s/&amp;gt;/>/gmx;
-    $text =~ s/&amp;lt;/</gmx;
     $text =~ s/'/&#39;/gmx;
     $text =~ s/\\/&#92;/gmx;
+    # the browser decodes html entities in event handler attributes before it parses the javascript,
+    # so quotes and backslashes get a backslash in front and cannot end the string there.
+    # A script block reads "\&" as a plain "&", the string value stays the html escaped text.
+    $text =~ s/(&quot;|&\#39;|&\#92;)/\\$1/gmx;
     return _escape_tags_js($text);
 }
 
@@ -1836,12 +1839,8 @@ sub _replace_link {
 ########################################
 sub _replace_dollars {
     my($txt, @replace) = @_;
-    my $x = 0;
-    for my $re (@replace) {
-        $x++;
-        next unless defined $re;
-        $txt =~ s|\$$x|$re|gmx;
-    }
+    # fill in all placeholders at once, a placeholder inside an inserted value must stay as it is
+    $txt =~ s/\$([1-9])/defined $replace[$1-1] ? $replace[$1-1] : '$'.$1/gemx;
     return($txt);
 }
 

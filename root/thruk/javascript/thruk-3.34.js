@@ -4929,7 +4929,7 @@ function service_downtimes_popup(host_name, service, peer_key) {
 function generic_downtimes_popup(title, url) {
     overcard({
         'body':    '<div id="comments_downtimes_popup"><div class="p-2 spinner"></div><\/div>',
-        'caption':  title,
+        'caption':  escapeHTML(title),
         'minWidth': 800,
         'callback': function(doc) {
             jQuery('#comments_downtimes_popup', doc).load(url, function() {
