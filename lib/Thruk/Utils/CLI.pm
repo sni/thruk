@@ -495,6 +495,7 @@ sub _internal_request {
         $app = Plack::Test->create(Thruk->startup);
     }
     local $ENV{'THRUK_KEEP_CONTEXT'} = 1;
+    local $ENV{'THRUK_CLI_SRC'}      = 'INTERNAL'; # a web request of the transferred user, must not count as local command line
 
     delete $Thruk::thruk->{'TRANSFER_USER'} if $app->{'thruk'};
     $Thruk::thruk->{'TRANSFER_USER'} = $user if defined $user;

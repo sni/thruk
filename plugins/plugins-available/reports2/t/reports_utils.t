@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 67;
+    plan tests => 71;
 }
 
 BEGIN {
@@ -146,4 +146,20 @@ for my $url (@{$urls}) {
     $cmd = Thruk::Utils::Reports::_get_report_cmd($c, ["01"]);
     like($cmd, qr/report\ "01"/, '_get_report_cmd() keeps leading zero');
     ok(!eval { Thruk::Utils::Reports::_get_report_cmd($c, ["1\n\$(id)"]); 1 }, '_get_report_cmd() refuses without a valid number');
+}
+
+###########################################################
+# _is_authorized_for_report
+{
+    # a non-admin user and a private report of somebody else: cli mode grants access for the local command line only
+    my $c = TestUtils::get_c();
+    no warnings qw/redefine once/;
+    local *Thruk::Context::check_user_roles = sub { return 0; };
+    local $c->stash->{'remote_user'} = 'other';
+    local $ENV{'THRUK_MODE'} = 'CLI';
+    my $report = { 'nr' => 1, 'user' => 'owner', 'permissions' => [] };
+    for my $origin ('CLI', 'FCGI', 'INTERNAL', undef) {
+        local $ENV{'THRUK_CLI_SRC'} = $origin;
+        is(Thruk::Utils::Reports::_is_authorized_for_report($c, $report), ($origin && $origin eq 'CLI') ? 1 : undef, '_is_authorized_for_report() foreign report, cli origin: '.($origin // 'unset'));
+    }
 }

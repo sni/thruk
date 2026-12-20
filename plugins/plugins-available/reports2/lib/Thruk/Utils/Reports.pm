@@ -1604,7 +1604,8 @@ sub _is_authorized_for_report {
         return 1;
     }
 
-    return 1 if Thruk::Base->mode eq 'CLI';
+    # cli mode is also used by background jobs and remote.cgi, skip the check for calls from the local command line only
+    return 1 if(($ENV{'THRUK_CLI_SRC'} // '') eq 'CLI');
 
     if(defined $c->stash->{'remote_user'}) {
         if(defined $report->{'user'} && $report->{'user'} eq $c->stash->{'remote_user'}) {

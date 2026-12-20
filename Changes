@@ -27,6 +27,7 @@ next:
             - refuse report numbers with line breaks or shell metacharacters in reports2 (GHSA-gj73-37mj-q268)
             - enforce readonly role (GHSA-5728-q6pp-6pw3)
             - privilege escalation to report owner (GHSA-jc2x-fp26-8q4q)
+            - enforce report permissions in background jobs, remote.cgi and internal requests (GHSA-jc3w-8p8w-hrmp)
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
