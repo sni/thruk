@@ -12,7 +12,7 @@
                 type: 'POST',
                 data: {
                     sub:        'objects',
-                    start_edit: '[% file.path %]'
+                    start_edit: [% json_encode([file.path]) %][0]
                 },
                 success: function(data) {
                     if(data && data.hex && data.hex != "[% file.hex %]") {

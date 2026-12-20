@@ -17,15 +17,15 @@
     [% END %]
     <tr>
       [% IF !obj.default.exists(key) %]
-        <td class='[%+ class %] pl-2 align-top w-[210px]' abbr="[% key %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display' ,'none')">
-          <input type="text" name="objkey.[% loop.count %]" value="[% key %]" class="attrkey" onchange="conf_update_attr_customvar_name(this)">
+        <td class='[%+ class %] pl-2 align-top w-[210px]' abbr="[% key | html %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display' ,'none')">
+          <input type="text" name="objkey.[% loop.count %]" value="[% key | html %]" class="attrkey" onchange="conf_update_attr_customvar_name(this)">
         </td>
       [% ELSE %]
-        <th class='[%+ class %] pl-2 align-top w-[210px]' abbr="[% key %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display' ,'none')">
-          [% key %]
+        <th class='[%+ class %] pl-2 align-top w-[210px]' abbr="[% key | html %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display' ,'none')">
+          [% key | html %]
         </th>
       [% END %]
-      <td class='[%+ class %] clickable align-top w-6' abbr="[% key %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display', 'none')"><i class="fa-solid fa-square-minus" id="del_[% loop.count %]" title="remove this attribute" onclick="remove_conf_attribute(this.parentNode.abbr, 'del_[% loop.count %]'); return false;" style="display: none;"></i></td>
+      <td class='[%+ class %] clickable align-top w-6' abbr="[% key | html %]" onmouseover="jQuery('#del_[% loop.count %]').css('display', '')" onmouseout="jQuery('#del_[% loop.count %]').css('display', 'none')"><i class="fa-solid fa-square-minus" id="del_[% loop.count %]" title="remove this attribute" onclick="remove_conf_attribute(this.parentNode.abbr, 'del_[% loop.count %]'); return false;" style="display: none;"></i></td>
       <td colspan=2>
         [% PROCESS _conf_object_row nr = loop.count edit = 1 defaults = obj.default key = key obj_conf = obj.conf %]
       </td>
@@ -39,7 +39,7 @@
       [% ELSIF obj.default.$key.exists('help') %]
         [% SET helpkey = obj.default.$key.help %]
       [% END %]
-      <td class='clickable pr-2 w-6 js-help-icon' data-name="[% helpkey %]" onclick="return overcard({ 'body': this.abbr, 'caption': 'Help', 'width': 600, bodyCls: 'p-2' });" abbr="&lt;b&gt;[% helpkey %]&lt;/b&gt;&lt;br&gt;[% escape_html(obj.get_help(helpkey)) | nl2br %]"><i class="fa-solid fa-circle-question"></i></td>
+      <td class='clickable pr-2 w-6 js-help-icon' data-name="[% helpkey | html %]" onclick="return overcard({ 'body': this.abbr, 'caption': 'Help', 'width': 600, bodyCls: 'p-2' });" abbr="&lt;b&gt;[% helpkey | html | html %]&lt;/b&gt;&lt;br&gt;[% escape_html(obj.get_help(helpkey)) | nl2br %]"><i class="fa-solid fa-circle-question"></i></td>
     </tr>
 
     [% IF !obj.default.exists(key) || obj.default.$key.type != 'LIST' || (obj_conf.$key.size > 0 && obj.conf.$key.0.substr(0,1) != '+') %]
@@ -61,7 +61,7 @@
       <!--
       var fields = new Object({
         [% FOREACH key_cat = obj.get_default_keys() %]
-          [% FOREACH key = key_cat.keys %]'[% key %]': { 'input': '[% PROCESS _conf_object_row nr=0 edit=1 defaults = obj.default key = key obj_conf = obj.conf | escape_html | replace("'", "\\'") | replace("\n", "") %]', 'help': '[% SET helpkey = key %][% IF !obj.default.exists(key) %][% SET helpkey = "customvar" %][% ELSIF obj.default.$key.exists('help') %][% SET helpkey = obj.default.$key.help %][% END %]&lt;b&gt;[% helpkey %]&lt;/b&gt;&lt;br&gt;[% escape_html(obj.get_help(helpkey)) | nl2br | replace("'", "\\'") | replace("\n", "") %]' }
+          [% FOREACH key = key_cat.keys %]'[% key | html %]': { 'input': '[% PROCESS _conf_object_row nr=0 edit=1 defaults = obj.default key = key obj_conf = obj.conf | escape_html | replace("'", "\\'") | replace("\n", "") %]', 'help': '[% SET helpkey = key %][% IF !obj.default.exists(key) %][% SET helpkey = "customvar" %][% ELSIF obj.default.$key.exists('help') %][% SET helpkey = obj.default.$key.help %][% END %]&lt;b&gt;[% helpkey | html | html %]&lt;/b&gt;&lt;br&gt;[% escape_html(obj.get_help(helpkey)) | nl2br | replace("'", "\\'") | replace("\n", "") %]' }
             [% UNLESS loop.last %],[% END %]
           [% END %]
           [% UNLESS loop.last %],[% END %]
@@ -87,7 +87,7 @@
               <td>
                 <div class="flexrow gap-px">
                   [% FOREACH key = key_cat.keys %]
-                    <button onclick="add_conf_attribute('attr_table', '[% key %]'); return false;" id="new_[% key %]_btn" style="min-width:80px;[% IF key != 'customvariable' && key != 'exception' && obj.conf.defined(key) %] display:none[% END %]">[% key %]</button>
+                    <button onclick="add_conf_attribute('attr_table', '[% key | html %]'); return false;" id="new_[% key | html %]_btn" style="min-width:80px;[% IF key != 'customvariable' && key != 'exception' && obj.conf.defined(key) %] display:none[% END %]">[% key | html %]</button>
                   [% END %]
                 </div>
               </td>
@@ -101,7 +101,7 @@
     </td>
   </tr>
   <tr>
-    <td class="px-2" colspan=5><textarea rows=8 class="w-full" name="conf_comment" wrap="off">[% obj.comments.join("\n") %]</textarea></td>
+    <td class="px-2" colspan=5><textarea rows=8 class="w-full" name="conf_comment" wrap="off">[% obj.comments.join("\n") | html %]</textarea></td>
   </tr>
 
 </table>

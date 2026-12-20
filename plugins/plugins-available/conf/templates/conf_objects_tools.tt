@@ -53,9 +53,9 @@
                   [% FOREACH r = results %]
                   <tr>
                     <td>[% r.type %]</td>
-                    <td class="w-full">[% IF r.id %]<a href="conf.cgi?sub=objects&amp;data.id=[% r.id %]">[% r.name %]</a>[% ELSE %][% r.name %][% END %]</td>
+                    <td class="w-full">[% IF r.id %]<a href="conf.cgi?sub=objects&amp;data.id=[% r.id %]">[% r.name | html %]</a>[% ELSE %][% r.name | html %][% END %]</td>
                     <td>[% IF r.id %][% link_obj(r.obj) %][% END %]</td>
-                    <td>[% r.message %]</td>
+                    <td>[% escape_obj_links(r.message) %]</td>
                     <td>
                       <div class="flexrow gap-px flex-nowrap">
                         [% PROCESS _button btn = {

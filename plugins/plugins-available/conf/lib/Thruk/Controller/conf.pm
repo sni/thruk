@@ -1433,7 +1433,7 @@ sub _apply_config_changes {
 
         $c->stash->{'output'} .= "<ul>\n";
         for my $file_display (sort keys %{$diffs}) {
-            $c->stash->{'output'} .= "<li><a class='link' href='#".Thruk::Utils::Filter::name2id($file_display)."'>".$file_display."</a></li>\n";
+            $c->stash->{'output'} .= "<li><a class='link' href='#".Thruk::Utils::Filter::name2id($file_display)."'>".Thruk::Utils::Filter::escape_html($file_display)."</a></li>\n";
         }
         $c->stash->{'output'} .= "</ul>\n";
 

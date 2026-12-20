@@ -22,7 +22,7 @@
       <div class="w-[70px]"></div>
     </div>
     <div class='body flexrow gap-3'>
-      <div class="text-center w-full">Move [% object.get_type() %] <b>'[% object.get_name() %]'</b> to</div>
+      <div class="text-center w-full">Move [% object.get_type() %] <b>'[% object.get_name() | html %]'</b> to</div>
       <input type="text" class="deletable w-full" name="newfile" id="fileselect" onclick="ajax_search.init(this, 'file', {striped:false, autosubmit:false, templates:false, data:data})" placeholder="select new location">
     </div>
     <div class="footer justify-center">

@@ -29,7 +29,7 @@
                   <td class="px-2">
                     <ul class="overflow-x-auto max-w-[60vw]">
                       [% FOREACH err IN parse_errors %]
-                        <li class="textALERT">[% err %]</li>
+                        <li class="textALERT">[% escape_obj_links(err) %]</li>
                       [% END %]
                     </ul>
                   </td>
@@ -74,7 +74,7 @@
                     The following files have been changed:
                     <ul class="py-2 pl-5">
                     [% FOREACH f = changed_files %]
-                      <li>[% f.display %]</li>
+                      <li>[% f.display | html %]</li>
                     [% END %]
                     </ul>
                     <button name="save" class="submit w-full" onclick="save_apply(this, 'save_form'); return false;">

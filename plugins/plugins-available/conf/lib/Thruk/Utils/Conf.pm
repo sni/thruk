@@ -1012,13 +1012,13 @@ sub link_obj {
     my($path, $link);
     if(defined $line) {
         $path = $obj;
-        $link = 'file='.$path.'&amp;line='.$line;
+        $link = 'file='._link_path($path).'&amp;line='.$line;
     } else {
         $line = $obj->{'line'};
         $path = $obj->{'file'}->{'path'};
         my $id = $obj->get_id();
         if($id eq 'new') {
-            $link = 'file='.$path.'&amp;line='.$line;
+            $link = 'file='._link_path($path).'&amp;line='.$line;
         } else {
             $link = 'data.id='.$obj->get_id();
         }
@@ -1030,7 +1030,14 @@ sub link_obj {
     } else {
         $line = ':'.$line
     }
-    return('<a href="conf.cgi?sub=objects&amp;'.$link.'">'.$shortpath.$line.'</a>');
+    return('<a href="conf.cgi?sub=objects&amp;'.$link.'">'.Thruk::Utils::Filter::escape_html($shortpath).$line.'</a>');
+}
+
+##########################################################
+# only encode what would break out of the html attribute or the query string
+sub _link_path {
+    my($path) = @_;
+    return(URI::Escape::uri_escape($path, q{"'<>&;%#?+\s}));
 }
 
 ##########################################################
@@ -1285,7 +1292,7 @@ sub config_reload {
     if($wait) {
         if(!Thruk::Utils::wait_after_reload($c, $pkey, $last_reload)) {
             $c->stash->{'original_output'} .= 'Warning: waiting for core reload failed.';
-            $c->stash->{'output'}          .= "\n<font color='red'>".$c->stash->{'original_output'}."</font>";
+            $c->stash->{'output'}          .= "\n<font color='red'>".Thruk::Utils::Filter::escape_html($c->stash->{'original_output'})."</font>";
             $rc = 0;
         }
     }
@@ -1370,6 +1377,8 @@ sub start_file_edit {
 sub _nice_check_output {
     my($c) = @_;
     $c->stash->{'original_output'} = $c->stash->{'output'};
+    $c->stash->{'output'} = Thruk::Utils::Filter::escape_html($c->stash->{'output'});
+    $c->stash->{'output'} =~ s/&\#39;/'/gmx; # single quotes are needed by the patterns below
     $c->stash->{'output'} =~ s/^Website:.*?\n//gmx;
     $c->stash->{'output'} =~ s/^Copyright.*?\n//gmx;
     $c->stash->{'output'} =~ s/^License.*?\n\n//gmx;

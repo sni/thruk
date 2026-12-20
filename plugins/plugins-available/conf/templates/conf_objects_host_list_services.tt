@@ -7,7 +7,7 @@
           <i class="uil uil-angle-double-left"></i>Back
         </a>
       </div>
-      <h3>Services for host [% object.get_name() %]</h3>
+      <h3>Services for host [% object.get_name() | html %]</h3>
       <div class="w-[70px]"></div>
     </div>
     <div class='body'>
@@ -19,7 +19,7 @@
             <ul>
             [% FOREACH svc_name = services.host.keys.sort %]
               [% svc = services.host.$svc_name %]
-              <li><a class="flex hoverable link" href="conf.cgi?sub=objects&amp;data.id=[% svc.get_id() %]">[% svc.get_name() %]</a></li>
+              <li><a class="flex hoverable link" href="conf.cgi?sub=objects&amp;data.id=[% svc.get_id() %]">[% svc.get_name() | html %]</a></li>
             [% END %]
             </ul>
           </td>

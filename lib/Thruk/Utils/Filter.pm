@@ -897,6 +897,25 @@ sub escape_xml {
 
 ########################################
 
+=head2 escape_obj_links
+
+  escape_obj_links($text)
+
+returns html escaped text, only links to config tool objects as built
+by Thruk::Utils::Conf::link_obj are kept as they are
+
+=cut
+sub escape_obj_links {
+    my($text) = @_;
+    my @parts = split(/(<a\ href="conf\.cgi\?sub=objects&amp;(?:data\.id=\w+|file=[^"'<>&;\#?+\s]*&amp;line=\d+)">[^<>]*<\/a>)/mx, $text // '');
+    for my $i (0..$#parts) {
+        $parts[$i] = escape_html($parts[$i]) if $i % 2 == 0;
+    }
+    return(join('', @parts));
+}
+
+########################################
+
 =head2 escape_regex
 
   escape_regex($text)

@@ -4,6 +4,7 @@ use warnings;
 use strict;
 
 use Thruk::Utils::Conf ();
+use Thruk::Utils::Filter ();
 use Thruk::Utils::IO ();
 
 =head1 NAME
@@ -86,7 +87,7 @@ sub get_list {
                     name       => $obj->get_name(),
                     type       => $obj->get_type(),
                     obj        => $obj,
-                    message    => 'could save '.$identical.' attributes by using <a href="conf.cgi?sub=objects&amp;data.id='.$template->get_id().'">'.$tmp.'</a> template',
+                    message    => 'could save '.$identical.' attributes by using <a href="conf.cgi?sub=objects&amp;data.id='.$template->get_id().'">'.Thruk::Utils::Filter::escape_html($tmp).'</a> template',
                     cleanable  => 1,
                     removeable => $removeable,
                     template   => $tmp,

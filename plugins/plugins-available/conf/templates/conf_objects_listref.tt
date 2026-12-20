@@ -12,7 +12,7 @@
           <i class="uil uil-angle-double-left"></i>Back
         </a>
       </div>
-      <h3>References for [% object.get_type() | ucfirst +%] [%+ object.get_name() %]</h3>
+      <h3>References for [% object.get_type() | ucfirst +%] [%+ object.get_name() | html %]</h3>
       <div class="w-[70px]"></div>
     </div>
     <table class="body cellspacing">
@@ -47,7 +47,7 @@
               <td class="w-full">
                 <a href="conf.cgi?sub=objects&amp;data.id=[% inc_ref.id %]" class="link">
                   <i class="fa-solid fa-link small"></i>
-                  [% IF inc_ref.line %][% inc_ref.file.replace(files_root, ".../") %]:[% inc_ref.line %][% END %]
+                  [% IF inc_ref.line %][% inc_ref.file.replace(files_root, ".../") | html %]:[% inc_ref.line %][% END %]
                 </a>
                 [% IF inc_ref.readonly %] <span class="textHINT"> (read-only)</span>[% END %]
               </td>

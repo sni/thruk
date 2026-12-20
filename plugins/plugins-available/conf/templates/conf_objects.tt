@@ -50,7 +50,7 @@
             <h3 class="p-0 m-0">
               [% IF object.defined('file') %]
                 [% type | ucfirst %][% IF object.conf.defined('register') && object.conf.register == 0 %]&nbsp;Template[% END %]:
-                [%+ object.get_long_name('&nbsp;') %]
+                [%+ object.get_long_name() | html %]
                 [% IF object.disabled %]<span class="textHINT">(disabled)</span>[% END %]
               [% ELSE %]
                 new [% type | html %]
@@ -58,7 +58,7 @@
             </h3>
             <div style="[% IF subcat != 'config' && subcat != 'comp' %]display:none;[% END %] font-weight:normal; font-size:smaller;" class="sub_1 sub_3 sub_4">
               [% IF object.defined('file') %]
-                [% object.file.display %] [% IF object.line > 0 %] line [% object.line %][% END %]
+                [% object.file.display | html %] [% IF object.line > 0 %] line [% object.line %][% END %]
                 [% IF object.file.readonly %] <span class="textHINT">(read-only)</span>[% END %]
                 [% IF file_locked %]<br><a class="textHINT" href="[% uri_with(c, unlock => 1) %]">File is currently locked by [% file_locked.user %]. Edit Anyway? (Last changed: [% date_format(c, file_locked.time) %])</a>[% END %]
               [% ELSE %]
@@ -105,7 +105,7 @@
                   [% SET obj_id = "new" %]
                   <td colspan="2" class="pl-2 text-center">
                     [% IF objs.size > 0 %]
-                      [% objs.0.file.display %] line [% objs.0.line %]
+                      [% objs.0.file.display | html %] line [% objs.0.line %]
                       [% IF objs.0.file.readonly %]<span class="textHINT">(read-only)</span>[% END %]
                       [% SET obj_id = objs.0.get_id() %]
                     [% ELSE %]

@@ -10,6 +10,7 @@ use lib('plugins/plugins-available/conf/lib');
 plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
 
 use_ok('Monitoring::Config::File') or BAIL_OUT($@);
+use_ok('Thruk::Utils::Filter') or BAIL_OUT($@);
 
 my $tmpdir = tempdir(CLEANUP => 1);
 my $nr     = 0;
@@ -109,5 +110,13 @@ is(scalar @{$file->{'parse_errors'}}, 0, 'disabled objects report no parse error
     or diag(join("\n", @{$file->{'parse_errors'}}));
 is(scalar @warnings, 0, 'disabled objects raise no perl warnings')
     or diag(join("\n", @warnings));
+
+##########################################################
+# the apply page shows parse errors as html, so file content has to stay text
+$file = _parse("define host {\n  host_name      testhost\n}\n<img src=x onerror=alert(1)>\n");
+my $html = Thruk::Utils::Filter::escape_obj_links($file->{'parse_errors'}->[0]);
+like($html, qr/syntax\ invalid:\ &\#39;&lt;img\ src=x\ onerror=alert\(1\)&gt;&\#39;/mx, 'text from the file is escaped');
+like($html, qr/\ in\ <a\ href="conf\.cgi\?sub=objects&amp;file=[^"]+&amp;line=4">test\d+\.cfg:4<\/a>$/mx, 'link to the file is kept');
+is(Thruk::Utils::Conf::link_obj('/tmp/a "<b>".cfg', 3), '<a href="conf.cgi?sub=objects&amp;file=/tmp/a%20%22%3Cb%3E%22.cfg&amp;line=3">a &quot;&lt;b&gt;&quot;.cfg:3</a>', 'file name is escaped in links');
 
 done_testing();

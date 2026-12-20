@@ -112,6 +112,11 @@
           }).hide().show("fade", { direction: "left" }, 500);
       }
 
+      /* escape text for use as html text or inside a quoted attribute */
+      function html_text(text) {
+          return escapeHTML(text).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
       /* return list element for folder */
       function html_dir(path, name, date, readonly) {
           var icon = "fa-solid fa-folder";
@@ -120,10 +125,10 @@
           }
           var html = "";
           html += "<li class='flexrow flex-nowrap gap-1 hoverable'>";
-          html += "<input type='checkbox' name='files' value='"+ path +"'>";
-          html += "<a href='#"+ path +"' onclick='setdir(\""+ path +"\")' class='flexrow flex-nowrap gap-1'>";
+          html += "<input type='checkbox' name='files' value='"+ html_text(path) +"'>";
+          html += "<a href='#"+ html_text(path) +"' data-path='"+ html_text(path) +"' onclick='setdir(this.dataset.path)' class='flexrow flex-nowrap gap-1'>";
           html += "  <i class='"+icon+" text-left ml-1' title='folder'><\/i>";
-          html += "  <div style='width: 500px;' class='truncate'>" + name + "<\/div>";
+          html += "  <div style='width: 500px;' class='truncate'>" + html_text(name) + "<\/div>";
           html += "  <div style='width: 125px;' class='text-right'>"+ date + "<\/div>";
           html += "<\/a>";
           html += "<\/li>";
@@ -142,10 +147,10 @@
           }
           var html = "";
           html += "<li class='flexrow flex-nowrap gap-1 hoverable'>";
-          html += "<input type='checkbox' name='files' value='"+ path + name +"'>";
-          html += "<a href='conf.cgi?sub=objects&action=editor&file="+ path + name + "' class='" + css + " flexrow flex-nowrap gap-1'>";
+          html += "<input type='checkbox' name='files' value='"+ html_text(path + name) +"'>";
+          html += "<a href='conf.cgi?sub=objects&action=editor&file="+ html_text(encodeURIComponent(path + name)) + "' class='" + css + " flexrow flex-nowrap gap-1'>";
           html += "  <i class='"+icon+" text-left ml-1' title='config file'><\/i>";
-          html += "  <div class='"+ css +" truncate' style='width: 500px;'>" + name + "<\/div>";
+          html += "  <div class='"+ css +" truncate' style='width: 500px;'>" + html_text(name) + "<\/div>";
           html += "  <div style='width: 125px;' class='"+ css +" text-right'>"+ date + "<\/div>";
           html += "<\/a>";
           html += "<\/li>";
@@ -157,7 +162,7 @@
           jQuery('#filepath').html(function() {
               var html     = "";
               var rootpath = root;
-              html += "<a class='link' href='#"+ rootpath +"' onclick='setdir(\""+ rootpath +"\")'>" + rootpath + "<\/a>";
+              html += "<a class='link' href='#"+ html_text(rootpath) +"' data-path='"+ html_text(rootpath) +"' onclick='setdir(this.dataset.path)'>" + html_text(rootpath) + "<\/a>";
               var dirs     = dir['path'];
               dirs         = dirs.replace(rootpath, '');
               var paths    = dirs.split("/");
@@ -165,7 +170,7 @@
               jQuery.each(paths, function(index, dir) {
                   if(dir != '') {
                       dirs += dir + "\/";
-                      html += "<a class='link' href='#"+ dirs +"' onclick='setdir(\""+ dirs +"\")'>" + dir + "\/<\/a>";
+                      html += "<a class='link' href='#"+ html_text(dirs) +"' data-path='"+ html_text(dirs) +"' onclick='setdir(this.dataset.path)'>" + html_text(dir) + "\/<\/a>";
                   }
               });
               return html;
