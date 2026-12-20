@@ -129,6 +129,12 @@ Ext.define('TP.PanletUrl', {
                 /* set external url as src */
                 var iframeObj = panel.iframe.getEl();
                 if(iframeObj && iframeObj.dom) {
+                    /* anything else, ex.: a javascript: url, would run as script of the dashboard page */
+                    if(!TP.isHttpUrl(panel.xdata.url)) {
+                        TP.log('['+panel.id+'] refreshHandler: refusing to load non http(s) url');
+                        iframeObj.dom.src = 'about:blank';
+                        return;
+                    }
                     iframeObj.dom.onerror = panel.iframeErrorHandler;
                     iframeObj.dom.src     = Ext.urlAppend(panel.xdata.url, '_dc='+Ext.Date.now());
                     TP.log('['+panel.id+'] refreshHandler: set iframe url '+iframeObj.dom.src);

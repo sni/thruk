@@ -1265,6 +1265,11 @@ var TP = {
         a.href = url;
         return(a);
     },
+    /* returns true for http(s) urls only, the browser parses the url, so relative urls get the protocol of the current page */
+    isHttpUrl: function(url) {
+        var protocol = TP.getLocationObject(url).protocol;
+        return(protocol == 'http:' || protocol == 'https:');
+    },
     /* compare same origin policy */
     isSameOrigin: function(l1, l2) {
         if(l1.protocol != l2.protocol) {

@@ -123,7 +123,8 @@ Ext.define('TP.PanletNagvis', {
                 }
                 var iframeObj = panel.items.getAt(0).getEl();
                 if(iframeObj && iframeObj.dom && panel.last_url != panel.xdata.url) {
-                    iframeObj.dom.src = panel.xdata.url;
+                    /* anything else, ex.: a javascript: url, would run as script of the dashboard page */
+                    iframeObj.dom.src = TP.isHttpUrl(panel.xdata.url) ? panel.xdata.url : 'about:blank';
                     panel.last_url = panel.xdata.url;
                 }
             } else {
