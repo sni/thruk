@@ -18,7 +18,8 @@ Ext.define('TP.PanletUrl', {
         panel.loader = {
             autoLoad: false,
             renderer: function(loader, response, active) {
-                // do nothing, the callback reads the response. The 'data' renderer of ExtJS evaluates it and puts it into the panel
+                // nothing to render here, the callback does that. renderer 'data' would eval() the response first
+                return true;
             },
             scope:    panel,
             ajaxOptions: { method: 'GET' },
@@ -27,11 +28,18 @@ Ext.define('TP.PanletUrl', {
                 window.clearTimeout(TP.timeouts['timeout_' + panel.id + '_refresh']);
                 var html;
                 if(response.status == 200) {
+                    /* markup only if the server sent a html page to display, downloads, json and all other types are shown as escaped text */
+                    var text        = response.responseText;
+                    var contentType = response.getResponseHeader('Content-Type')        || '';
+                    var disposition = response.getResponseHeader('Content-Disposition') || '';
+                    if(!contentType.match(/^\s*(text\/html|application\/xhtml\+xml)\s*(;|$)/i) || disposition.match(/^\s*attachment/i)) {
+                        text = '<pre>'+Ext.String.htmlEncode(text)+'<\/pre>';
+                    }
                     /* should we pick only a part of the page */
                     var el;
                     if(panel.xdata.selector != '') {
                         /* create pseudo window to render html */
-                        el    = new Ext.window.Window({html: response.responseText, x: -10000, y: -10000}).show();
+                        el    = new Ext.window.Window({html: text, x: -10000, y: -10000}).show();
                         var q = el.body.select(panel.xdata.selector).elements[0];
                         if(q == undefined) {
                             html = 'ERROR: selector not found';
@@ -39,7 +47,7 @@ Ext.define('TP.PanletUrl', {
                             html = q.outerHTML;
                         }
                     } else {
-                        html  = response.responseText;
+                        html  = text;
                     }
 
                     var head = '';
