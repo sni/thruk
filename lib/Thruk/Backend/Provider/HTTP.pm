@@ -839,7 +839,10 @@ sub propagate_session_file {
     my($self, $c) = @_;
     my $session_id = $self->remote_session_id($c);
     confess("no user") unless $c->user_exists();
-    my $r = $self->_req("Thruk::Utils::get_fake_session", ["Thruk::Context", $session_id, $c->stash->{'remote_user'}, $c->user->{'roles'}], { auth => $c->stash->{'remote_user'}, keep_su => 1 } );
+    # Without an explicit restriction, the remote site treats an empty role list as unrestricted.
+    my $extra = {};
+    $extra->{'roles_restriction'} = $c->user->{'roles'} if defined $c->user->{'roles_restriction'};
+    my $r = $self->_req("Thruk::Utils::get_fake_session", ["Thruk::Context", $session_id, $c->stash->{'remote_user'}, $c->user->{'roles'}, undef, $extra], { auth => $c->stash->{'remote_user'}, keep_su => 1 } );
     $session_id = $r->[0] if $r && ref($r) eq 'ARRAY';
     return $session_id;
 }

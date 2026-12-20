@@ -33,6 +33,7 @@ next:
           - fix forging admin sessions (GHSA-ccxp-m667-2rcr)
           - proxy: never pass the secret key of a site on to the next federated http site (GHSA-jpmf-5qq2-jv2x)
           - proxy: do not send local session id and api keys to http backends (GHSA-xxxh-66r4-xr2x)
+          - proxy: preserve role restrictions when forwarding sessions to HTTP backends (GHSA-p497-wvg2-f7r7)
           - escape all site names (GHSA-56ff-8f45-3cxc)
           - find the user for a root started thruk by the var_path from thruk.conf only (GHSA-jc34-8fc2-fwwv)
           - fix xss in job output page (GHSA-qv29-7ff5-cfh4)

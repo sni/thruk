@@ -28,6 +28,8 @@ subtest 'derived credentials preserve role restrictions' => sub {
     local $c->{'config'} = { %{$c->config}, authorized_for_admin => [$username] };
     local $c->{'stash'} = { %{$c->stash}, remote_user => $username };
     local $c->{'session'};
+    require Thruk::Backend::Provider::HTTP;
+    my $backend = Thruk::Backend::Provider::HTTP->new({ options => { peer => 'http://localhost/thruk' } }, $c->config);
 
     for my $restriction (undef, ['authorized_for_all_hosts'], []) {
         local $c->{'user'} = Thruk::Authentication::User->new($c, $username);
@@ -47,6 +49,22 @@ subtest 'derived credentials preserve role restrictions' => sub {
         $c->{'user'} = undef;
         my $user = $c->authenticate(apikey => '', skip_db_access => 1);
         is_deeply($user->{'roles'}, $expected_roles, 'cookie authentication preserves effective roles');
+
+        # The HTTP backend writes the session as the internal superuser.
+        my $remote_args;
+        {
+            no warnings 'redefine';
+            local *Thruk::Backend::Provider::HTTP::_req = sub { $remote_args = $_[2]; return; };
+            $backend->propagate_session_file($c);
+        }
+        shift @{$remote_args};
+        $c->{'user'} = Thruk::Authentication::User->new($c, $username, undef, 1, 1);
+        my($remoteid, $remotedata) = Thruk::Utils::get_fake_session($c, @{$remote_args});
+        $c->{'req'} = Thruk::Request->new({ HTTP_COOKIE => 'thruk_auth='.$remoteid });
+        $c->{'user'} = undef;
+        $user = $c->authenticate(apikey => '', skip_db_access => 1);
+        is_deeply($user->{'roles'}, $expected_roles, 'session propagated to http backend preserves effective roles');
+        unlink($remotedata->{'file'});
         unlink($sessiondata->{'file'});
     }
     done_testing();
