@@ -1948,6 +1948,12 @@ sub _report_die {
     _error($err);
     Thruk::Utils::IO::write($logfile, $err, undef, 1);
     $Thruk::Utils::Reports::error = $err;
+
+    # remove tmp files, a failed report must not leave the fake session of its owner behind
+    for my $file (@{$c->stash->{'report_tmp_files_to_delete'} || []}) {
+        unlink($file);
+    }
+
     set_running($c, $nr, 0, undef, time()) if $nr;
     check_for_waiting_reports($c);
     if($ENV{'THRUK_CRON'} || (Thruk::Base->mode eq 'CLI')) {

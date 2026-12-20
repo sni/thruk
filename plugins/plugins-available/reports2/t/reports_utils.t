@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 71;
+    plan tests => 77;
 }
 
 BEGIN {
@@ -161,5 +161,30 @@ for my $url (@{$urls}) {
     for my $origin ('CLI', 'FCGI', 'INTERNAL', undef) {
         local $ENV{'THRUK_CLI_SRC'} = $origin;
         is(Thruk::Utils::Reports::_is_authorized_for_report($c, $report), ($origin && $origin eq 'CLI') ? 1 : undef, '_is_authorized_for_report() foreign report, cli origin: '.($origin // 'unset'));
+    }
+}
+
+###########################################################
+# _replace_img / _replace_css_img: the error for a html "image" must not contain the response or the session cookie of its request
+{
+    require HTTP::Request;
+    require HTTP::Response;
+    my $response = HTTP::Response->new(200, 'OK', ['Content-Type' => 'text/html'], '<html>secret content</html>');
+    $response->request(HTTP::Request->new('GET', 'http://127.0.0.1:8388/omd/thruk/cgi-bin/void.cgi', ['Cookie' => 'thruk_auth=secretsession_1;']));
+    no warnings qw(redefine once);
+    local *Thruk::Utils::Reports::Render::_read_static_content_file = sub {
+        return(200, { code => 200, result => $response->content, headers => { 'Content-Type' => 'text/html' } }, $response);
+    };
+    my $img = 'http://127.0.0.1:8388/omd/thruk/cgi-bin/void.cgi';
+    for my $test (
+        ['_replace_img',     sub { Thruk::Utils::Reports::Render::_replace_img('/thruk/cgi-bin/bp.cgi', undef, '<img src=', "'", $img, "'", '>') }],
+        ['_replace_css_img', sub { Thruk::Utils::Reports::Render::_replace_css_img('/thruk/cgi-bin/bp.cgi', undef, '/thruk/themes/test.css', 'url(', $img.'/x.png', ')') }],
+    ) {
+        my($name, $code) = @{$test};
+        eval { &{$code}(); };
+        my $err = $@;
+        like($err, qr/wrong\ datatype/mx, $name."() dies on html content");
+        unlike($err, qr/thruk_auth|secretsession/mx, $name."() error has no session cookie");
+        unlike($err, qr/secret\ content/mx, $name."() error has no response content");
     }
 }

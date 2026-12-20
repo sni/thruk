@@ -980,8 +980,9 @@ sub _replace_img {
         }
         my $data     = $res[1]->{'result'};
         my $datatype = $res[1]->{'headers'}->{'content-type'} || $res[1]->{'headers'}->{'Content-Type'} || _get_datatype($suffix);
-        confess("no datatype in ".$baseurl." - ".$url." - ".Dumper(\@res)) unless $datatype;
-        confess("wrong datatype in ".$baseurl." - ".$url." - ".Dumper(\@res)) if $datatype =~ m|text/html|mx;
+        # do not put the response into the message, its request has the session cookie of the report owner
+        die(sprintf("no datatype for image %s in %s\n", $url, $baseurl//'')) unless $datatype;
+        die(sprintf("wrong datatype (%s) for image %s in %s\n", $datatype, $url, $baseurl//'')) if $datatype =~ m|text/html|mx;
         my $text;
         eval {
             $text = 'data:'.$datatype.";base64,".encode_base64($data, '');
@@ -1114,8 +1115,9 @@ sub _replace_css_img {
         return($pre.$post) if $res[0] != 200;
         my $data     = $res[1]->{'result'};
         my $datatype = $res[1]->{'headers'}->{'content-type'} || $res[1]->{'headers'}->{'Content-Type'} || _get_datatype($1);
-        confess("no datatype in ".$css." - ".$file." - ".Dumper(\@res)) unless $datatype;
-        confess("wrong datatype in ".$css." - ".$file." - ".Dumper(\@res)) if $datatype =~ m|text/html|mx;
+        # do not put the response into the message, see _replace_img
+        die(sprintf("no datatype for image %s in %s\n", $file, $css)) unless $datatype;
+        die(sprintf("wrong datatype (%s) for image %s in %s\n", $datatype, $file, $css)) if $datatype =~ m|text/html|mx;
         my $text;
         eval {
             $text = 'data:'.$datatype.";base64,".encode_base64($data, '');
