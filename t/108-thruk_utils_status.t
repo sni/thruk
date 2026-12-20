@@ -4,7 +4,7 @@ use Cpanel::JSON::XS ();
 use Test::More;
 use utf8;
 
-plan tests => 87;
+plan tests => 98;
 
 BEGIN {
     use lib('t');
@@ -90,6 +90,40 @@ _test_filter('(host_name = 1) or (host_name = 2) or (host_name = 3)',
 _test_filter('(host_name = \'localhost\' or (type = \'EXTERNAL COMMAND\' and message ~~ \'(\s|;)localhost(;|$)\'))',
              "Filter: host_name = localhost\nFilter: type = EXTERNAL COMMAND\nFilter: message ~~ (\\s|;)localhost(;|\$)\nAnd: 2\nOr: 2",
              "host_name = 'localhost' or (type = 'EXTERNAL COMMAND' and message ~~ '(\\s|;)localhost(;|\$)')");
+
+################################################################################
+# request parameters can end up as filter values, all they may produce is a filter on their own column
+{
+    my $stm = sub {
+        my($filter, $stats) = @_;
+        my $table = Monitoring::Livestatus::Class::Lite->new('test.sock')->table('hosts')->filter($filter);
+        $table->stats($stats) if $stats;
+        return(join("\n", @{$table->statement(1)}));
+    };
+    is($stm->([{ contacts => { '>=' => 'alice' }}, { host_name => { '!~~' => 'db' }}]),
+       "Filter: contacts >= alice\nFilter: host_name !~~ db",
+       'hash key is used as operator');
+    is($stm->({ host_name => ["none\nOr: 2", 'db1'] }),
+       "Filter: host_name = none\\nOr: 2\nFilter: host_name = db1",
+       'list values get their line breaks escaped');
+    is($stm->({ state => 0 }, [ 'total' => { -isa => { -and => [ 'state' => 0, 'checked' => 1 ]}}, 'latency' => { -isa => [ -sum => 'latency' ]}]),
+       "Filter: state = 0\nStats: state = 0\nStats: checked = 1\nStatsAnd: 2 as total\nStats: sum latency as latency",
+       'stats still accept the stats operators');
+    for my $value (
+        { "!= none\nOr: 2\nFilter: host_name =" => 'db1' },
+        { "!=\n" => 'db1' },
+        { '!= none' => 'db1' },
+        { '=' => { "!= none\nOr: 2\nFilter: host_name =" => 'db1' }},
+        { '-and' => { "!= none\nOr: 2\nFilter: host_name =" => 'db1' }},
+        { '-isa' => [{ '-or' => [{ '-sum' => 'x' }, { name => { '!=' => 'none' }}]}, { name => 'db1' }]},
+        { '-sum' => 'x' },
+    ) {
+        eval { $stm->([{ contacts => { '>=' => 'alice' }}, { host_name => $value }]); };
+        like($@, qr/not\ supported/mx, 'filter with invalid operator is refused');
+    }
+    eval { $stm->({ "name != none\nOr: 2\nFilter: name" => 'db1' }); };
+    like($@, qr/not\ supported:\ line\ break/mx, 'column name with line break is refused');
+}
 
 # quick search: plain strings must not be treated as lexical queries
 for my $str ('galliker', 'dislike', 'server like', 'srv01') {

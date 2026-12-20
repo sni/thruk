@@ -390,6 +390,10 @@ sub filter_statement {
     $filter_mode      = $mode || 'Filter';
     #my( $combining_count, @statements)...
     my( undef, @statements) = &_recurse_cond($filter);
+    # each statement has to stay one header line, text after a line break would be read as another header
+    for my $statement (@statements) {
+        croak("not supported: line break in ".$statement) if $statement =~ m/\n/mx;
+    }
     return wantarray ? @statements: \@statements;
 }
 
@@ -521,7 +525,9 @@ sub _cond_hashpair_ARRAYREF {
     my $combining_count = shift || 0;
 
     my @statement = ();
-    foreach my $value ( @{ $values }){
+    foreach my $val ( @{ $values }){
+        my $value = $val;
+        $value =~ s|\n|\\n|gmx if $value;
         push @statement, sprintf("%s: %s %s %s",$filter_mode,$key,$operator,$value);
         $combining_count++;
     }
@@ -555,6 +561,8 @@ sub _cond_hashpair_HASHREF {
             # >     greater than
             # <=    less or equal
             # >=    greater or equal
+            # each of them may have a leading ! to negate it
+            croak("not supported: ".$child_key) unless $child_key =~ /\A!?(?:=|~|=~|~~|<|>|<=|>=)\z/mxo;
             my $method = '_cond_hashpair_'.&_refkind($child_value);
             my($child_combining_count, @child_statement) = &{\&{$method}}($key, $child_value,$child_key);
             $combining_count += $child_combining_count;
@@ -579,6 +587,10 @@ sub _cond_op_in_hash {
     }
 
     my $operator_handler = $operators->{lc $operator};
+    # a plain filter knows and/or only, stats operators do not give a filter line but would still be counted
+    if(!$operator_handler || ($compining_prefix eq '' && $operator_handler ne '_cond_compining')) {
+        croak("not supported: ".$operator);
+    }
     return &{\&{$operator_handler}}($operator,$value,$combining_count);
 }
 
