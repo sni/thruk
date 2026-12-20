@@ -361,7 +361,7 @@ sub end {
     if(defined $c->config->{'refresh_rate'} && (!defined $c->stash->{'no_auto_reload'} || $c->stash->{'no_auto_reload'} == 0)) {
         $c->stash->{'refresh_rate'} = $c->config->{'refresh_rate'};
     }
-    $c->stash->{'refresh_rate'} = $c->req->parameters->{'refresh'} if(defined $c->req->parameters->{'refresh'} and $c->req->parameters->{'refresh'} =~ m/^\d+$/mx);
+    $c->stash->{'refresh_rate'} = $c->req->parameters->{'refresh'} if(defined $c->req->parameters->{'refresh'} and $c->req->parameters->{'refresh'} =~ m/\A\d+\z/mx);
     if(defined $c->stash->{'refresh_rate'} and $c->stash->{'refresh_rate'} == 0) {
         $c->stash->{'no_auto_reload'} = 1;
     }
