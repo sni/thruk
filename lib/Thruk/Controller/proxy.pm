@@ -72,6 +72,10 @@ sub index {
 
     $c->res->status($res->code);
     $c->res->headers($res->headers);
+    # content of a remote site must stay out of the origin of this site
+    if(my $sandbox = Thruk::Utils::proxy_sandbox($c)) {
+        $c->res->headers->push_header('Content-Security-Policy', 'sandbox '.$sandbox);
+    }
     $c->res->body($res->content);
     $c->{'rendered'} = 1;
     $c->stash->{'inject_stats'} = 0;
@@ -214,11 +218,21 @@ sub _cleanup_response {
     # leads to endless redirect loop in grafana
     $res->header('Link', '') if $res->header('Link');
 
-    # replace path in cookies
+    # replace path in cookies, no cookie may apply outside of the proxy url
     if($res->header("set-cookie")) {
-        my $newcookie = $res->header("set-cookie");
-        $newcookie =~ s%path=(.*?)(\s|$|;)%path=$proxy_prefix$1;%gmx;
-        $res->header("set-cookie", $newcookie);
+        my @cookies = $res->header("set-cookie");
+        for my $cookie (@cookies) {
+            my($pair, @attributes) = split(/\s*;\s*/mx, $cookie);
+            next unless defined $pair;
+            my $path;
+            for my $attr (@attributes) {
+                if($attr =~ m%^path\s*=\s*(/.*)$%mxi) { $path = $1; }
+            }
+            @attributes = grep { !m/^(?:path|domain)\s*(?:=|$)/mxi } @attributes;
+            push @attributes, 'path='.$proxy_prefix.$path if defined $path;
+            $cookie = join('; ', $pair, @attributes);
+        }
+        $res->header("set-cookie", \@cookies);
     }
 
     if($replace_prefix && $res->header('content-type') && $res->header('content-type') =~ m/^(text\/html|application\/json)/mxi) {

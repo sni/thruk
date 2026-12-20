@@ -10990,7 +10990,7 @@ function fetchHistouPanelId(histou_url, histou_source, hst, svc, cb) {
             data = data.replace(/^[\s\S]*<br>\{/, '{');
             data = data.replace(/<br><\/pre>$/, '');
             data = data.replace(/\n/g, '');
-            eval('data = '+data+";");
+            data = JSON.parse(data);
 
             // direct title match
             var found = false;

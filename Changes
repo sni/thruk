@@ -30,6 +30,8 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - sandbox HTTP backend pages and restrict cookies to the reverse proxy URL (GHSA-jwj3-5pvh-j473)
+              The new http_backend_reverse_proxy_sandbox option enables the sandbox by default.
             - prevent cross-site scripting through Panorama dashboard titles and descriptions (GHSA-fxhc-v253-hjx8)
             - prevent cross-site scripting in Panorama URL panels by displaying attachments and non-HTML responses as text (GHSA-p6p6-4cwj-fj58)
             - prevent cross-site scripting through performance data labels and values (GHSA-mm72-jxqv-37c9)

@@ -1759,6 +1759,30 @@ ex.:
 http_backend_reverse_proxy = 1
 ```
 
+### http_backend_reverse_proxy_sandbox
+
+The reverse proxy delivers pages of the remote site below the url of this
+thruk instance. If the sandbox is enabled, browsers put those pages into a
+separate origin and scripts of a remote site have no access to the session
+of the logged in user. Pages which need cookies or same-origin requests,
+ex.: grafana or the thruk of the remote site, usually stop working in the
+sandbox. Disabling the sandbox means all http backends are trusted as much
+as this thruk instance itself.
+
+The sandbox is a `Content-Security-Policy` response header. It only works if
+the webserver does not remove or replace this header for `proxy.cgi` urls.
+
+Possible options:
+
+- `0` disabled
+- `1` enabled
+
+ex.:
+
+```apache
+http_backend_reverse_proxy_sandbox = 1
+```
+
 ### show_custom_vars
 
 Show custom vars in host / service ext info. List variable names to

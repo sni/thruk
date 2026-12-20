@@ -1,4 +1,5 @@
 ﻿[% USE date %]
+[% pnp_sandbox = proxy_sandbox(c, pnp_url) %]
 <script>
   var pnp_source = "[% pnp_source %]";
   var pnp_url    = "[% pnp_url %]/image?host=[% hst | uri %]&srv=[% svc | uri %]&view=1&graph_width=550";
@@ -13,11 +14,11 @@
     },
     success: function(data) {
       if(!data.match(/^\[/)) { return; }
-      var sources    = eval(data);
+      var sources    = JSON.parse(data);
       var has_graphs = 0;
       jQuery('#pnp_source_select').find('option').remove();
       jQuery(sources).each(function(x, s) {
-          jQuery('#pnp_source_select').append('<option value="'+x+'"'+((x==pnp_source || s.ds_name == pnp_source) ? ' selected' : '')+'>'+s.ds_name+'<\/option>');
+          jQuery('#pnp_source_select').append(jQuery('<option>', { value: x, text: s.ds_name, selected: (x==pnp_source || s.ds_name == pnp_source) }));
           has_graphs++;
       });
       /* only useful for multiple sources */
@@ -54,7 +55,7 @@
       <div id="pnpwaitimg" class="absolute top-10 left-1/2 transform -translate-x-1/2" title="waiting"><div class="spinner w-12 h-12"></div></div>
       <img id="pnpimg" style="display:none;" alt="pnp graph" class="mx-auto" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
       <div id="pnperr" style="display:none" class="textALERT text-center py-2">Could not retrieve graph data</div>
-      <iframe id="pnp_iframe" class="w-full h-[270px] p-0 m-0 mx-auto hidden"></iframe>
+      <iframe id="pnp_iframe"[% IF pnp_sandbox %] sandbox="[% pnp_sandbox | html %]"[% END %] class="w-full h-[270px] p-0 m-0 mx-auto hidden"></iframe>
     </a>
   </div>
 </div>
@@ -93,7 +94,7 @@
         },
         success: function(data) {
             if(!data.match(/^\[/)) { return; }
-            var sources = eval(data);
+            var sources = JSON.parse(data);
             jQuery(sources).each(function(x, s) {
                 if(x==pnp_source || s.ds_name == pnp_source) {
                     pnp_source = x; // make refreses use the extracted id

@@ -1435,6 +1435,26 @@ sub proxifiy_url {
 
 ########################################
 
+=head2 proxy_sandbox
+
+  proxy_sandbox($c, [$url])
+
+returns the sandbox flags browsers have to apply to pages coming from the
+reverse proxy. Returns an empty string if the sandbox is switched off or if a
+url is given which does not point to the reverse proxy.
+The list has no allow-same-origin on purpose: a page from a remote site must
+not get the origin of this site and therefore no access to the user session.
+
+=cut
+sub proxy_sandbox {
+    my($c, $url) = @_;
+    return('') unless $c->config->{'http_backend_reverse_proxy_sandbox'};
+    return('') if(defined $url && $url !~ m%/cgi\-bin/proxy\.cgi/%mx);
+    return('allow-downloads allow-forms allow-modals allow-popups allow-scripts');
+}
+
+########################################
+
 =head2 proxifiy_me
 
   returns proxy url if possible

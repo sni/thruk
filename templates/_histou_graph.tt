@@ -1,5 +1,6 @@
 ﻿[% USE date %]
 [% histou_frame_url = histou_url.replace('/dashboard/', '/dashboard-solo/').replace('/d/', '/d-solo/') %]
+[% histou_sandbox = proxy_sandbox(c, histou_frame_url) %]
 <script>
   var histou_url        = "[% histou_url.replace('&amp;', '&') %]";
   var histou_frame_url  = "[% histou_frame_url.replace('&amp;', '&') %]";
@@ -18,13 +19,13 @@
         data = data.replace(/^[\s\S]*<br>\{/, '{');
         data = data.replace(/<br><\/pre>$/, '');
         data = data.replace(/\n/g, '');
-        eval('data = '+data+";");
+        data = JSON.parse(data);
         var has_graphs = 0;
         jQuery('#histou_source_select').find('option').remove();
         jQuery(data.rows).each(function(i, row) {
             jQuery(row.panels).each(function(j, panel) {
               var title = replaceHistouTitle(panel.title, '[% escape_js(hst) %]', '[% escape_js(svc) %]');
-              jQuery('#histou_source_select').append('<option value="'+panel.id+'"'+((panel.id==histou_source || title == histou_source) ? ' selected' : '')+'>'+title+'<\/option>');
+              jQuery('#histou_source_select').append(jQuery('<option>', { value: panel.id, text: title, selected: (panel.id==histou_source || title == histou_source) }));
               has_graphs++;
             });
         });
@@ -53,7 +54,7 @@
           jQuery('#histou_source_select').find('option').remove();
           if(data && data["dashboard"] && data["dashboard"]["panels"]) {
             jQuery(data.dashboard.panels).each(function(j, panel) {
-              jQuery('#histou_source_select').append('<option value="'+panel.id+'"'+((panel.id==histou_source || panel.title.match(histou_source)) ? ' selected' : '')+'>'+panel.title+'<\/option>');
+              jQuery('#histou_source_select').append(jQuery('<option>', { value: panel.id, text: panel.title, selected: (panel.id==histou_source || panel.title.match(histou_source) ? true : false) }));
               has_graphs++;
             });
           }
@@ -92,7 +93,7 @@
     <a id="histou_graph_link" href="[% url_prefix %]#[% histou_url %]" class="clickable absolute top-0 left-0 w-full h-full z-40"></a>
     <div id="histou_graph_pane" style="display:none;" class="relative w-full h-full overflow-hidden">
       <div id="pnpwaitimg" class="absolute top-10 left-1/2 transform -translate-x-1/2" title="waiting"><div class="spinner w-12 h-12"></div></div>
-      <iframe id="histou_iframe" src="[% histou_frame_url %]" class="w-full h-[270px] p-0 m-0 mx-auto"></iframe>
+      <iframe id="histou_iframe" src="[% histou_frame_url %]"[% IF histou_sandbox %] sandbox="[% histou_sandbox | html %]"[% END %] class="w-full h-[270px] p-0 m-0 mx-auto"></iframe>
     </div>
   </div>
 </div>
