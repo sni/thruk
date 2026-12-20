@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - prevent JavaScript execution when Panorama parses icon filters, dashboard data and imports (GHSA-v976-xfmp-f538)
             - prevent path traversal when Panorama loads icon shapes (GHSA-f2jq-9h3q-5vrx)
             - prevent path traversal when loading static report content (GHSA-9f4x-xcjq-jwr7)
             - save and restore only symlinks in plugins-enabled during RPM and DEB upgrades (GHSA-v28v-gh2j-32r8)

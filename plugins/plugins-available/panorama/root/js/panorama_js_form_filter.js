@@ -361,7 +361,7 @@ TP.filterWindow = function(ftype, base_el, panel) {
     /* add values */
     var val = base_el.getValue();
     if(val) {
-        val = Ext.JSON.decode(val);
+        val = JSON.parse(val);
         if(!Ext.isArray(val)) {
             /* convert old searches */
             val = [val];

@@ -879,7 +879,7 @@ var TP = {
         }
         if(decoded == null) {
             try {
-                decoded = Ext.JSON.decode(decode64(data));
+                decoded = JSON.parse(decode64(data));
             }
             catch(err) {
                 TP.logError("global", "jsonDecodeException", err);
@@ -2607,7 +2607,11 @@ var TP = {
     // remove unnecessary items from filter structures, ex.: displayfield-1234 items
     cleanIconFilter: function(filter) {
         if(filter.match(/"displayfield\-/)) {
-            var f = Ext.JSON.decode(filter);
+            // the filter is stored dashboard data: parse it only, Ext.JSON.decode is eval()
+            var f;
+            try {
+                f = JSON.parse(filter);
+            } catch(e) {}
             if(!Ext.isArray(f)) {
                 return(filter);
             }
