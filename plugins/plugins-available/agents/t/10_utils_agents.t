@@ -9,7 +9,7 @@ use Thruk::Utils::IO ();
 BEGIN {
     plan skip_all => 'test skipped' if defined $ENV{'NO_DISABLED_PLUGINS_TEST'};
 
-    plan tests => 26;
+    plan tests => 28;
 }
 
 BEGIN {
@@ -27,9 +27,18 @@ if(defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'}) {
 use_ok 'Thruk::Config';
 use_ok 'Thruk::Controller::agents';
 use_ok 'Thruk::Agents::SNClient';
+use_ok 'Thruk::Utils::Agents';
 
 ###########################################################
 my $c = TestUtils::get_c();
+
+###########################################################
+# do what the core does before it hands the command to the shell: expand macros, $$ becomes $
+sub _core_macros {
+    my($command) = @_;
+    $command =~ s/\$(\w*)\$/$1 eq '' ? '$' : 'REPLACED_'.$1/gemx;
+    return $command;
+}
 
 ###########################################################
 subtest 'inventory values remain literal shell arguments' => sub {
@@ -86,12 +95,38 @@ subtest 'inventory values remain literal shell arguments' => sub {
         next if $chk->{'id'} eq 'svc'; # generic service check has no inventory argument
         next unless $chk->{'check'} && $expected{$chk->{'check'}};
         my $command = $chk->{'svc_conf'}->{'check_command'};
-        my @words = shellwords($command);
+        my @words = shellwords(_core_macros($command));
         for my $arg (@{delete $expected{$chk->{'check'}}}) {
             ok(grep($_ eq $arg, @words), 'inventory argument preserved for '.$chk->{'id'});
         }
     }
     is_deeply(\%expected, {}, 'all affected inventory check types covered');
+};
+
+###########################################################
+subtest 'inventory values cannot add core macros to check commands' => sub {
+    local $c->config->{'Thruk::Agents'} = {
+        snclient => {
+            extra_service_checks => [{ name => 'extra', check => 'check_files', args => { path => '$_HOSTPATH$' } }],
+        },
+    };
+    local $Thruk::Agents::SNClient::conf;
+    is(Thruk::Agents::SNClient::_quote_inventory_arg(q{MSSQL$SQL 'a' $USER1$}), q{'MSSQL$$SQL '\''a'\'' $$USER1$$'}, 'every dollar sign is doubled for the core');
+    my $value  = q{$SERVICECHECKCOMMAND$&printf token&};
+    my $cached = { inventory => {
+        scripts => [$value],
+        mount   => [{ mount => '/data', options => $value, fstype => 'ext4' }],
+    }};
+    my $checks = Thruk::Agents::SNClient::get_services_checks(
+        undef, $c, 'dummy', undef, '', { cached => $cached }, '', 'https', {}, [],
+    );
+    my $commands = { map { $_->{'id'} => $_->{'svc_conf'}->{'check_command'} } @{$checks} };
+    for my $id ('mount./data', 'extscript.'.Thruk::Utils::Agents::to_id($value)) {
+        my $command = _core_macros($commands->{$id});
+        unlike($command, qr/REPLACED_SERVICECHECKCOMMAND/mx, 'core does not expand macro in '.$id);
+        ok(grep(/^(options=)?\Q$value\E$/mx, shellwords($command)), 'inventory value stays one literal word in '.$id);
+    }
+    like($commands->{'extra.extra'}, qr/\ 'check_files'\ path='\$_HOSTPATH\$'$/mx, 'macros in administrator-defined checks are kept');
 };
 
 ###########################################################

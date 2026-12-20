@@ -17,7 +17,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 133;
+    plan tests => 135;
 
     use lib('t');
     require TestUtils;
@@ -304,6 +304,17 @@ my($replaced,$rc) = $b->_get_replaced_string($str, $macros);
 my $expected = 'xx $ARG2$ $ARG3$x';
 is($rc, 1, 'macro replacement with empty args succeeds');
 is($replaced, $expected, 'macro replacement with empty args string');
+};
+
+#########################
+# a doubled dollar is an escaped dollar sign, no macro starts there
+{
+my $str      = 'x$ARG1$x $$HOST$$ $$$HOST$';
+my $macros   = {'$ARG1$' => q{'$$HOST$$'}, '$HOST$' => 'x'};
+my($replaced,$rc) = $b->_get_replaced_string($str, $macros);
+my $expected = q{x'$$HOST$$'x $$HOST$$ $$x};
+is($rc, 1, 'macro replacement with escaped dollar succeeds');
+is($replaced, $expected, 'macro replacement with escaped dollar string');
 };
 
 #########################

@@ -592,6 +592,8 @@ sub _extract_checks {
         }
         my $proto = "https";
         $proto = "http" if($mode && $mode eq 'http');
+        # core macros are only allowed in extra checks set by the administrator, inventory values are plain data
+        my $quote = $chk->{'extra'} ? \&_quote_shell_arg : \&_quote_inventory_arg;
         my $command = $chk->{'check_command'} // sprintf(
                 "check_thruk_agent!CHECK_NSC_WEB_PASSWORD='%s' %s\$USER1\$/check_nsc_web %s %s -u '%s://%s:%s' %s",
                 $svc_password,
@@ -601,7 +603,7 @@ sub _extract_checks {
                 $proto,
                 '$HOSTADDRESS$',
                 '$_HOSTAGENT_PORT$',
-                _quote_shell_arg($chk->{'check'}),
+                $quote->($chk->{'check'}),
         );
         my $current_args = [];
         my $interval = $config->{'check_interval'};
@@ -624,7 +626,7 @@ sub _extract_checks {
                     next unless defined $arg;
                     if(ref $arg eq 'HASH') {
                         for my $key (sort keys %{$arg}) {
-                            push @{$current_args}, sprintf("%s=%s", $key, _quote_shell_arg($arg->{$key}));
+                            push @{$current_args}, sprintf("%s=%s", $key, $quote->($arg->{$key}));
                         }
                     } else {
                         push @{$current_args}, $arg;
@@ -678,6 +680,15 @@ sub _quote_shell_arg {
     die("invalid control character in agent command argument") if $value =~ /[\x00\r\n]/mx;
     $value =~ s/'/'\\''/gmx;
     return "'".$value."'";
+}
+
+##########################################################
+# shell quotes do not stop the core, it expands macros before the shell runs the command
+sub _quote_inventory_arg {
+    my($value) = @_;
+    $value //= '';
+    $value =~ s/\$/\$\$/gmx; # the core turns $$ into a single $
+    return _quote_shell_arg($value);
 }
 
 ##########################################################
