@@ -530,8 +530,8 @@ sub _get_subfilter {
             my $k = [keys   %{$inp}]->[0];
             my $v = [values %{$inp}]->[0];
             ($k, $v) = $self->_replace_column_name($k, $v);
-            if($k eq 'IS NULL')                     { return $v.' '.$k; }
-            if($k eq 'IS NOT NULL')                 { return $v.' '.$k; }
+            if($k eq 'IS NULL')                     { return $self->_check_column_name($v).' '.$k; }
+            if($k eq 'IS NOT NULL')                 { return $self->_check_column_name($v).' '.$k; }
             if($k eq '=')                           { return '= '.$self->_quote($v); }
             if($k eq '!=')                          { return '!= '.$self->_quote($v); }
             if($k eq '~' || $k eq '~~' || $k eq '!~~') { return $self->_sql_regex_operator($k, $v); }
@@ -570,7 +570,12 @@ sub _get_subfilter {
                 }
                 return $list;
             }
+            # what is left has the form { column => value } or { column => { operator => value } }
+            $self->_check_column_name($k);
             if(ref $v) {
+                if(ref $v ne 'HASH' || scalar keys %{$v} != 1 || [keys %{$v}]->[0] !~ m/\A(?:=|!=|~|~~|!~~|>=|!>=|<=|>|<)\z/mx) {
+                    confess("invalid logcache filter: operator is not supported");
+                }
                 $v = $self->_get_subfilter($v, $k);
                 if($v =~ m/\ OR\ $k\ /mx) {
                     return '('.$k.' '.$v.')';
@@ -589,7 +594,18 @@ sub _get_subfilter {
         }
         return $self->_get_subfilter({'-and' => $list});
     }
-    return $inp;
+    # a bare string would go into the sql text without quoting, only the empty one is harmless
+    confess("invalid logcache filter: plain string is not a condition") if $inp ne '';
+    return '';
+}
+
+# identifiers have no quoting like values have, so only simple names (with the internal table alias) pass
+sub _check_column_name {
+    my($self, $col) = @_;
+    if(!defined $col || $col !~ m/\A(?:[a-z]\.)?[a-z_][a-z0-9_]*\z/mxi) {
+        confess("invalid logcache filter: column name is not a plain identifier");
+    }
+    return $col;
 }
 
 sub _replace_column_name {

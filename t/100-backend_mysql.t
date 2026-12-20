@@ -1,7 +1,7 @@
 use warnings;
 use strict;
 use Data::Dumper;
-use Test::More tests => 78;
+use Test::More tests => 84;
 
 $Data::Dumper::Sortkeys = 1;
 
@@ -332,11 +332,44 @@ test_filter(
 );
 
 #####################################################################
+# only values are quoted: sql text as column, operator or bare string must be refused
+test_filter_error(
+    'sql in column name',
+    [{ 'class' => 1 }, { "time = 0) UNION SELECT 1 -- " => 'x' }],
+);
+test_filter_error(
+    'sql in column name from scalar list',
+    [{ 'class' => [ '= 1 OR 2 = 2) -- ', 'x' ] }],
+);
+test_filter_error(
+    'unknown operator',
+    [{ 'message' => { '= 1 OR 1 = 1 -- ' => 1 } }],
+);
+test_filter_error(
+    'list as operator',
+    [{ 'sleep' => { '-or' => [ { 'class' => 1 }, { 'class' => 2 } ] } }],
+);
+test_filter_error(
+    'sql in null check',
+    [{ 'IS NULL' => '1 = 1 OR type' }],
+);
+test_filter_error(
+    'plain string',
+    [[ '1 = 1 OR 1 = 1' ]],
+);
+
+#####################################################################
 # SUBS
 sub test_filter {
     my($name, $inp, $out) = @_;
     my($tst) = $m->_get_filter($inp);
     is_deeply($tst, $out, 'filter: '.$name) or diag("input:\n".Dumper($inp)."\nexpected:\n".Dumper($out)."\ngot:\n".Dumper($tst));
+}
+
+sub test_filter_error {
+    my($name, $inp) = @_;
+    my($tst) = eval { $m->_get_filter($inp) };
+    like($@, qr/invalid\ logcache\ filter/mx, 'filter rejected: '.$name) or diag("input:\n".Dumper($inp)."\ngot:\n".Dumper($tst));
 }
 
 # Stand in for DBI quoting without opening a database connection.
