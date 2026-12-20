@@ -1,10 +1,11 @@
 use warnings;
 use strict;
+use File::Temp ();
 use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 15;
+    plan tests => 23;
 }
 
 BEGIN {
@@ -15,6 +16,8 @@ BEGIN {
 
 use_ok('Thruk::BP::Utils');
 use_ok('Thruk::BP::Components::BP');
+use_ok('Thruk::BP::Components::Node');
+use_ok('Thruk::Utils::IO');
 
 is_deeply(Thruk::BP::Utils::clean_function_args(), [], "args 1");
 is_deeply(Thruk::BP::Utils::clean_function_args("'host', 'svc'"), ["host", "svc"], "args 2");
@@ -105,3 +108,26 @@ my $sg = $livedata->{'servicegroups'}->{'bp-test-sg'};
 is($sg->{'num_services'},        1, 'servicegroup has one service');
 is($sg->{'num_services_crit'},   1, 'servicegroup has one critical service');
 is($sg->{'worst_service_state'}, 2, 'servicegroup worst state is critical');
+
+###########################################################
+# the core runs event handler arguments on a shell command line, so setting them is reserved to admins
+sub check_user_roles { return $_[0]->{'roles'}->{$_[1]}; }
+sub config           { return $_[0]->{'config'}; }
+my $tmpdir = File::Temp::tempdir(CLEANUP => 1);
+mkdir($tmpdir.'/bp');
+local $Thruk::BP::Utils::base_folder = $tmpdir.'/bp';
+$c->{'config'} = { 'var_path' => $tmpdir };
+$bp->{'nodes'} = [Thruk::BP::Components::Node->new({ id => 'node1', label => 'test', function => 'fixed("OK")', event_handler => 'restart_service' })];
+is($bp->check_event_handler($c), undef, 'event handler without arguments is allowed');
+$bp->{'nodes'}->[0]->{'event_handler'} = 'restart_service!httpd & id';
+like($bp->check_event_handler($c), qr/no\ permission/mx, 'event handler arguments are rejected');
+{
+    local $c->{'roles'} = { 'admin' => 1 };
+    is($bp->check_event_handler($c), undef, 'event handler arguments are allowed for admins');
+}
+Thruk::Utils::IO::json_lock_store($tmpdir.'/bp/1.tbp', { name => 'saved', nodes => [{ id => 'node1', label => 'saved', event_handler => 'restart_service!httpd' }] });
+like($bp->check_event_handler($c), qr/no\ permission/mx, 'changed event handler arguments are rejected');
+$bp->{'nodes'}->[0]->{'event_handler'} = 'restart_service!httpd';
+is($bp->check_event_handler($c), undef, 'saved event handler arguments can be kept');
+eval { $bp->{'nodes'}->[0]->{'event_handler'} = 'restart_service!other'; $bp->save($c); };
+like($@, qr/bad\ request:.*no\ permission/mx, 'business process with new event handler arguments cannot be saved');

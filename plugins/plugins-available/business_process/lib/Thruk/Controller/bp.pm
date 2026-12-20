@@ -376,6 +376,12 @@ sub index {
                $bp->{'backends'} = Thruk::Base::list($c->req->parameters->{'bp_backends'} || []);
            }
 
+            my $err = $bp->check_event_handler($c);
+            if($err) {
+                my $json = { rc => 1, 'message' => 'ERROR: '.$err };
+                return $c->render(json => $json);
+            }
+
             $bp->save($c);
             $bp->update_status($c, 1);
             my $json = { rc => 0, 'message' => 'OK' };

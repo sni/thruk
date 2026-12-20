@@ -653,6 +653,9 @@ sub save {
 
     return if $self->{'testmode'};
 
+    my $err = $self->check_event_handler($c);
+    die("bad request: ".$err) if $err;
+
     my $obj = {
         nodes     => [],
     };
@@ -672,6 +675,40 @@ sub save {
     $self->{'need_save'} = 0;
 
     return 1;
+}
+
+##########################################################
+
+=head2 check_event_handler
+
+    check_event_handler($c)
+
+returns an error message if the current user must not save this business
+process because of its event handlers. Returns nothing if saving is fine.
+
+The event handler of a node ends up unchanged in the objects config and the
+core runs the command with everything after the command name as arguments on
+a shell command line. Setting such arguments is therefore reserved to admins,
+other users can only select a command by its name. Event handlers which are
+already stored in a business process file may be reused as they are.
+
+=cut
+sub check_event_handler {
+    my($self, $c) = @_;
+    return if $c->check_user_roles("admin");
+
+    my $restricted = _get_event_handler_with_args([map { $_->get_save_obj() } @{$self->{'nodes'}}]);
+    return if scalar keys %{$restricted} == 0;
+
+    for my $file (glob(Thruk::BP::Utils::bp_base_folder($c).'/*.tbp'), glob($c->config->{'var_path'}.'/bp/*.tbp.edit')) {
+        my $saved = Thruk::Utils::IO::json_lock_retrieve($file);
+        next unless ref $saved eq 'HASH';
+        my $known = _get_event_handler_with_args(Thruk::Base::list($saved->{'nodes'}));
+        delete @{$restricted}{keys %{$known}};
+    }
+    return if scalar keys %{$restricted} == 0;
+
+    return("you have no permission to set event handler arguments");
 }
 
 ##########################################################
@@ -1335,6 +1372,20 @@ sub _list_failed_backends {
         push @{$failed}, ($peer ? $peer->{'name'} : $key);
     }
     return $failed;
+}
+
+##########################################################
+# returns the event handlers which are more than a plain command name
+sub _get_event_handler_with_args {
+    my($nodes) = @_;
+    my $handler = {};
+    for my $n (@{$nodes}) {
+        next unless ref $n eq 'HASH';
+        next unless defined $n->{'event_handler'};
+        next unless $n->{'event_handler'} =~ m/[!\r\n]/mx;
+        $handler->{$n->{'event_handler'}} = 1;
+    }
+    return($handler);
 }
 
 ##########################################################

@@ -27,6 +27,8 @@ next:
             - enforce report permissions in background jobs, remote.cgi and internal requests (GHSA-jc3w-8p8w-hrmp)
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
+          - Business Process:
+            - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
             - verify Basic Auth passwords for remote.cgi and the REST API in the nginx example configuration (GHSA-4j78-wvf8-m7vh)
             - prevent glob expansion in Panorama icon set names and REST broadcast names (GHSA-g73x-r6pg-chmh)
