@@ -3555,6 +3555,7 @@ lists thruk sessions.
 | `hashed_key` | string |  | hashed session id |
 | `oauth_groups` | string |  | groups/roles as provided by the oauth server |
 | `roles` | string |  | extra session roles |
+| `roles_restriction` | array_of_strings |  | list of roles this session is restricted to |
 | `username` | string |  | username of this session |
 
 

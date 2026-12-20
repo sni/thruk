@@ -4868,6 +4868,12 @@ __DATA__
      "unit": ""
     },
     {
+     "description": "list of roles this session is restricted to",
+     "name": "roles_restriction",
+     "type": "array_of_strings",
+     "unit": ""
+    },
+    {
      "description": "username of this session",
      "name": "username",
      "type": "string",
