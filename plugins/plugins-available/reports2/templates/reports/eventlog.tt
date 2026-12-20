@@ -96,14 +96,14 @@
               <div class="logdate">
                 <span class="w-4"><i class='[% pic %]' title='[% desc %]'></i></span>
                 [% format_date(l.time, reportDateTimeFormat) %]
-                <span class="logtype">[% IF has_type %][% l.type %][% END %]</span>
+                <span class="logtype">[% IF has_type %][% escape_html(l.type) %][% END %]</span>
               </div>
               [% options = message;
                  IF has_type;
                    options = options.substr(l.type.length + 2);
                  END;
               %]
-              <div class="logoptions fittext">[% options.substr(0, 130) %]</div>
+              <div class="logoptions fittext">[% escape_html(options.substr(0, 130)) %]</div>
             [% END %]
         [% END %]
         [% counter = counter + 1 %]

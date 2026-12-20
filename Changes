@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - escape log types and messages, including plugin output, in reports2 event reports (GHSA-vx3r-q55m-fx9w)
             - prevent cross-site scripting in the Business Process details page (GHSA-6wh6-7ph6-qr8j)
             - prevent SQL injection in PostgreSQL logcache filters (GHSA-5q22-2gqg-c89c)
             - enforce the role restrictions of the API key or session used to save a report when the report runs (GHSA-xcx6-4mmm-p7rm)

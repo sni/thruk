@@ -35,6 +35,35 @@ for my $f (@sla) {
 }
 
 ############################################################
+# reports2 event report: a log message ends with the plugin output. It must
+# be html-escaped, because images of a report page are requested as the
+# report owner while the report is created.
+{
+    my $f = 'plugins/plugins-available/reports2/templates/reports/eventlog.tt';
+    my $content = do { local $/; open(my $fh, '<', $f) or die; <$fh> };
+    unlike($content, qr{<div class="logoptions fittext">\[\%\s*options\.substr\([^%]*%\]</div>}m,
+        "$f does not print the log message unescaped");
+    like($content, qr{<div class="logoptions fittext">\[\%\s*escape_html\(options\.substr\([^%]*\)\s*%\]</div>}m,
+        "$f escapes the log message in the logoptions div");
+
+    # use the lines of the template itself to render one log entry
+    my $line = q{[% PROCESS _blocks.tt %][% FOREACH l = logs %][% PROCESS _logs_line %]}
+              .($content =~ m{^\s*(\[\%\s*options\s*=\s*message;.*?<div\ class="logoptions\ fittext">.*?</div>)}smx ? $1 : '')
+              .q{[% END %]};
+    my $payload = q{<img src='cmd.cgi?cmd_mod=2&cmd_typ=11'>};
+    my $stash   = { %{$c->stash}, logs => [{
+        time    => 1764000000,
+        type    => 'SERVICE ALERT',
+        state   => 2,
+        message => '[1764000000] SERVICE ALERT: host;svc;CRITICAL;HARD;1;'.$payload,
+    }]};
+    my $html = '';
+    Thruk::Views::ToolkitRenderer::render($c, \$line, $stash, \$html);
+    like($html, qr/host;svc;CRITICAL;HARD;1;\Q&lt;img src=\E/, 'plugin output is escaped in the rendered event log line');
+    unlike($html, qr/<img/, 'rendered event log line has no active img tag');
+}
+
+############################################################
 # trends: plugin output reaches a client-side innerHTML sink
 # (trends_report.tt). It must be html-escaped when stored in the image_map so the
 # default (escape_html_tags) branch renders it as text.
