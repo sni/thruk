@@ -982,6 +982,10 @@ Ext.define('TP.IconWidget', {
         if(xdata == undefined) { xdata = panel.xdata; }
         if(panel.itemRendering && !forceRecreate) { return; }
 
+        // the type is dashboard data, for an unknown alias Ext.create would fetch and eval a class file from the server
+        if(!Ext.ClassManager.getByAlias('tp.icon.appearance.'+xdata.appearance['type'])) {
+            xdata.appearance['type'] = 'icon';
+        }
         panel.appearance = Ext.create('tp.icon.appearance.'+xdata.appearance['type'], { panel: panel });
 
         if(panel.xdata.layout.x == undefined || panel.xdata.layout.y == undefined) {

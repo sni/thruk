@@ -392,6 +392,8 @@ TP.iconShowEditDialog = function(panel) {
                 return(true);
             },
             change: function(This, newValue, oldValue, eOpts) {
+                // ignore values which are no registered appearance type, same lookup as in setRenderItem
+                if(!Ext.ClassManager.getByAlias('tp.icon.appearance.'+newValue)) { return; }
                 Ext.getCmp('appearanceForm').items.each(function(f, i) {
                     if(f.cls != undefined) {
                         if(f.cls.match(newValue)) {

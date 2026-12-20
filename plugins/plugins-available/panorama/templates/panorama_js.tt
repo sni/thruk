@@ -2,6 +2,8 @@
 
 Ext.namespace("TP");
 Ext.BLANK_IMAGE_URL     = url_prefix+'plugins/[% plugin_name %]/images/s.gif';
+/* every class is part of the page already. The bundled extjs enables the loader by default, which would fetch (and eval) missing classes from the server. */
+Ext.Loader.setConfig({ enabled: false });
 var default_dashboard   = [% json_encode(default_dashboard) %];
 var initial_shapes      = [% json_encode(shapes) %];
 var default_state_order = [% json_encode(default_state_order) %];
