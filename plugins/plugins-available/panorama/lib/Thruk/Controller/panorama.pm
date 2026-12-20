@@ -3579,7 +3579,8 @@ sub _merge_dashboard_into_hash {
 
     my $id = $dashboard->{'id'};
     for my $key (keys %{$dashboard}) {
-        if($key =~ m/^panlet_\d+$/mx) {
+        # the whole key has to be a panel name, the browser uses it as element id
+        if($key =~ m/\Apanlet_\d+\z/mx) {
             $data->{$id.'_'.$key} = $dashboard->{$key};
         }
         elsif($key eq 'tab') {

@@ -368,8 +368,11 @@ sub save_dashboard {
 
     for my $key (sort keys %{$dashboard}) {
         my $newkey = $key;
-        $newkey =~ s/^.*_(panlet_\d+)$/$1/gmx;
-        $dashboard->{$newkey} = delete $dashboard->{$key};
+        $newkey =~ s/\A.*_(panlet_\d+)\z/$1/mx;
+        my $value = delete $dashboard->{$key};
+        # do not store broken panel names, the browser uses them as element id
+        next if($newkey =~ m/panlet/mx && $newkey !~ m/\Apanlet_\d+\z/mx);
+        $dashboard->{$newkey} = $value;
     }
 
     # save runtime data in extra file
