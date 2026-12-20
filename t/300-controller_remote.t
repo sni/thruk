@@ -1,6 +1,6 @@
 use warnings;
 use strict;
-use Test::More tests => 61;
+use Test::More tests => 76;
 
 BEGIN {
     use lib('t');
@@ -94,4 +94,50 @@ SKIP: {
         like($res->{'output'}, qr/^OK -/, $action.' local output');
         is($stops, 1, $action.' remains available to trusted local CLI');
     }
+}
+
+###########################################################
+# a key is checked as one string, one well formed line in a multi-line value must not pass
+{
+    no warnings qw/redefine once/;
+    my $key = "key\n+/+";
+    local *Thruk::Config::secret_key = sub { return $key; };
+    TestUtils::test_page(
+        'url'          => '/thruk/cgi-bin/remote.cgi',
+        'post'         => { data => '{"options":{"action": "raw", "sub":"get_processinfo"},"credential":"key\n+/+"}' },
+        'code'         => 403,
+        'like'         => ['wrong authentication key'],
+        'skip_doctype' => 1,
+    );
+}
+
+###########################################################
+# graph -o writes files on the local command line only, not for remote requests
+{
+    require Thruk::Utils::CLI;
+    require Thruk::Authentication::User;
+    no warnings qw/redefine once/;
+    local *Thruk::Utils::get_perf_image = sub { return "testimage"; };
+    local *Thruk::Context::authenticate = sub {
+        my($ctx, %args) = @_;
+        return 0 unless $args{'apikey'} eq 'dummykey';
+        $ctx->{'user'} = bless({roles => ['authorized_for_admin']}, 'Thruk::Authentication::User');
+        return 1;
+    };
+    local $c->{'user'};
+
+    my $file = $c->config->{'tmp_path'}.'/graph_output_'.$$.'.test';
+    unlink($file);
+    my $res = Thruk::Utils::CLI::from_fcgi($c,
+        '{"credential":"dummykey","options":{"action":"graph","commandoptions":["--host=test","--width=101","-o","'.$file.'"]}}');
+    is($res->{'rc'}, 1, 'graph -o remote exit status');
+    like($res->{'output'}, qr/only available from the local command line/, 'graph -o remote output');
+    ok(!-e $file, 'graph -o writes no file for remote requests, not even for admins');
+
+    $c->{'user'} = bless({roles => []}, 'Thruk::Authentication::User');
+    $res = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=102', '-o', $file]}, 'local');
+    is($res->{'rc'}, 0, 'graph -o local exit status');
+    like($res->{'output'}, qr/graph written to/, 'graph -o local output');
+    ok(-s $file, 'graph -o still writes the file for the local cli without any role');
+    unlink($file, glob($c->config->{'tmp_path'}.'/graphs/test__HOST_-*-10[12]-300.png'));
 }

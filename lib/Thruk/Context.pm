@@ -425,7 +425,7 @@ sub _request_username {
     if($apikey) {
         my $secret_key = Thruk::Config::secret_key();
         $apikey        = Thruk::Base::trim_whitespace($apikey);
-        if($apikey !~ m/^[a-zA-Z0-9_]+$/mx) {
+        if($apikey !~ m/\A[a-zA-Z0-9_]+\z/mx) {
             return $c->detach_error({msg => "wrong authentication key", code => 403, log => 1});
         }
         elsif($secret_key && $apikey eq $secret_key) {

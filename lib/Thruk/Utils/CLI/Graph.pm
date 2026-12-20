@@ -54,7 +54,8 @@ The graph command exports pnp/grafana graphs
 
 =item B<output>
 
-    Write output to file, default is printing to stdout.
+    Write output to file, default is printing to stdout. Only available
+    from the local command line.
 
 =item B<timeout>
 
@@ -82,7 +83,7 @@ use Thruk::Utils::Log qw/:all/;
 
 =cut
 sub cmd {
-    my($c, $action, $commandoptions) = @_;
+    my($c, $action, $commandoptions, undef, $src) = @_;
     $c->stats->profile(begin => "_cmd_graph($action)");
     my $now = time();
     if(!defined $c->stash->{'remote_user'}) {
@@ -109,6 +110,11 @@ sub cmd {
         return(Thruk::Utils::CLI::get_submodule_help(__PACKAGE__));
     };
     return(Thruk::Utils::CLI::get_submodule_help(__PACKAGE__)) unless $opt->{'host'};
+
+    # output files are a local shell feature, requests coming in via http must not write them
+    if($opt->{'output'} && $opt->{'output'} ne '-' && (!$src || $src ne 'local')) {
+        return("ERROR: the output option is only available from the local command line.", 1);
+    }
 
     my $start  = ($opt->{'start'} || $now-86400);
     my $end    = ($opt->{'end'}   || $now);

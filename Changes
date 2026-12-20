@@ -42,6 +42,7 @@ next:
           - escape hostgroup and object names (GHSA-5j7j-2f6v-gjjc)
           - escape ids, trigger ids and authors of comments and downtimes (GHSA-6g68-cxg5-mrff)
           - escape copy paste plugin output (GHSA-6j8m-f4xf-x9f4)
+          - restrict graph file output to the local CLI and reject multiline authentication keys (GHSA-4j8r-rjqp-7557)
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)
