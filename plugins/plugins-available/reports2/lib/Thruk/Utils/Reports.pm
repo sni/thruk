@@ -450,6 +450,15 @@ sub report_save {
     if($c->check_user_roles('authorized_for_admin') && $data->{'user'}) {
         $report->{'user'} = $data->{'user'};
     }
+    # The role limit of a report is never taken from submitted data. The report runs
+    # as its owner later, so it stays within the limits of all users who saved it.
+    delete $report->{'roles_restriction'};
+    my $restriction = $old_report->{'roles_restriction'};
+    if($c->user_exists && defined $c->user->{'roles_restriction'}) {
+        my $allowed = Thruk::Base::array2hash($c->user->{'roles_restriction'});
+        $restriction = [grep { $allowed->{$_} } @{$restriction // $c->user->{'roles_restriction'}}];
+    }
+    $report->{'roles_restriction'} = $restriction if defined $restriction;
     _verify_fields($c, $fields, $report);
     return store_report_data($c, $nr, $report);
 }
@@ -552,10 +561,12 @@ sub generate_report {
 
     $c->req->parameters->{'debug'} = 1 if $ENV{'THRUK_REPORT_DEBUG'};
 
-    # report should always run in the report owner context
-    if(!$c->user_exists || ($options->{'user'} ne $c->user->{'username'})) {
+    # report should always run in the report owner context, with the role limit stored in the report
+    # (a serial run on the command line may still have the limited owner of the report before)
+    if(!$c->user_exists || ($options->{'user'} ne $c->user->{'username'}) || defined $options->{'roles_restriction'} || (Thruk::Base->mode_cli() && defined $c->user->{'roles_restriction'})) {
         Thruk::Utils::set_user($c,
             username     => $options->{'user'},
+            roles        => $options->{'roles_restriction'},
             auth_src     => "report",
             force        => 1,
             keep_session => 1,
@@ -885,6 +896,7 @@ sub generate_report_background {
     if(!$c->user_exists || ($report->{'user'} ne $c->user->{'username'})) {
         Thruk::Utils::set_user($c,
             username     => $report->{'user'},
+            roles        => $report->{'roles_restriction'},
             auth_src     => "report",
             force        => 1,
             keep_session => 1,

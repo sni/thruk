@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 81;
+    plan tests => 89;
 }
 
 BEGIN {
@@ -13,6 +13,7 @@ BEGIN {
     import TestUtils;
 }
 
+use_ok('Thruk::Authentication::User');
 use_ok('Thruk::Utils::IO');
 use_ok('Thruk::Utils::Reports');
 use_ok("Thruk::Utils::Reports::Render");
@@ -128,6 +129,61 @@ for my $url (@{$urls}) {
         eval { Thruk::Utils::Reports::Render::check_report_url($c, $url) };
         chomp($err = $@);
         ok($err, "check_report_url('$url') rejected: $err");
+    }
+}
+
+###########################################################
+# a report keeps the role limits of the users who saved it
+{
+    my $c = TestUtils::get_c();
+    local $c->{config}->{authorized_for_reports} = ['*'];
+    local $c->{'user'} = $c->{'user'};
+    local $c->{'session'};
+    my $set_restriction = sub {
+        my($restriction) = @_;
+        $c->{'user'} = Thruk::Authentication::User->new($c, $c->stash->{'remote_user'});
+        $c->user->set_dynamic_attributes($c, 1, $restriction);
+    };
+    my %base = (
+        'name'              => 'test role limited report',
+        'template'          => 'report_from_url.tt',
+        'params'            => {}, # without url generate_report() returns as soon as the user is set
+        'roles_restriction' => ['authorized_for_admin'],
+    );
+
+    &{$set_restriction}(undef);
+    my $saved = Thruk::Utils::Reports::report_save($c, 'new', {%base});
+    ok(!defined $saved->{'roles_restriction'}, 'report_save() does not take roles_restriction from report data');
+    unlink($c->{config}->{var_path}.'/reports/'.$saved->{nr}.'.rpt') if ref($saved) && $saved->{nr};
+
+    &{$set_restriction}(['authorized_for_all_hosts', 'authorized_for_reports']);
+    $saved = Thruk::Utils::Reports::report_save($c, 'new', {%base});
+    my $nr = $saved->{'nr'};
+    is_deeply($saved->{'roles_restriction'}, ['authorized_for_all_hosts', 'authorized_for_reports'], 'report_save() stores roles_restriction of a restricted user');
+
+    &{$set_restriction}(undef);
+    $saved = Thruk::Utils::Reports::report_save($c, $nr, {%base});
+    is_deeply($saved->{'roles_restriction'}, ['authorized_for_all_hosts', 'authorized_for_reports'], 'report_save() keeps roles_restriction if an unrestricted user saves');
+
+    &{$set_restriction}(['authorized_for_admin', 'authorized_for_reports']);
+    $saved = Thruk::Utils::Reports::report_save($c, $nr, {%base});
+    is_deeply($saved->{'roles_restriction'}, ['authorized_for_reports'], 'report_save() only narrows roles_restriction');
+
+    # the owner context of a running report has the stored role limit, also in serial runs like: thruk report "<nr>|<nr2>"
+    &{$set_restriction}(undef);
+    my $unrestricted = Thruk::Utils::Reports::report_save($c, 'new', {%base});
+    {
+        local $ENV{'THRUK_MODE'} = 'CLI'; # errors return here, other modes redirect to the error page
+        Thruk::Utils::Reports::generate_report($c, $nr);
+        is($c->user->{'username'}, $saved->{'user'}, 'generate_report() switches to the report owner');
+        is_deeply($c->user->{'roles'}, ['authorized_for_reports'], 'generate_report() limits the owner to the stored roles');
+        Thruk::Utils::Reports::generate_report($c, $unrestricted->{'nr'});
+        ok(!defined $c->user->{'roles_restriction'}, 'generate_report() does not keep the role limit of the report before');
+    }
+
+    for my $report_nr ($nr, $unrestricted->{'nr'}) {
+        unlink($c->{config}->{var_path}.'/reports/'.$report_nr.'.rpt');
+        unlink($c->{config}->{var_path}.'/reports/'.$report_nr.'.log');
     }
 }
 
