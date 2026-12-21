@@ -30,6 +30,7 @@ next:
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
           - Security:
+            - refuse absolute urls and all-inclusive from remote callers (GHSA-mgmf-jx7c-cwv7)
             - prevent direct requests to /loginok/ and /redirect/ from triggering cookie auth rewrite rules (GHSA-w8x7-r73x-j49q)
               If you copied rules from thruk_cookie_auth.example into an Apache virtual host, update those rules too.
             - sandbox HTTP backend pages and restrict cookies to the reverse proxy URL (GHSA-jwj3-5pvh-j473)
