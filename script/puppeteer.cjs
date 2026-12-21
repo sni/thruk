@@ -244,7 +244,7 @@ if (process.argv[2] === "--self-test") {
         console.log("chart panel found, export OK");
       }, async () => {
         if(!errorMsg) {
-          errorMsg = "timeout while waiting for chart, export failed";
+          errorMsg = `timeout while waiting for chart after ${waitTimeout / 1000}s, export failed`;
           _debug(errorMsg);
           //const pageSourceHTML = await page.content();
           //console.log(pageSourceHTML);

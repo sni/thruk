@@ -42,6 +42,7 @@ use constant {
 our $logger;
 our $filelogger;
 our $screenlogger;
+our $audit_to_file;
 our $layouts = {};
 our $cwd = Cwd::getcwd;
 
@@ -385,8 +386,12 @@ sub _audit_log {
 
     # log to thruk.log and print to screen
     _init_logging() unless $logger;
-    $filelogger->info($msg) if $filelogger;
-    _info($msg) if(($print && $screenlogger) || !$filelogger);
+    if($audit_to_file && !$filelogger) {
+        _info($msg) unless _log_file('info', $msg);
+    } else {
+        $filelogger->info($msg) if $filelogger;
+        _info($msg) if(($print && $screenlogger) || !$filelogger);
+    }
 
     if(defined $config->{'audit_logs'} && $config->{'audit_logs'}->{'logfile'}) {
         my $file = $config->{'audit_logs'}->{'logfile'};
@@ -566,6 +571,34 @@ sub DESTROY {
 }
 
 ###################################################
+sub _log4perl_conf {
+    my($config) = @_;
+    return $config->{'log4perl_conf'} || ($config->{'home'}//Thruk::Config::home()).'/log4perl.conf';
+}
+
+###################################################
+sub _log_file {
+    my($level, $msg) = @_;
+    _init_logging();
+    if($filelogger) {
+        $filelogger->$level($msg);
+        return 1;
+    }
+
+    # Local CLI commands normally log only to stderr.
+    my $config = _config();
+    my $conf = _log4perl_conf($config);
+    return unless -s $conf;
+    eval {
+        _get_file_logger($conf, $config)->$level($msg);
+    };
+    my $err = $@;
+    reset_logging();
+    _warn($err) if $err;
+    return !$err;
+}
+
+###################################################
 sub _init_logging {
     return($logger) if $logger;
     require Log::Log4perl;
@@ -579,7 +612,7 @@ sub _init_logging {
             if(defined $config->{'log4perl_conf'} && ! -s $config->{'log4perl_conf'} ) {
                 die("\n\n*****\nfailed to load log4perl config: ".$config->{'log4perl_conf'}.": ".$!."\n*****\n\n");
             }
-            $log4perl_conf = $config->{'log4perl_conf'} || ($config->{'home'}//Thruk::Config::home()).'/log4perl.conf';
+            $log4perl_conf = _log4perl_conf($config);
         }
     }
 

@@ -1907,7 +1907,11 @@ sub get_perf_image {
     }
 
     # create fake session
-    my($sessionid) = get_fake_session($c);
+    my $sessionid;
+    {
+        local $Thruk::Utils::Log::audit_to_file = 1;
+        $sessionid = get_fake_session($c);
+    }
     local $ENV{THRUK_SESSION_ID} = $sessionid;
     local $ENV{THRUK_COOKIE_AUTH_DOMAIN} = $c->config->{'cookie_auth_domain'};
 
@@ -1923,7 +1927,9 @@ sub get_perf_image {
     if($grafanaurl) {
         @cmd = ($exporter, $options->{'width'}, $options->{'height'}, $options->{'start'}, $options->{'end'}, $grafanaurl, $filename);
     }
+    my $started = [gettimeofday];
     my($rc, $out) = Thruk::Utils::IO::cmd(\@cmd, { timeout => $options->{'timeout'} });
+    my $elapsed = tv_interval($started);
     unlink($c->stash->{'fake_session_file'});
     if(-e $filename) {
         my $imgdata  = Thruk::Utils::IO::read($filename);
@@ -1941,6 +1947,20 @@ sub get_perf_image {
             return $imgdata;
         }
     }
+    # Exporter output can contain credentials and URL parameters.
+    my $reason = 'no valid image';
+    if($out && $out =~ m/(timeout\ while\ waiting\ for\ chart(?:\ after\ [\d.]+s)?)/mx) {
+        $reason = $1;
+    } elsif($rc == -1 && $out && $out =~ m/^timeout/mx) {
+        $reason = 'export command timed out';
+    }
+    my $msg = sprintf("%s graph export failed: host=%s%s source=%s size=%sx%s from=%s to=%s elapsed=%.2fs timeout=%ss rc=%d: %s",
+        $c->stash->{'last_graph_type'}, $options->{'host'},
+        $options->{'service'} ? " service=".$options->{'service'} : '',
+        $options->{'source'}, $options->{'width'}, $options->{'height'}, $options->{'start'}, $options->{'end'},
+        $elapsed, $options->{'timeout'}, $rc, $reason);
+    $msg =~ s/[\r\n]/ /gmx;
+    Thruk::Utils::Log::_log_file('warn', $msg);
     _debug($out) if $out;
     $c->stash->{'last_graph_output'} = $out;
     return '';
