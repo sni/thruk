@@ -4,7 +4,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 96;
+    plan tests => 102;
 }
 
 BEGIN {
@@ -130,6 +130,36 @@ for my $url (@{$urls}) {
         chomp($err = $@);
         ok($err, "check_report_url('$url') rejected: $err");
     }
+}
+
+###########################################################
+# _append_url_options
+{
+    my $c = TestUtils::get_c();
+    $c->stash->{'param'} = {};
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, '/thruk/cgi-bin/status.cgi'),
+        '/thruk/cgi-bin/status.cgi', '_append_url_options() without params leaves url unchanged');
+    $c->stash->{'param'}->{'theme'}   = 'Dark';
+    $c->stash->{'param'}->{'minimal'} = 'yes';
+    $c->stash->{'param'}->{'nav'}     = 'no';
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, '/thruk/cgi-bin/status.cgi'),
+        '/thruk/cgi-bin/status.cgi&theme=Dark&minimal=1&nav=0', '_append_url_options() appends theme, minimal and nav');
+    $c->stash->{'param'}->{'nav'} = 'yes';
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, '/thruk/cgi-bin/status.cgi'),
+        '/thruk/cgi-bin/status.cgi&theme=Dark&minimal=1&nav=1', '_append_url_options() nav=yes');
+    delete $c->stash->{'param'}->{'minimal'};
+    $c->stash->{'param'}->{'nav'} = 'Yes';
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, '/thruk/cgi-bin/status.cgi'),
+        '/thruk/cgi-bin/status.cgi&theme=Dark&nav=1', '_append_url_options() nav case-insensitive');
+    $c->stash->{'param'}->{'minimal'} = 'no';
+    $c->stash->{'param'}->{'nav'}     = 'no';
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, '/thruk/cgi-bin/status.cgi'),
+        '/thruk/cgi-bin/status.cgi&theme=Dark&nav=0', '_append_url_options() minimal=no not appended');
+    # absolute urls get the options too (direct pdf path, #1464)
+    $c->stash->{'param'}->{'minimal'} = 'yes';
+    is(Thruk::Utils::Reports::Render::_append_url_options($c, 'https://test.local/thruk/cgi-bin/status.cgi'),
+        'https://test.local/thruk/cgi-bin/status.cgi&theme=Dark&minimal=1&nav=0', '_append_url_options() appends to absolute urls');
+    $c->stash->{'param'} = {};
 }
 
 ###########################################################

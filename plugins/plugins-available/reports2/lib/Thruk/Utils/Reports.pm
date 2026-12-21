@@ -717,7 +717,8 @@ sub generate_report {
             $Thruk::Utils::PDF::ctype = "html2pdf";
             move($attachment, $htmlfile);
             Thruk::Utils::External::update_status($ENV{'THRUK_JOB_DIR'}, 90, 'converting') if $ENV{'THRUK_JOB_DIR'};
-            _convert_to_pdf($c, $reportdata, $attachment, $nr, $logfile);
+            # 1 => convert in report mode (A4, print media), the page is a report
+            _convert_to_pdf($c, $reportdata, $attachment, $nr, $logfile, 1);
         } else {
             copy($attachment, $htmlfile);
         }

@@ -472,10 +472,15 @@ sub get_url {
 
     # directly convert external urls
     if($url =~ m/^https?:\/\/([^\/]+)/mx && $c->stash->{'param'}->{'pdf'} && $c->stash->{'param'}->{'pdf'} eq 'yes') {
+        # apply the same report options as the fetch path below and convert in
+        # report mode (A4, print media) so long reports paginate instead of
+        # being clipped to one 1600x1200 screen page (#1464)
+        my $direct_url = _append_url_options($c, $url);
+        if($direct_url !~ m/\?/mx) { $direct_url =~ s/\&/?/mx; }
         Thruk::Utils::External::update_status($ENV{'THRUK_JOB_DIR'}, 80, 'converting') if $ENV{'THRUK_JOB_DIR'};
         local $ENV{THRUK_SESSION_ID} = $sessionid;
         local $ENV{THRUK_COOKIE_AUTH_DOMAIN} = $c->config->{'cookie_auth_domain'};
-        my($rc, $out) = Thruk::Utils::IO::cmd([$c->config->{home}.'/script/html2pdf.sh', $url, $c->stash->{'attachment'}.'.pdf']);
+        my($rc, $out) = Thruk::Utils::IO::cmd([$c->config->{home}.'/script/html2pdf.sh', $direct_url, $c->stash->{'attachment'}.'.pdf', '', 1]);
         if(!-e $c->stash->{'attachment'}.'.pdf') {
             die("error: ".$out);
         }
@@ -493,20 +498,7 @@ sub get_url {
         $url = '/'.$product_prefix.'/cgi-bin/'.$url;
     }
 
-    if($url !~ m/^https?:/mx) {
-        if(defined $c->stash->{'param'}->{'theme'}) {
-            $url = $url.'&theme='.$c->stash->{'param'}->{'theme'};
-        }
-        if(defined $c->stash->{'param'}->{'minimal'} and lc($c->stash->{'param'}->{'minimal'}) eq 'yes') {
-            $url = $url.'&minimal=1';
-        }
-        if(defined $c->stash->{'param'}->{'nav'} and lc($c->stash->{'param'}->{'nav'}) eq 'no') {
-            $url = $url.'&nav=0';
-        }
-        if(defined $c->stash->{'param'}->{'nav'} and lc($c->stash->{'param'}->{'nav'}) eq 'yes') {
-            $url = $url.'&nav=1';
-        }
-    }
+    $url = _append_url_options($c, $url);
     if($url !~ m/\?/mx) { $url =~ s/\&/?/mx; }
 
     # the url changed since the first check and can be an absolute url now, so check the final url too
@@ -893,6 +885,24 @@ sub replace_css_and_images {
 
 ##########################################################
 # INTERNAL SUBS
+##########################################################
+sub _append_url_options {
+    my($c, $url) = @_;
+    if(defined $c->stash->{'param'}->{'theme'}) {
+        $url .= '&theme='.$c->stash->{'param'}->{'theme'};
+    }
+    if(defined $c->stash->{'param'}->{'minimal'} and lc($c->stash->{'param'}->{'minimal'}) eq 'yes') {
+        $url .= '&minimal=1';
+    }
+    if(defined $c->stash->{'param'}->{'nav'} and lc($c->stash->{'param'}->{'nav'}) eq 'no') {
+        $url .= '&nav=0';
+    }
+    if(defined $c->stash->{'param'}->{'nav'} and lc($c->stash->{'param'}->{'nav'}) eq 'yes') {
+        $url .= '&nav=1';
+    }
+    return $url;
+}
+
 ##########################################################
 sub _replace_links {
     my($text, $url, $baseurl) = @_;

@@ -432,6 +432,17 @@ TH.links.rowSelected:hover {
   .noprint {
     @apply hidden;
   }
+  /* let long reports paginate: the viewport-locked layout with its
+     overflow scroll container would be clipped to a single page otherwise */
+  HTML, BODY, .h-screen {
+    @apply !h-auto !overflow-visible;
+  }
+  MAIN.scrollauto {
+    @apply !overflow-visible;
+  }
+  header.header {
+    @apply !static;
+  }
 }
 
 .clickable:hover {
