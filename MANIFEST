@@ -2423,6 +2423,8 @@ t/ci/thruk_local.conf
 t/data/800-plugins/01-css.t
 t/data/agent_configs/thruk.conf
 t/data/agent_configs/thruk_local.conf
+t/data/agents_scalar_list/thruk.conf
+t/data/agents_scalar_list/thruk_local.conf
 t/data/blank.html
 t/data/broken_config/a.conf
 t/data/broken_config/b.conf
