@@ -101,4 +101,7 @@ is(Thruk::NodeControl::Utils::_shell_quote(undef),   "''",             'undef va
 is(Thruk::NodeControl::Utils::_shell_quote('a b'),   q{'a b'},         'spaces quoted');
 is(Thruk::NodeControl::Utils::_shell_quote('a)b'),   q{'a)b'},         'parentheses quoted');
 
+my($rc) = Thruk::NodeControl::Utils::_convert_ansible_script_result(0, { rc => '', stdout => '', stderr => 'shell error' });
+is($rc, -1, 'a missing job exit code counts as a failure');
+
 done_testing();

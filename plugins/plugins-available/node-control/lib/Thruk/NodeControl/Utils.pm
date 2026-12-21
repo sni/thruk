@@ -1632,8 +1632,9 @@ sub _convert_ansible_script_result {
 
     # job result?
     if(ref $data eq 'HASH') {
-        if(defined $data->{'rc'} && defined $data->{'stdout'}) {
-            $rc   = $data->{'rc'};
+        if(defined $data->{'stdout'}) {
+            # an empty/missing rc is a failure, not success
+            $rc   = length($data->{'rc'} // '') ? $data->{'rc'} : -1;
             $data = $data->{'stdout'}.($data->{'stderr'}//'');
         }
     }

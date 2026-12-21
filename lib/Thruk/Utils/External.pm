@@ -53,9 +53,12 @@ run command in an external process
 sub cmd {
     my($c, $conf) = @_;
 
-    my $cmd = $c->config->{'thruk_shell'}." '".$conf->{'cmd'}."'";
-    if($conf->{'no_shell'}) {
-        $cmd = $conf->{'cmd'};
+    my $cmd = $conf->{'cmd'};
+    unless($conf->{'no_shell'}) {
+        # the command is run as `sh -c <thruk_shell> '<cmd>'`, so embedded
+        # single quotes would break the quoting (dash then errors on the tail)
+        $cmd =~ s/'/'\\''/gmx;
+        $cmd = $c->config->{'thruk_shell'}." '".$cmd."'";
     }
 
     # set additional environment variables but keep local env

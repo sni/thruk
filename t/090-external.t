@@ -97,6 +97,13 @@ is($rc, 0, "exit code 0");
 is($perl_res, 1, "perl result is 1");
 
 # cmd
+$job = Thruk::Utils::External::cmd($c, { cmd => q{printf %s '( echo $(hostname) ) 2>&1'; exit 7}, background => 1 });
+TestUtils::wait_for_job($job);
+($out,$err,$time,$dir,$stash,$rc) = Thruk::Utils::External::get_result($c, $job);
+is($err, "", "quoted hook argument parses without shell errors");
+is($out, '( echo $(hostname) ) 2>&1', "hook reaches the command without expansion");
+is($rc, 7, "job records the command exit code");
+
 $job = Thruk::Utils::External::cmd($c, { cmd => $false, background => 1 });
 TestUtils::wait_for_job($job);
 ($out,$err,$time,$dir,$stash,$rc,$profile) = Thruk::Utils::External::get_result($c, $job);
