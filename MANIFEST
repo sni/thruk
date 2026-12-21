@@ -2377,6 +2377,7 @@ t/113-thruk_utils_auth.t
 t/114-thruk_utils_filter_custom_vars.t
 t/115-thruk_utils_custom_vars.t
 t/120-ssi-includes.t
+t/125-thruk-cli-url-origin.t
 t/130-Thruk-Stats-escape.t
 t/140-panorama_tooltip_xss.t
 t/141-avail_outages_xss.t
