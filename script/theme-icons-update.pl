@@ -6,7 +6,7 @@ unset PROFILEDOTD
 [ -e /etc/thruk/thruk.env  ] && . /etc/thruk/thruk.env
 [ -e ~/etc/thruk/thruk.env ] && . ~/etc/thruk/thruk.env
 [ -e ~/.thruk              ] && . ~/.thruk
-[ -e ~/.profile            ] && . ~/.profile
+[ -e ~/.profile            ] && . ~/.profile >/dev/null 2>&1
 
 BASEDIR=$(dirname $0)/..
 

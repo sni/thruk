@@ -1,7 +1,7 @@
 --- a/fcgid_env.sh	2015-07-14 13:37:54.576056301 +0200
 +++ b/fcgid_env.sh	2015-07-14 13:51:32.933883093 +0200
 @@ -10,8 +10,8 @@
-   [ -e $OMD_ROOT/.profile ] && . $OMD_ROOT/.profile
+   [ -e $OMD_ROOT/.profile ] && . $OMD_ROOT/.profile >/dev/null 2>&1
    [ -e $OMD_ROOT/.thruk   ] && . $OMD_ROOT/.thruk
  else
 -  export THRUK_CONFIG="/etc/thruk"

@@ -16,7 +16,7 @@ fi
 
 # read rc files if exist
 [ -e ~/.thruk   ] && . ~/.thruk
-[ -e ~/.profile ] && . ~/.profile
+[ -e ~/.profile ] && . ~/.profile >/dev/null 2>&1
 
 HOST=$1
 SERVICE=$2

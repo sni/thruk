@@ -5,7 +5,7 @@
 if [ "x$OMD_ROOT" != "x" ]; then
   export THRUK_CONFIG="$OMD_ROOT/etc/thruk"
   THRUK_FCGI_BIN="$OMD_ROOT/share/thruk/script/thruk_fastcgi.pl"
-  [ -e $OMD_ROOT/.profile ] && . $OMD_ROOT/.profile
+  [ -e $OMD_ROOT/.profile ] && . $OMD_ROOT/.profile >/dev/null 2>&1
   [ -e $OMD_ROOT/.thruk   ] && . $OMD_ROOT/.thruk
 else
   export THRUK_CONFIG="/etc/thruk"
