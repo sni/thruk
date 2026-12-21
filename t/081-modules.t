@@ -50,12 +50,12 @@ sub check_modules {
         return;
     }
 
-    ok(1, $file);
     my($rc,$out) = Thruk::Utils::IO::cmd([$checkscript, '-n', $file]);
     if($rc != 0) {
         fail("modules in ".$file." not linted. Please run ./script/thruk_format_perl_modules");
         diag($out);
     } else {
+        pass($file);
         $cache->{$file} = $hashsum;
     }
     return;
