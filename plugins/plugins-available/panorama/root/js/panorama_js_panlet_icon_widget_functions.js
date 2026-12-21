@@ -498,10 +498,10 @@ TP.parseActionMenuItemsStr = function(str, id, panel, target, extraOptions, plai
     }
     if(menuData) {
     }
-    else if(menu.type == "js" && menu["function"] && window[menu["function"]]) {
+    else if(menu.type == "js" && menu["function"] && _thruk_action_menus[menu["id"]]) {
         try {
             var args = TP.getMenuArgs(panel, target, {menu_id: id, extraOptions: extraOptions, args: menuArgs });
-            menuData = window[menu["function"]](args);
+            menuData = _thruk_action_menus[menu["id"]](args);
         } catch(e) {
             console.error(e);
             return([{"icon": "fa-solid fa-exclamation round small yellow", "title": "failed to run js menu: "+e}]);

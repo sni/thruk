@@ -63,4 +63,12 @@ for(var x = 0; x < contactgroups.length; x++) {
     contactgroupsHash[g] = true;
 }
 
-[% action_menu_items_js %]
+/* action menus are embedded in their own scope, colliding function names do not clobber each other */
+var _thruk_action_menus = {};
+[% FOREACH m = action_menu_items_js %]
+_thruk_action_menus["[% m.id %]"] = (function() {
+[% m.code %]
+return [% m.function %];
+})();
+[% END %]
+

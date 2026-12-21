@@ -739,6 +739,10 @@ sub get_action_menu {
             $c->stash->{'checked_action_menus'}->{$menu}->{'type'} = 'js';
             if($c->stash->{'checked_action_menus'}->{$menu}->{'data'} =~ m/function\s+([^\(\s]+)\s*\(/mx) {
                 $c->stash->{'checked_action_menus'}->{$menu}->{'function'} = $1;
+            } else {
+                # without a function name the menu entry point cannot be resolved
+                $c->stash->{'checked_action_menus'}->{$menu}->{'err'} = "no function in menu ".$menu;
+                _error("error in action menu ".$menu.": no function found");
             }
         } else {
             # json file

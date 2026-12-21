@@ -2418,6 +2418,7 @@ t/700-naemon.t
 t/800-plugins.t
 t/900-javascript_syntax.t
 t/900-javascript_utils.t
+t/910-action-menu-panorama.t
 t/ci/thruk_local.conf
 t/data/800-plugins/01-css.t
 t/data/agent_configs/thruk.conf

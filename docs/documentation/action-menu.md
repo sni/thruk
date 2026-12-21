@@ -105,9 +105,10 @@ The file can contain other functions, for example to generate submenus.
 The first function in the file must return an array of ([action_menu_items](configuration.html#action_menu_items)). The menu
 itself can be a function again to create more dynamic menus.
 
-::: warning
-All functions share one namespace. Use unique function names across all menus.
-Use the filename as a prefix.
+::: info
+Each menu file runs in its own scope. Use unique function names within one file.
+Function names do not collide across menu files.
+A menu file cannot call functions from another menu file.
 :::
 
 ::: tip user data

@@ -341,11 +341,29 @@ sub _js {
     $c->stash->{action_menu_actions}   = $action_menu_actions;
 
     my $action_menu_items    = [];
-    my $action_menu_items_js = '';
+    my $action_menu_items_js = [];
+    my %src_id;
+    my %id_seen;
     if($c->config->{'action_menu_items'}) {
         for my $name (sort keys %{$c->config->{'action_menu_items'}}) {
             my $menu = Thruk::Utils::Filter::get_action_menu($c, $name);
-            $action_menu_items_js .= delete $menu->{'data'} if $menu->{'type'} eq 'js';
+            if($menu->{'type'} eq 'js') {
+                my $src = delete $menu->{'data'};
+                if($menu->{'function'}) {
+                    # a file is registered under filename and basename, both names share one source
+                    unless(defined(my $id = $src_id{$src})) {
+                        my $base = $name; $base =~ s/[^A-Za-z0-9_]/_/gmx;
+                        # count distinct sources that share this base name, so distinct
+                        # files sanitizing to the same name (ex. a-b.js and a_b.js) get distinct ids
+                        my $count = $id_seen{$base}++;
+                        $id = $count ? $base."_".$count : $base;
+                        $src_id{$src} = $id;
+                        push @{$action_menu_items_js}, { id => $id, function => $menu->{'function'}, code => $src };
+                    }
+                    # each menu keeps its own copy of the function so colliding function names do not clobber each other
+                    $menu->{'id'} = $src_id{$src};
+                }
+            }
             push @{$action_menu_items}, $menu;
         }
     }

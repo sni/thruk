@@ -275,3 +275,43 @@ function test_timeframe2seconds() {
     }
     return 1;
 }
+
+// issue #1472: two *.js menus whose first function shares a name must each
+// resolve to their own body. The panorama page embeds every menu in its own
+// IIFE and stores the entry function in _thruk_action_menus[id]. Inject two
+// colliding menus with the same pattern the page emits and drive the real
+// resolver. A function declaration inside the IIFE is only reachable through
+// the `return <fn>` capture, so this fails if that capture is missing.
+function test_action_menu_js_collision() {
+    if(typeof _thruk_action_menus != 'object' || typeof action_menu_items != 'object') {
+        throw Error("action menu globals not present on the panorama page");
+    }
+    _thruk_action_menus['_tcm_m1'] = (function() {
+        function js_collision(d) { return({"label": "menu_aa"}); }
+        return js_collision;
+    })();
+    _thruk_action_menus['_tcm_m2'] = (function() {
+        function js_collision(d) { return({"label": "menu_bz"}); }
+        return js_collision;
+    })();
+    action_menu_items.push({name: '_tcm_m1', type: 'js', function: 'js_collision', id: '_tcm_m1'});
+    action_menu_items.push({name: '_tcm_m2', type: 'js', function: 'js_collision', id: '_tcm_m2'});
+    var panel = { tab: {}, xdata: { backends: ['x'] } };
+    var m1, m2;
+    try {
+        m1 = TP.parseActionMenuItemsStr('_tcm_m1', '', panel, '', {}, true, null, null);
+        m2 = TP.parseActionMenuItemsStr('_tcm_m2', '', panel, '', {}, true, null, null);
+    } finally {
+        delete _thruk_action_menus['_tcm_m1'];
+        delete _thruk_action_menus['_tcm_m2'];
+        action_menu_items.pop();
+        action_menu_items.pop();
+    }
+    if(!m1 || m1.label != 'menu_aa') {
+        throw Error("colliding menu m1 resolved to wrong body: "+Ext.JSON.encode(m1));
+    }
+    if(!m2 || m2.label != 'menu_bz') {
+        throw Error("colliding menu m2 resolved to wrong body: "+Ext.JSON.encode(m2));
+    }
+    return 1;
+}
