@@ -1370,7 +1370,7 @@ var TP = {
                 } else {
                     TP.updateAllIconsBulkDo(tab, bucket, xdata, reschedule);
                 }
-                bucket = [];
+                bucket = {};
                 items  = 0;
             }
         }
@@ -1442,13 +1442,15 @@ var TP = {
             params.sub = Ext.JSON.encode(params.sub);
         }
 
+        var tab_id = tab.id;
         Ext.Ajax.request({
             url: 'panorama.cgi?task=status',
             method: 'POST',
             params: params,
             callback: function(options, success, response) {
-                tab = Ext.getCmp(tab.id);
-                TP.iconUpdateRunning[tab.id] = false;
+                // tab may be destroyed while the request is in flight; reset the flag with the captured id so the tab never gets stuck
+                tab = Ext.getCmp(tab_id);
+                TP.iconUpdateRunning[tab_id] = false;
                 if(reschedule) { reschedule.unmask(); }
                 if(tab) { tab.removeMask(); }
                 if(!success) {
@@ -1476,12 +1478,12 @@ var TP = {
                         TP.iconUpdateRunning[key] = false;
                     }
                     // then calculate own status
-                    if(!tab.renewInProgress) {
+                    if(tab && !tab.renewInProgress) {
                         TP.insertStatusResponseData(tab, data.data, ref);
                     }
                 }
 
-                if(!tab.renewInProgress) {
+                if(tab && !tab.renewInProgress) {
                     TP.checkSoundAlerts(tab);
                 }
 

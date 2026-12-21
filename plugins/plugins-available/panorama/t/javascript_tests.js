@@ -315,3 +315,114 @@ function test_action_menu_js_collision() {
     }
     return 1;
 }
+
+// issue #1281: the tab may be destroyed while the status request is in
+// flight. The callback must then reset the running flags (with the captured
+// id) and must not throw, otherwise the flag stays true and no later refresh
+// of the tab or its sub-dashboards runs until a page reload.
+function test_icon_status_tab_removed() {
+    var tab_id = 'pantab_tst_removed';
+    var sub_id = 'pantab_tst_sub';
+    var panel  = { id: 'pntst_panel1', xdata: {general: {dashboard: sub_id}} };
+    var subtab = { id: sub_id, rendered: false, window_ids: [], xdata: {state_type: 'soft'} };
+    var tab = {
+        id:          tab_id,
+        rendered:    true,
+        window_ids:  [panel.id],
+        xdata:       { state_type: 'soft' }
+    };
+    tab.getAllSubDashboards    = TP.Pantab.prototype.getAllSubDashboards;
+    subtab.getAllSubDashboards = TP.Pantab.prototype.getAllSubDashboards;
+    var unmaskCalled = false, callbackCalled = false;
+    var origAjax       = Ext.Ajax.request;
+    var origStatusReq  = TP.getStatusReq;
+    var origBackends   = TP.getActiveBackendsPanel;
+    var savedRunning   = TP.iconUpdateRunning;
+    try {
+        Ext.ComponentManager.register(panel);
+        Ext.ComponentManager.register(subtab);
+        Ext.ComponentManager.register(tab);
+        TP.getStatusReq = function() {
+            return({req: {filter: {}, hosts: {}, hostgroups: {}, services: {}, servicegroups: {}, has_long_plugin_output: false},
+                    ref:  {filter: {}, hosts: {}, hostgroups: {}, services: {}, servicegroups: {}, sites: {}, dashboards: {}}});
+        };
+        TP.getActiveBackendsPanel = function() { return ''; };
+        TP.iconUpdateRunning      = {};
+        // remove the tab and its hidden sub-dashboard tab while the request is in flight
+        Ext.Ajax.request = function(options) {
+            Ext.ComponentManager.unregister(tab);
+            Ext.ComponentManager.unregister(subtab);
+            options.callback(null, true, {status: 200, responseText: JSON.stringify({data: {sub: {[sub_id]: {}}}})});
+        };
+        try {
+            TP.updateAllIconsBulkDo(tab, undefined, undefined,
+                {unmask: function() { unmaskCalled = true; }},
+                function() { callbackCalled = true; });
+        } catch(err) {
+            return 0; // callback must not throw for a destroyed tab
+        }
+        if(Ext.getCmp(tab_id) !== undefined) { return 0; } // precondition
+        if(TP.iconUpdateRunning[tab_id] !== false) { return 0; }
+        if(TP.iconUpdateRunning[sub_id] !== false) { return 0; }
+        if(!unmaskCalled)   { return 0; }
+        if(!callbackCalled) { return 0; }
+    } finally {
+        Ext.Ajax.request          = origAjax;
+        TP.getStatusReq           = origStatusReq;
+        TP.getActiveBackendsPanel = origBackends;
+        TP.iconUpdateRunning      = savedRunning;
+        Ext.ComponentManager.unregister(panel);
+        Ext.ComponentManager.unregister(subtab);
+        Ext.ComponentManager.unregister(tab);
+    }
+    return 1;
+}
+
+// sub-dashboard status data must be requested once per refresh (in the last
+// bucket). Resetting the bucket to an array makes the later buckets have no
+// id, so their status request carries the sub-dashboard data again.
+function test_icon_status_sub_requested_once() {
+    var tab_id = 'pantab_tst_buckets';
+    var ids    = [];
+    var panels = {};
+    for(var nr = 0; nr < 61; nr++) {
+        ids.push('pntst_p'+nr);
+        panels['pntst_p'+nr] = { id: 'pntst_p'+nr, xdata: {general: {host: 'hst_'+nr}} };
+    }
+    var tab = {
+        id:          tab_id,
+        rendered:    true,
+        window_ids:  ids,
+        xdata:       { state_type: 'soft' }
+    };
+    tab.getAllSubDashboards = TP.Pantab.prototype.getAllSubDashboards;
+    var requests = [];
+    var origAjax      = Ext.Ajax.request;
+    var origBackends  = TP.getActiveBackendsPanel;
+    var savedRunning  = TP.iconUpdateRunning;
+    var hasThrukState = typeof thrukState == 'object';
+    var savedFocus    = hasThrukState ? thrukState.lastPageFocus : undefined;
+    try {
+        for(var key in panels) { Ext.ComponentManager.register(panels[key]); }
+        TP.iconUpdateRunning      = {};
+        if(hasThrukState) { thrukState.lastPageFocus = Date.now(); }
+        TP.getActiveBackendsPanel = function() { return ''; };
+        Ext.Ajax.request = function(options) { requests.push(options.params); };
+        TP.updateAllIconsDo(tab);
+        // 61 panels -> buckets of 20, 20, 20 and 1; only the last carries the sub data
+        if(requests.length != 4) { throw Error("expected 4 buckets, got "+requests.length); }
+        var withSub = 0;
+        for(var x = 0; x < requests.length; x++) {
+            if(requests[x].sub !== undefined) { withSub++; }
+        }
+        if(withSub != 1) { return 0; }
+        if(requests[3].sub !== '{}') { return 0; }
+    } finally {
+        for(var key2 in panels) { Ext.ComponentManager.unregister(panels[key2]); }
+        Ext.Ajax.request          = origAjax;
+        TP.getActiveBackendsPanel = origBackends;
+        TP.iconUpdateRunning      = savedRunning;
+        if(hasThrukState) { thrukState.lastPageFocus = savedFocus; }
+    }
+    return 1;
+}
