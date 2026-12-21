@@ -211,6 +211,16 @@ if(!$@) {
 };
 
 ####################################################
+# a scalar in one file and a list in another must merge into a flat list, not a nested one
+{
+    local $ENV{'TEST_THRUK_SKIP_CONFIG_DEFAULTS'} = 1;
+    local $ENV{'THRUK_CONFIG'} = 't/data/agents_scalar_list';
+    my $config = Thruk::Config::set_config_env();
+    ok($config, "parsed config from ".$ENV{'THRUK_CONFIG'});
+    is_deeply($config->{'Thruk::Agents'}->{'snclient'}->{'extra'}, ['one', 'two', 'three'], "merging scalar and list keeps a flat list");
+};
+
+####################################################
 {
     local $ENV{'THRUK_CONFIG'} = 't/data/list_reset';
     my $config = Thruk::Config::set_config_env();

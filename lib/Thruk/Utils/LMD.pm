@@ -94,7 +94,9 @@ sub check_proc {
             }
         }
         if($config->{'lmd_options'}) {
-            $cmd .= ' '.join(" ", @{Thruk::Base::list($config->{'lmd_options'})}).' ';
+            # flatten, a nested list would be printed as ARRAY(0x...) into the command line
+            my @options = map { ref $_ eq 'ARRAY' ? @{$_} : $_ } @{Thruk::Base::list($config->{'lmd_options'})};
+            $cmd .= ' '.join(" ", @options).' ';
         }
 
         # rotate startup file

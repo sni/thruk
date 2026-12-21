@@ -1587,7 +1587,8 @@ sub _merge_all {
         }
     } else {
         $conf = [$conf];
-        push @{$conf}, $add;
+        # flatten, a nested arrayref would be printed as ARRAY(0x...) when stringified
+        push @{$conf}, ref $add eq 'ARRAY' ? @{$add} : $add;
     }
 
     return $conf;
