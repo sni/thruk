@@ -61,6 +61,13 @@ sub cmd {
         return(Thruk::Utils::CLI::get_submodule_help(__PACKAGE__));
     };
 
+    # all-inclusive fetches the http(s) resources referenced by the page (css, js, images) from the server,
+    # remote callers (remote.cgi, api keys) must not make the server fetch urls, see below.
+    if($opt->{'all_inclusive'} && ($ENV{'THRUK_CLI_SRC'} // '') ne 'CLI') {
+        $c->stats->profile(end => "_cmd_url($action)");
+        return({output => "ERROR: all-inclusive is only allowed from the local command line.\n", rc => 1});
+    }
+
     if($opt->{'all_inclusive'} && !$c->config->{'use_feature_reports'}) {
         return({output => "all-inclusive options requires the reports plugin to be enabled", rc => 1});
     }
@@ -76,6 +83,12 @@ sub cmd {
         if($url =~ m|^\w+\.cgi|gmx) {
             my $product = $c->config->{'product_prefix'} || 'thruk';
             $url = '/'.$product.'/cgi-bin/'.$url;
+        }
+        # urls with a scheme are sent to the network by request_url(). only the local command line may do that,
+        # remote callers (remote.cgi, api keys) are limited to relative thruk urls (same rule as the X-Thruk-Passthrough guard)
+        if($url =~ m/^\s*[a-z][a-z0-9+.\-]*:/mxi && ($ENV{'THRUK_CLI_SRC'} // '') ne 'CLI') {
+            $c->stats->profile(end => "_cmd_url($action)");
+            return({output => "ERROR: urls with a scheme are only allowed from the local command line.\n", rc => 1});
         }
         my @res = Thruk::Utils::CLI::request_url($c, $url);
 
