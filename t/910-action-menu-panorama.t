@@ -95,7 +95,9 @@ is((() = $content =~ /\Q_thruk_action_menus["\E/g), 2, 'two registry entries emi
     print $fh "var not_a_menu = 1;\n";
     close($fh);
     $config->{'action_menu_items'} = { js_nofn => 'file://'.$no_fn };
+    local $ENV{'THRUK_TEST_NO_LOG'} = "";
     my $menu = Thruk::Utils::Filter::get_action_menu(TestUtils::get_c(), 'js_nofn');
+    is($ENV{'THRUK_TEST_NO_LOG'}, "error in action menu js_nofn: no function found\n", 'logs only the missing function error');
     is($menu->{'type'}, 'js', 'menu detected as js');
     is($menu->{'err'}, 'no function in menu js_nofn', 'missing entry function yields err');
 }

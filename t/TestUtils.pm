@@ -1441,6 +1441,8 @@ sub _chrome_kill_group {
 
 sub js_deinit {
     our $mech;
+    # Chrome cannot close the tab after its process group exits.
+    $mech->autoclose_tab(0);
     _chrome_kill_group($mech);
     $mech->close();
     # File::Temp CLEANUP=1 cannot remove the profile dir while chrome is
