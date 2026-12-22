@@ -16,7 +16,7 @@ local $ENV{'THRUK_VERBOSE'} = 0;
 
 my @calls;
 {
-    no warnings 'redefine';
+    no warnings qw/redefine once/;
     *Thruk::Utils::CLI::request_url = sub { push @calls, $_[1]; return(200, { result => 'canary', headers => {} }); };
 }
 
