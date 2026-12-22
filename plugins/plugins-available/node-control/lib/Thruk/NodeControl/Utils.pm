@@ -13,6 +13,8 @@ use Thruk::Utils ();
 use Thruk::Utils::External ();
 use Thruk::Utils::Log qw/:all/;
 
+use constant GATHER_TIMEOUT => 240;
+
 =head1 NAME
 
 Thruk::NodeControl::Utils - Helper for the node control addon
@@ -157,9 +159,14 @@ sub get_server {
     # check if jobs are still running
     my $save_required    = 0;
     my $refresh_required = 0;
-    if($facts->{'gathering'} && !kill(0, $facts->{'gathering'})) {
-        $save_required = 1;
-        $facts->{'gathering'} = 0;
+    my $file = $c->config->{'var_path'}.'/node_control/'.$peer->{'key'}.'.json';
+    if($facts->{'gathering'}) {
+        # Older caches only have the PID, which can outlive the gather.
+        my $started = $facts->{'gathering_started'} // (stat $file)[9] // 0;
+        if(!kill(0, $facts->{'gathering'}) || time() - $started > GATHER_TIMEOUT) {
+            $save_required = 1;
+            $facts->{'gathering'} = 0;
+        }
     }
 
     my $job_checking = 0;
@@ -210,7 +217,6 @@ sub get_server {
     }
     if($save_required) {
         Thruk::Utils::IO::mkdir_r($c->config->{'var_path'}.'/node_control');
-        my $file = $c->config->{'var_path'}.'/node_control/'.$peer->{'key'}.'.json';
         Thruk::Utils::IO::json_lock_store($file, $facts, { pretty => 1 });
     }
     if($refresh_required) {
@@ -364,13 +370,10 @@ sub ansible_get_facts {
     my $file = $c->config->{'var_path'}.'/node_control/'.$peer->{'key'}.'.json';
     my $f;
     eval {
-        alarm(240);
-        local $SIG{'ALRM'} = sub { confess("timeout while updating facts on ".$peer->{'name'}); };
-
         $f = _ansible_get_facts($c, $peer, $refresh);
     };
     my $err = $@;
-    alarm(0);
+    alarm(0) if !defined $refresh || $refresh;
     if($err) {
         $f = Thruk::Utils::IO::json_lock_patch($file, { 'gathering' => 0, 'last_error' => $err, 'last_error_ts' => time() }, { pretty => 1, allow_empty => 1 });
     }
@@ -394,11 +397,11 @@ sub update_runtime_data {
 
     Thruk::Utils::IO::mkdir_r($c->config->{'var_path'}.'/node_control');
     my $file = $c->config->{'var_path'}.'/node_control/'.$peer->{'key'}.'.json';
-    Thruk::Utils::IO::json_lock_patch($file, { 'gathering' => $$ }, { pretty => 1, allow_empty => 1 });
+    Thruk::Utils::IO::json_lock_patch($file, { 'gathering' => $$, 'gathering_started' => time() }, { pretty => 1, allow_empty => 1 });
     my $runtime = {};
     eval {
-        alarm(240);
         local $SIG{'ALRM'} = sub { confess("timeout while updating runtime on ".$peer->{'name'}); };
+        alarm(GATHER_TIMEOUT);
 
         $runtime = _runtime_data($c, $peer, $skip_cpu);
     };
@@ -423,7 +426,10 @@ sub _ansible_get_facts {
         return;
     }
 
-    my $prev = Thruk::Utils::IO::json_lock_patch($file, { 'gathering' => $$ }, { pretty => 1, allow_empty => 1 });
+    my $prev = Thruk::Utils::IO::json_lock_patch($file, { 'gathering' => $$, 'gathering_started' => time() }, { pretty => 1, allow_empty => 1 });
+    # File locking resets the process alarm.
+    local $SIG{'ALRM'} = sub { confess("timeout while updating facts on ".$peer->{'name'}); };
+    alarm(GATHER_TIMEOUT);
     $prev->{'gathering'}  = 0;
     $prev->{'last_error'} = "";
 
@@ -1296,7 +1302,7 @@ sub _ansible_cmd {
         return(0, $job);
     }
 
-    my($rc, $out) = Thruk::Utils::IO::cmd($fullcmd, { env => { 'ANSIBLE_PYTHON_INTERPRETER' => 'auto_silent' }});
+    my($rc, $out) = Thruk::Utils::IO::cmd($fullcmd, { timeout => GATHER_TIMEOUT, env => { 'ANSIBLE_PYTHON_INTERPRETER' => 'auto_silent' }});
     if($out =~ m/^.*?\s+\|\s+UNREACHABLE.*?=>/mx) {
         _die_connection_error($peer, $http_err, $out);
     }
@@ -1438,7 +1444,7 @@ sub config {
         'pkg_cleanup'             => 1,
         'skip_confirms'           => 0,
         'parallel_tasks'          => 3,
-        'ssh_base_options'        => '-o BatchMode=yes -o LogLevel=INFO -n -T',
+        'ssh_base_options'        => '-o BatchMode=yes -o LogLevel=INFO -o ClearAllForwardings=yes -n -T',
         'ssh_options'             => '',
         'scp_base_options'        => '-B',
         'scp_options'             => '',

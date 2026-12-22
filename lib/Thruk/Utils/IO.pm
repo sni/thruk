@@ -871,7 +871,12 @@ sub cmd {
     my $c = $Thruk::Globals::c || undef;
     my $t1 = [gettimeofday];
 
-    if($options->{'timeout'}) {
+    # Perl threads share one alarm. Give each worker command its own timer.
+    my $worker_timeout = $options->{'timeout'} && $ENV{'THRUK_WORKER_NUM'};
+    if($worker_timeout) {
+        my @args = ref $cmd eq 'ARRAY' ? @{$cmd} : ('/bin/sh', '-c', $cmd);
+        $cmd = ['timeout', '-k', 5, $options->{'timeout'}, @args];
+    } elsif($options->{'timeout'}) {
         my $timeout = $options->{'timeout'};
         setpgrp();
         alarm($timeout);
@@ -991,6 +996,10 @@ sub cmd {
         # reap process
         POSIX::waitpid($pid, 0);
         $rc = $?;
+        if($worker_timeout && (WIFSIGNALED($rc) || WEXITSTATUS($rc) == 124)) {
+            $c->stats->profile(end => "IO::cmd") if $c;
+            return(-1, "command timed out after ".$options->{'timeout'}." seconds");
+        }
         @lines = grep defined, @lines;
         $combined = join('', @lines) // '';
         $combined = Thruk::Utils::Encode::decode_any($combined) unless $options->{'no_decode'};

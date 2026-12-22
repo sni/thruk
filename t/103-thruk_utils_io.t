@@ -8,7 +8,7 @@ use utf8;
 use Thruk::Utils::Encode ();
 
 plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-plan tests => 56;
+plan tests => 57;
 
 use_ok('Thruk::Utils::IO');
 use_ok('Thruk::Config');
@@ -52,6 +52,17 @@ is($hostname2, $hostname, "hostnames are equal");
 
 my $hostname3 = Thruk::Utils::IO::cmd("hostname");
 is($hostname3, $hostname, "hostnames are equal");
+
+{
+    require Thruk::Pool::Simple;
+    local $SIG{'ALRM'} = 'IGNORE';
+    my $pool = Thruk::Pool::Simple->new(size => 2, handler => sub {
+        my($rc) = Thruk::Utils::IO::cmd($_[0], { timeout => 1 });
+        return $rc;
+    });
+    $pool->add_bulk(['sleep 2', 'sleep 2']);
+    is_deeply($pool->remove_all(), [[-1], [-1]], 'parallel commands time out independently');
+}
 
 ################################################################################
 # write utf8

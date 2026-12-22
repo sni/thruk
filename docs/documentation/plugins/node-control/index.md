@@ -63,7 +63,8 @@ thruk_local.conf:
   #ssh_fallback = 1
 
   # ssh base options in case of ssh fallback connection
-  ssh_base_options = -o BatchMode=yes -o LogLevel=INFO -n -T
+  # Active port forwards can keep SSH open after the command exits.
+  ssh_base_options = -o BatchMode=yes -o LogLevel=INFO -o ClearAllForwardings=yes -n -T
 
   # ssh additional options
   ssh_options =
