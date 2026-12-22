@@ -2111,8 +2111,6 @@ sub _update_obj_in_index {
     # by id
     $objects->{'byid'}->{$obj->{'id'}} = $obj;
 
-    return 1 if $obj->{'disabled'};
-
     # by template name
     if(defined $tname) {
         my $existing_id = $objects->{'byname'}->{'templates'}->{$obj->{'type'}}->{$tname};

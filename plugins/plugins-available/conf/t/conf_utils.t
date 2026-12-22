@@ -9,7 +9,7 @@ use Thruk::Utils ();
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 728;
+    plan tests => 734;
 }
 
 BEGIN {
@@ -324,6 +324,22 @@ is(scalar @{$objs}, 2, "number of objects");
 @{$objs} = sort {uc($a->get_name()) cmp uc($b->get_name())} @{$objs};
 is($objs->[0]->{'disabled'}, 0, "first object is enabled");
 is($objs->[1]->{'disabled'}, 1, "second object is disabled");
+
+###########################################################
+# disabled objects are listed by type and resolve by name
+{
+    $objects = Monitoring::Config->new({ obj_dir => './t/xt/conf/data/14' });
+    $objects->init();
+    is(scalar @{$objects->{'parse_errors'}}, 0, "number of parse errors") or diag(Dumper($objects->{'parse_errors'}));
+    my $hosts = $objects->get_objects_by_type('host');
+    my %names = map { $_->get_name() => $_ } @{$hosts};
+    is(scalar keys %names, 2, "disabled host is listed by type");
+    is(defined $names{'offhost'} ? $names{'offhost'}->{'disabled'} : 0, 1, "disabled host is marked disabled");
+    my $objs = $objects->get_objects_by_name('host', 'offhost');
+    is(scalar @{$objs}, 1, "disabled host resolves by name");
+    is(defined $objs->[0] ? $objs->[0]->{'disabled'} : 0, 1, "name resolves the disabled host");
+    is(scalar @{$objects->get_objects_by_name('host', 'onhost')}, 1, "enabled host resolves by name");
+}
 
 ###########################################################
 my @comments = split/\n/mx,"
