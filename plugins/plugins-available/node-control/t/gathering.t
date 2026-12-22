@@ -2,9 +2,12 @@ use warnings;
 use strict;
 use File::Temp qw/tempdir/;
 use Test::More tests => 7;
+
 use lib 't', 'plugins/plugins-available/node-control/lib';
 use TestUtils;
-use Thruk::NodeControl::Utils;
+
+use Thruk::NodeControl::Utils ();
+use Thruk::Utils::IO ();
 
 my $c = TestUtils::get_c();
 my $peer = $c->db->get_peers()->[0];
