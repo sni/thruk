@@ -2321,6 +2321,7 @@ t/086-Test-Vars.t
 t/087-trailing_whitespace.t
 t/088-remove_after.t
 t/089-patches.t
+t/090-external-fcgid-decouple.t
 t/090-external-status.t
 t/090-external.t
 t/090-io-race-test.t

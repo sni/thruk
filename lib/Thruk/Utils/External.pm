@@ -1375,15 +1375,23 @@ sub _fork_twice {
 sub _decouple_fcgid {
     POSIX::setsid() or die "Can't start a new session: $!";
     # close the fcgid communication socket when running as fcgid process (close all filehandles from 3 to 10 which are sockets)
+    my @fcgi_fds;
     for my $fd (0..10) {
         my $io = IO::Handle->new_from_fd($fd,"r");
         if(defined $io && -S $io) {
             POSIX::close($fd);
+            push(@fcgi_fds, $fd);
         }
     }
 
-    # connect stdin to dev/null
+    # connect stdin to dev/null. If fd 0 was a socket, the reopened handle
+    # takes its number and keeps it reserved for the lifetime of the process
     open(*STDIN, "+<", "/dev/null") || die "can't reopen stdin to /dev/null: $!";
+
+    # hold /dev/null on the other freed fd numbers so a newly opened file
+    # (e.g. the log_archive) cannot land on one of them. The web worker is
+    # still running and fcgid may write FCGI protocol records into that fd.
+    POSIX::dup2(0, $_) for grep { $_ != 0 } @fcgi_fds;
 
     return;
 }
