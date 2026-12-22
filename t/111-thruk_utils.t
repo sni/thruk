@@ -8,7 +8,7 @@ BEGIN {
     import TestUtils;
 }
 
-plan tests => 17;
+plan tests => 25;
 
 use_ok('Thruk::Utils');
 use_ok('Thruk::Utils::Filter');
@@ -121,6 +121,34 @@ is($res, "0s", "duration is ok");
 
 $res = Thruk::Utils::Filter::duration(-0.212, 4);
 is($res, "0s", "duration is ok");
+
+################################################################################
+{
+    my $page = <<'EOHTML';
+<html><body>
+<div class="p2">PNP4Nagios Version 0.6.42</div>
+<div class="p4">
+<h3>Please check the documentation for information about the following error.</h3>
+<p>XML file &quot;/omd/sites/dev/var/pnp4nagios/perfdata/omd-dev/.xml&quot; not found. &lt;a href=&quot;http://docs.pnp4nagios.org/faq/6&quot;&gt;Read FAQ online&lt;/a&gt;</p>
+<p>Please check the pnp4nagios documentation and make sure the perfdata files exist and are readable by the webserver user.</p>
+<h3>file [line]:</h3>
+<p><tt>application/models/data.php <strong>[314]:</strong></tt></p>
+<p><a href="javascript:history.back()">back</a></p>
+</div>
+</body></html>
+EOHTML
+    my $res = Thruk::Utils::_short_export_error($page);
+    like($res, qr{XML file "/omd/sites/dev/var/pnp4nagios/perfdata/omd-dev/\.xml" not found\.}, "pnp framework error message is extracted");
+    unlike($res, qr{<[^>]+>}, "no html tags left in error message");
+    like($res, qr{\.\.\.$}, "long error message is truncated");
+    cmp_ok(length($res), '<=', 303, "truncated error message fits into 303 chars");
+
+    $res = Thruk::Utils::_short_export_error("ERROR: NOT_AUTHORIZED\nYou are not authorized to view this Image");
+    is($res, "ERROR: NOT_AUTHORIZED; You are not authorized to view this Image", "multiple lines are joined with semicolon");
+    is(Thruk::Utils::_short_export_error("a &amp; b"), "a & b", "html entities are decoded");
+    is(Thruk::Utils::_short_export_error(""), "", "empty data returns empty string");
+    is(Thruk::Utils::_short_export_error("\x89PNG\r\n\x1a\n\0\0"), "", "binary data returns empty string");
+}
 
 ################################################################################
 {

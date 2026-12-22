@@ -1931,8 +1931,9 @@ sub get_perf_image {
     my($rc, $out) = Thruk::Utils::IO::cmd(\@cmd, { timeout => $options->{'timeout'} });
     my $elapsed = tv_interval($started);
     unlink($c->stash->{'fake_session_file'});
+    my $imgdata = '';
     if(-e $filename) {
-        my $imgdata  = Thruk::Utils::IO::read($filename);
+        $imgdata = Thruk::Utils::IO::read($filename);
         unlink($filename);
         if($options->{'format'} eq 'png') {
             # check if this is a real image
@@ -1947,12 +1948,16 @@ sub get_perf_image {
             return $imgdata;
         }
     }
-    # Exporter output can contain credentials and URL parameters.
+    # The exporter output can contain credentials and URL parameters, so only
+    # log a short excerpt of the exported file, not of the exporter output.
     my $reason = 'no valid image';
     if($out && $out =~ m/(timeout\ while\ waiting\ for\ chart(?:\ after\ [\d.]+s)?)/mx) {
         $reason = $1;
     } elsif($rc == -1 && $out && $out =~ m/^timeout/mx) {
         $reason = 'export command timed out';
+    } else {
+        my $err = _short_export_error($imgdata);
+        $reason .= ': '.$err if $err ne '';
     }
     my $msg = sprintf("%s graph export failed: host=%s%s source=%s size=%sx%s from=%s to=%s elapsed=%.2fs timeout=%ss rc=%d: %s",
         $c->stash->{'last_graph_type'}, $options->{'host'},
@@ -1964,6 +1969,40 @@ sub get_perf_image {
     _debug($out) if $out;
     $c->stash->{'last_graph_output'} = $out;
     return '';
+}
+
+####################################################
+
+=head2 _short_export_error
+
+  _short_export_error($data)
+
+return a short error message from the data of the exported file,
+or an empty string if there is no extractable message.
+
+=cut
+sub _short_export_error {
+    my($data) = @_;
+    return '' unless defined $data && $data =~ /\S/mx;
+    return '' if index($data, "\0") >= 0; # binary data
+    my($text) = $data;
+    $text =~ s{<[^>]+>}{ }gmx;
+    $text =~ s/&quot;/"/gmx;
+    $text =~ s/&\#39;|&apos;/'/gmx;
+    $text =~ s/&lt;/</gmx;
+    $text =~ s/&gt;/>/gmx;
+    $text =~ s/&amp;/&/gmx;
+    $text =~ s/<[^>]+>//gmx;
+    my @lines;
+    for my $line (split(/\n/mx, $text)) {
+        $line =~ s/^\s+|\s+$//gmx;
+        push(@lines, $line) if length($line) >= 3;
+    }
+    $text = join('; ', @lines);
+    if(length($text) > 300) {
+        $text = substr($text, 0, 300).'...';
+    }
+    return $text;
 }
 
 ##############################################
