@@ -101,6 +101,10 @@ subtest 'inventory values remain literal shell arguments' => sub {
         }
     }
     is_deeply(\%expected, {}, 'all affected inventory check types covered');
+
+    # the id is a column in the file of the interactive cli editor and a part of the form field names
+    my @invalid = grep { $_ !~ m/^[a-zA-Z0-9:._\-\/]+$/mx } map { $_->{'id'} } @{$checks};
+    is_deeply(\@invalid, [], 'all check ids consist of characters allowed by to_id()');
 };
 
 ###########################################################

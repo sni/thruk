@@ -32,7 +32,7 @@ sub get_checks {
     my $disabled_config = Thruk::Agents::SNClient::get_disabled_config($c, 'connections', { "inet" => "total"});
     for my $conn (@{$inventory->{'connections'}}) {
         push @{$checks}, {
-            'id'        => 'tcp.'.$conn->{'inet'},
+            'id'        => 'tcp.'.Thruk::Utils::Agents::to_id($conn->{'inet'}),
             'name'      => 'tcp connections '.$conn->{'inet'},
             'check'     => 'check_connections',
             'parent'    => 'agent version',

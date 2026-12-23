@@ -482,6 +482,8 @@ sub _run_add_host {
         );
         for my $t (qw/new exists obsolete disabled/) {
             for my $chk (@{$checks->{$t}}) {
+                # the id is a whitespace separated column, do not list old ids which cannot be read back as one
+                next if $chk->{'id'} =~ m/[\s\#]/mx;
                 $chk->{'type'} = "n" if $t eq 'new';
                 $chk->{'type'} = "o" if $t eq 'obsolete';
                 $chk->{'type'} = "k" if $t eq 'exists';
