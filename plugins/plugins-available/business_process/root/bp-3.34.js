@@ -30,8 +30,14 @@ function init_bp_buttons() {
 /* refresh given business process */
 var current_node;
 var is_refreshing = false;
+var is_refresh_pending = false;
 function bp_refresh(bp_id, node_id, callback, refresh_only) {
-    if(is_refreshing) { return false; }
+    if(is_refreshing) {
+        // a refresh is in flight, remember to refresh again afterwards,
+        // otherwise the change is not shown
+        is_refresh_pending = true;
+        return false;
+    }
     if(node_id && node_id != 'changed_only') {
         if(!minimal) {
             showElement('bp_status_waiting');
@@ -43,6 +49,8 @@ function bp_refresh(bp_id, node_id, callback, refresh_only) {
     var url = 'bp.cgi?_='+ts+'&action=refresh&edit='+editmode+'&bp='+bp_id+'&update='+(refresh_only ? 0 : 1)+"&testmode="+testmode+"&no_menu="+bp_no_menu;
     jQuery('#bp'+bp_id).load(url, testmodes, function(responseText, textStatus, jqXHR) {
         is_refreshing = false;
+        var refresh_pending = is_refresh_pending;
+        is_refresh_pending = false;
         if(!minimal) {
             hideElement('bp_status_waiting');
         }
@@ -68,6 +76,11 @@ function bp_refresh(bp_id, node_id, callback, refresh_only) {
         if(callback) { callback(textStatus == 'success' ? true : false); }
         if(textStatus != 'success') {
             thruk_xhr_error('refreshing failed: ', responseText, textStatus, jqXHR);
+        }
+        if(refresh_pending) {
+            // a refresh was requested while this one was in flight, refresh
+            // again so the current state is shown
+            bp_refresh(bp_id, 'changed_only', null, true);
         }
     });
     return true;
@@ -1086,6 +1099,41 @@ function bp_get_node(id) {
     return node;
 }
 
+/* order nodes so parents come before children and children keep their depends
+   (children) order. dagre places siblings left-to-right by insertion order, so
+   inserting in this order makes the layout match the user's children order. */
+function bp_order_nodes(nodes) {
+    var idmap = {};
+    nodes.forEach(function(n) { idmap[n.id] = n; });
+    var has_parent = {};
+    nodes.forEach(function(n) {
+        (n.depends || []).forEach(function(cid) { if(idmap[cid]) { has_parent[cid] = 1; } });
+    });
+    var roots = [];
+    nodes.forEach(function(n) { if(!has_parent[n.id]) { roots.push(n); } });
+    // master node first
+    roots.sort(function(a, b) { return ((a.id == 'node1') ? 0 : 1) - ((b.id == 'node1') ? 0 : 1); });
+
+    var ordered = [];
+    var seen = {};
+    var level = roots;
+    while(level.length) {
+        var next = [];
+        level.forEach(function(n) {
+            if(seen[n.id]) { return; }
+            seen[n.id] = 1;
+            ordered.push(n);
+            (n.depends || []).forEach(function(cid) {
+                if(idmap[cid] && !seen[cid] && next.indexOf(idmap[cid]) === -1) { next.push(idmap[cid]); }
+            });
+        });
+        level = next;
+    }
+    // append any node not reachable from a root
+    nodes.forEach(function(n) { if(!seen[n.id]) { seen[n.id] = 1; ordered.push(n); } });
+    return ordered;
+}
+
 /* do the layout */
 var bp_graph_layout = null;
 function bp_render(containerId, nodes, edges) {
@@ -1102,7 +1150,7 @@ function bp_render(containerId, nodes, edges) {
     })
     g.setDefaultEdgeLabel(function() { return {}; });
 
-    jQuery.each(nodes, function(nr, n) {
+    jQuery.each(bp_order_nodes(nodes), function(nr, n) {
         g.setNode(n.id, { label: n.label, width: node_width, height: node_height });
     });
     jQuery.each(edges, function(nr, e) {
