@@ -3315,6 +3315,14 @@ restarts all cluster nodes sequentially
 
 lists configuration information
 
+### `GET /thruk/editor` {#get-thrukeditor}
+
+lists editor sections.
+
+### `GET /thruk/editor/files` {#get-thrukeditorfiles}
+
+lists editor files and path.
+
 ### `GET /thruk/jobs` {#get-thrukjobs}
 
 lists thruk jobs.
@@ -3388,6 +3396,14 @@ runs the logcache delta update.
 ### `GET /thruk/metrics` {#get-thrukmetrics}
 
 alias for `/thruk/stats`
+
+### `GET /thruk/nc/nodes` {#get-thrukncnodes}
+
+alias for `/thruk/node-control/nodes`
+
+### `GET /thruk/node-control/nodes` {#get-thruknode-controlnodes}
+
+lists node control nodes.
 
 ### `GET /thruk/panorama` {#get-thrukpanorama}
 

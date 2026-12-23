@@ -393,7 +393,13 @@ sub _update_docs {
     }
 
     my $root = $c->config->{'project_root'};
-    my($paths, $keys, $docs) = Thruk::Controller::rest_v1::get_rest_paths($c);
+    # document all bundled plugins, not only the enabled ones; use absolute
+    # paths so the script works from any cwd
+    my($paths, $keys, $docs) = Thruk::Controller::rest_v1::get_rest_paths(undef, [glob(join(" ", (
+        $root."/lib/Thruk/Controller/rest_v1.pm",
+        $root."/plugins/plugins-available/*/lib/Thruk/Controller/Rest/V1/*.pm",
+        $root."/lib/Thruk/Controller/Rest/V1/*.pm",
+    )))]);
     my $etc_path = $c->config->{'etc_path'};
     my $var_path = $c->config->{'var_path'};
     my $dashboard_file = $etc_path.'/panorama/9999.tab';
