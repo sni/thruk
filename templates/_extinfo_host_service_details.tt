@@ -71,7 +71,7 @@ END
       [% name %]
     [% END %]
   [% ELSE %]
-    [% pID %]
+    [% pID | html %]
   [% END %]
   </a>
 [% END %]
@@ -127,7 +127,7 @@ END
         <div class="flex gap-x-2">
           [% _service(obj) | html %]
           [% IF service.icon_image_expanded %]
-            <img src='[% logo_path_prefix %][% service.icon_image_expanded %]'[% IF service.icon_image_alt %] alt="[% service.icon_image_alt %]" title="[% service.icon_image_alt %]"[% END %] width="20" height="20">
+            <img src="[% logo_path_prefix %][% service.icon_image_expanded | html %]"[% IF service.icon_image_alt %] alt="[% service.icon_image_alt | html %]" title="[% service.icon_image_alt | html %]"[% END %] width="20" height="20">
           [% END %]
         </div>
       </td>
@@ -139,14 +139,14 @@ END
       <div class="flex gap-x-2">
         <div>
           [% IF svc_name != "" %]
-            [% PROCESS parent_obj color=1 parent=hst_name %] (<span class="js-copy-to-clipboard">[% obj.host_address %]</span>)
+            [% PROCESS parent_obj color=1 parent=hst_name %] (<span class="js-copy-to-clipboard">[% obj.host_address | html %]</span>)
           [% ELSE %]
-            <a class="link" href="extinfo.cgi?type=1&amp;host=[% hst_name | uri %]">[% _host(obj) | html %]</a> (<span class="js-copy-to-clipboard">[% obj.address %]</span>)
+            <a class="link" href="extinfo.cgi?type=1&amp;host=[% hst_name | uri %]">[% _host(obj) | html %]</a> (<span class="js-copy-to-clipboard">[% obj.address | html %]</span>)
           [% END %]
         </div>
         [% IF type == "host" %]
           [% IF host.icon_image_expanded %]
-              <img src='[% logo_path_prefix %][% host.icon_image_expanded %]' alt="[% host.icon_image_alt %]" title="[% host.icon_image_alt %]" width="20" height="20">
+              <img src="[% logo_path_prefix %][% host.icon_image_expanded | html %]" alt="[% host.icon_image_alt | html %]" title="[% host.icon_image_alt | html %]" width="20" height="20">
           [% END %]
         [% END %]
       </div>
@@ -393,7 +393,7 @@ END
   [% IF show_contacts %]
     <tr>
       <th class="align-top">Contacts</th>
-      <td class='whitespace-normal'><div class='mightOverflowBlock max-w-[600px] clickable' onClick="toggleClass(this, 'mightOverflowBlock');">[% obj.contacts.join(', ') %]</div></td>
+      <td class='whitespace-normal'><div class='mightOverflowBlock max-w-[600px] clickable' onClick="toggleClass(this, 'mightOverflowBlock');">[% obj.contacts.join(', ') | html %]</div></td>
     </tr>
   [% END %]
   [% IF show_modified_attributes %]
@@ -457,7 +457,7 @@ END
         [% ELSE %]
           [% PROCESS _toggle_badge yes=obj.event_handler_enabled son=45 soff=46 hon=43 hoff=44 %]
           [% IF show_full_commandline == 2 || ( show_full_commandline == 1 && c.check_user_roles('authorized_for_configuration_information') ) %]
-            <div>([% obj.event_handler %])</div>
+            <div>([% obj.event_handler | html %])</div>
           [% END %]
         [% END %]
       </div>

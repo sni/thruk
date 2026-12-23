@@ -180,17 +180,17 @@
             [% END %]
             </td>
         [% ELSIF col.field == "event_handler" %]
-          <td class='[% class %] event_handler'>[% h.event_handler.replace("\!.*$", "") %]</td>
+          <td class='[% class %] event_handler'>[% h.event_handler.replace("\!.*$", "") | html %]</td>
         [% ELSIF col.field == "execution_time" %]
           <td class='[% class %] execution_time text-center'>[% sprintf('%.2f', h.execution_time || 0) %]s</td>
         [% ELSIF col.field == "groups" %]
-          <td class='[% class %] groups'>[% h.groups.join(', ') %]</td>
+          <td class='[% class %] groups'>[% h.groups.join(', ') | html %]</td>
         [% ELSIF col.field == "latency" %]
           <td class='[% class %] latency text-center'>[% sprintf('%.2f', h.latency || 0) %]s</td>
         [% ELSIF col.field == "next_check" %]
           <td class='[% class %] next_check text-center'>[% IF h.next_check %][% date_format(c, h.next_check) %][% ELSE %]not scheduled[% END %]</td>
         [% ELSIF col.field == "notification_period" %]
-          <td class='[% class %] notification_period text-center'>[% h.notification_period %]</td>
+          <td class='[% class %] notification_period text-center'>[% h.notification_period | html %]</td>
         [% ELSIF col.field == "percent_state_change" %]
           <td class='[% class %] percent_state_change text-center'>[% sprintf('%.2f', h.percent_state_change) %]%</td>
         [% ELSIF col.field == "in_notification_period" %]

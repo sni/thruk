@@ -18,10 +18,10 @@ my $whitelist_vars = Thruk::Base::array2hash([qw/
     histou_frame_url histou_url c.stash.help_topic n.annotation peer_key passive_icon svcbg
     get_user_token(c) object.get_id() object.get_id object.get_type() svc.get_id()
     obj_id start end servicelink l.url plugin.url r.link link action_url n.node_url
-    c.config.use_feature_core_scheduling prefix paneprefix style counter service_comment_count
+    c.config.use_feature_core_scheduling prefix paneprefix style counter
     sites.up sites.disabled sites.down pb_options.lineheight desc refresh_rate
     h.current_notification_number s.current_notification_number how_far_back audiofile
-    host.$host_icon_image_alt host_comment_count param_name state_color last_col
+    param_name state_color last_col
     crit.text crit.value icon pic pnpdata onchange row_id width
     day monthday hour hours min key helpkey colprefix columns_name
     has_bp bp.fullid r.fullid hex rd.file b.basefile
@@ -33,7 +33,7 @@ my $whitelist_vars = Thruk::Base::array2hash([qw/
     host_health_cls service_health_cls host_perc opt_class ok_pct w_pct u_pct c_pct p_pct
     s.cpu_perc perc plugin_name plugin_editor_path shinken_features_path l.0 l.1
     prev_host_empty color add_request_backend soff son hon hoff on off skip_confirm
-    idx host.icon_image_alt service.icon_image_alt
+    idx
     colparam
 /]);
 my $whitelist_regex = [
@@ -48,8 +48,6 @@ my $whitelist_regex = [
     qr/^\w+\.comment_count$/,
     qr/^\w+\.keys\.size$/,
     qr/^\w+\.action_url_expaned$/,
-    qr/^\w+\.icon_image$/,
-    qr/^[\w\$\.]+icon_image_expanded$/,
     qr/^date.now[\s\d\+\*\-]+$/,
     qr/^loop\.\w+/,
     qr/\.size/,

@@ -156,7 +156,7 @@
                         <a class="link" href="conf.cgi?sub=objects&amp;type=contactgroup&amp;data.name=[% group | uri %]">[% group | html %]</a>[% UNLESS loop.last %], [% END %]
                       [% END %]
                     [% ELSE %]
-                      [% profile_user.groups.join(', ') %]
+                      [% profile_user.groups.join(', ') | html %]
                     [% END %]
                   [% END %]
                 </td>
@@ -168,16 +168,16 @@
                 </tr>
                 <tr>
                   <th>Host Notification Period</th>
-                  <td>[% contact.host_notification_period %]</td>
+                  <td>[% contact.host_notification_period | html %]</td>
                 </tr>
                 <tr>
                   <th>Service Notification Period</th>
-                  <td>[% contact.service_notification_period %]</td>
+                  <td>[% contact.service_notification_period | html %]</td>
                 </tr>
                 [% IF contact.pager %]
                   <tr>
                     <th>Pager</th>
-                    <td>[% contact.pager %]</td>
+                    <td>[% contact.pager | html %]</td>
                   </tr>
                 [% END %]
               [% END %]

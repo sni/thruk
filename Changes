@@ -4,6 +4,7 @@ This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
           - improve lmd start up delay
+          - escape host and service icon, address, notes, contacts, groups, event handler and urls from the backend in status, detail, config and profile pages
           - reject invalid login names before they are used or written to the logfile
           - teams: fix services of one permission being granted on the hosts of other permissions
           - check command_disabled / command_enabled for rest commands without number and for remote.cgi commands

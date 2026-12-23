@@ -38,7 +38,7 @@
                   [% ELSIF d.0 == 'LIST' %]
                     <select name="data.[% key %]">
                         [% FOREACH opt = d.2 %]
-                            <option value="[% opt.key | html %]"[% IF opt.key == d.1 %] selected[% END %]>[% opt.value %]</option>
+                            <option value="[% opt.key | html %]"[% IF opt.key == d.1 %] selected[% END %]>[% opt.value | html %]</option>
                         [% END %]
                     </select>
                   [% ELSIF d.0 == 'MULTI_LIST' %]
@@ -70,7 +70,7 @@
                           <select id="data.[% key %]" name="data.[% key %]" size=6 multiple style="width:250px;" ondblclick="data_select_move('data.[% key %]', 'avail.[% key %]')">
                               [% FOREACH opt = d.1 %]
                                 [% IF d.2.exists(opt) %]
-                                  <option value="[% opt | html %]">[% d.2.$opt %]</option>
+                                  <option value="[% opt | html %]">[% d.2.$opt | html %]</option>
                                 [% ELSE %]
                                   <option value="[% opt | html %]">[% opt | html %]</option>
                                 [% END %]

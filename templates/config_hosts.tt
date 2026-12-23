@@ -77,7 +77,7 @@
         <td class='[% class %] text-center'>[% duration(d.check_interval * pi_detail.$pd.interval_length, 0 ) %]</td>
         <td class='[% class %] text-center'>[% duration(d.retry_interval * pi_detail.$pd.interval_length, 0 ) %]</td>
         <td class='[% class %]'><a href="config.cgi?type=commands&amp;jump=[% d._check_command.line | strip_command_args | uri %]#[% d._check_command.line | strip_command_args | uri %]">[% d._check_command.line | html %]</a></td>
-        <td class='[% class %] text-center'>[% d.check_period %]</td>
+        <td class='[% class %] text-center'>[% d.check_period | html %]</td>
         <td class='[% class %] text-center'>[% IF d.obsess_over_host %]Yes[% ELSE %]No[% END %]</td>
         <td class='[% class %] text-center'>[% IF d.active_checks_enabled %]Yes[% ELSE %]No[% END %]</td>
         <td class='[% class %] text-center'>[% IF d.accept_passive_checks %]Yes[% ELSE %]No[% END %]</td>
@@ -90,14 +90,14 @@
         <td class='[% class %] text-center'>[% IF d.low_flap_threshold %][% d.low_flap_threshold %]%[% ELSE %]Program-wide value[% END %]</td>
         <td class='[% class %] text-center'>[% IF d.high_flap_threshold %][% d.high_flap_threshold %]%[% ELSE %]Program-wide value[% END %]</td>
         <td class='[% class %] text-center'>[% IF d.process_performance_data %]Yes[% ELSE %]No[% END %]</td>
-        <td class='[% class %]'>[% d.notes %]</td>
+        <td class='[% class %]'>[% c.config.escape_notes_html ? escape_html(d.notes) : d.notes %]</td>
         <td class='[% class %]'>[% d.notes_url | html %]</td>
         <td class='[% class %]'>[% d.action_url | html %]</td>
-        <td class='[% class %]'>[% IF d.icon_image %]<div class="flex min-w-max"><img src="[% logo_path_prefix %][% d.icon_image_expanded %]" height="20" width="20" alt="host icon"><span>[% d.icon_image %]</span></div>[% END %]</td>
-        <td class='[% class %]'>[% d.icon_image_alt %]</td>
+        <td class='[% class %]'>[% IF d.icon_image %]<div class="flex min-w-max"><img src="[% logo_path_prefix %][% d.icon_image_expanded | html %]" height="20" width="20" alt="host icon"><span>[% d.icon_image | html %]</span></div>[% END %]</td>
+        <td class='[% class %]'>[% d.icon_image_alt | html %]</td>
         [% IF enable_shinken_features %]
-            <td class='[% class %]'>[% d.realm %]</td>
-            <td class='[% class %]'>[% d.poller_tag %]</td>
+            <td class='[% class %]'>[% d.realm | html %]</td>
+            <td class='[% class %]'>[% d.poller_tag | html %]</td>
         [% END %]
       </tr>
     [% END %]
