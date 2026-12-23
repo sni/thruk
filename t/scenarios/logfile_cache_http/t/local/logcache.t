@@ -130,6 +130,23 @@ TestUtils::test_command({
     my $status   = $prefix.'_status';
     my $stale    = 'staleunittest';
 
+    # wait until a running logcache update finished,
+    # both its global lock file and the db lock must be gone
+    my $lockfile = $c->config->{'tmp_path'}."/logcache_import.lock";
+    my $is_alive = sub { return $_[0] && $_[0] ne $$ ? kill(0, $_[0]) : 0 };
+    my $wait_for_running_update = sub {
+        my $running = sub {
+            my $lpid  = Thruk::Utils::IO::saferead($lockfile);
+            my($dbpid) = @{$dbh->selectcol_arrayref('SELECT value FROM '.$qt->($status).' WHERE name = ? LIMIT 1', undef, 'update_pid')};
+            return $is_alive->($lpid) || $is_alive->($dbpid);
+        };
+        for (1..60) {
+            last unless $running->();
+            sleep(1);
+        }
+        return !$running->();
+    };
+
     # removeunused protects the configured backends
     $c->stash->{'backends'} = [$prefix] unless defined $c->stash->{'backends'};
 
@@ -224,6 +241,8 @@ TestUtils::test_command({
     TestUtils::test_command({
         cmd  => '/usr/bin/env omd stop crontab',
     });
+    # a cron update may still be running, wait until it finishes
+    ok($wait_for_running_update->(), 'no logcache update running after cron stop');
 
     ###########################################################
     # clean removes entries older than the given duration
@@ -297,20 +316,7 @@ TestUtils::test_command({
         TestUtils::test_command({
             cmd  => '/usr/bin/env omd stop crontab',
         });
-        # a cron update may still be running, wait until it finishes
-        # (both its global lock file and the db lock must be gone)
-        my $lockfile = $c->config->{'tmp_path'}."/logcache_import.lock";
-        my $is_alive = sub { return $_[0] && $_[0] ne $$ ? kill(0, $_[0]) : 0 };
-        my $running  = sub {
-            my $lpid  = Thruk::Utils::IO::saferead($lockfile);
-            my($dbpid) = @{$dbh->selectcol_arrayref('SELECT value FROM '.$qt->($status).' WHERE name = ? LIMIT 1', undef, 'update_pid')};
-            return $is_alive->($lpid) || $is_alive->($dbpid);
-        };
-        for (1..60) {
-            last unless $running->();
-            sleep(1);
-        }
-        ok(!$running->(), 'no logcache update running after cron stop');
+        ok($wait_for_running_update->(), 'no logcache update running after cron stop');
 
         ###########################################################
         # a completed update clears all lock columns
