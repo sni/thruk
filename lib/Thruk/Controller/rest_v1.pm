@@ -1726,6 +1726,7 @@ sub _expand_perfdata_and_custom_vars {
     my $allowed_list = Thruk::Utils::get_exposed_custom_vars($c->config);
 
     # since expanding takes some time, only do it if we have no columns specified or if none-standard columns were requested
+    my $expand  = 1;
     my $columns = get_request_columns($c, NAMES) || [];
     if($columns && scalar @{$columns} > 0) {
         push @{$columns}, @{get_filter_columns($c)};
@@ -1741,7 +1742,7 @@ sub _expand_perfdata_and_custom_vars {
         } else {
             confess("unsupported type: ".$type);
         }
-        # if all requested columns are default columns, simply return our data, no expanding required
+        # if all requested columns are default columns, the rows do not need to be expanded
         my $found = 1;
         for my $col (@{$columns}) {
             if(!$ref_columns->{$col}) {
@@ -1753,13 +1754,15 @@ sub _expand_perfdata_and_custom_vars {
                 last;
             }
         }
-        return($data) if $found;
+        $expand = 0 if $found;
     }
 
     my $show_full_commandline = $c->config->{'show_full_commandline'};
     my $has_conf_info         = $c->check_user_roles("authorized_for_configuration_information");
     for my $row (@{$data}) {
+        # always clean each row, hidden data is removed by row content and not by the names in the request
         Thruk::Utils::set_allowed_rows_data($row, $allowed, $allowed_list, $show_full_commandline, $has_conf_info);
+        next unless $expand;
 
         if($row->{'perf_data'}) {
             my $perfdata = (Thruk::Utils::Filter::split_perfdata($row->{'perf_data'}))[0];
@@ -1800,6 +1803,7 @@ sub _expand_perfdata_and_custom_vars {
             $row->{'peer_section'} = Thruk::Utils::Filter::peer_section($row);
         }
     }
+    return($data) unless $expand;
 
     # add all available columns if grafana datasource is used
     if($c->req->headers->{'x-thruk-columns'} && ($type eq 'hosts' || $type eq 'services')) {

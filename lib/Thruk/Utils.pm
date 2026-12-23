@@ -1173,6 +1173,8 @@ sub set_allowed_rows_data {
 
     if($obj->{'host_check_command'}) {
         if($show_full_commandline && (($show_full_commandline == 1 && $has_conf_info) || $show_full_commandline == 2)) {
+            # expand_command reads check_command, which belongs to the service here (or is not set)
+            local $obj->{'check_command'} = $obj->{'host_check_command'};
             my $command = $c->db->expand_command('host' => $obj, 'source' => $c->config->{'show_full_commandline_source'} );
             $obj->{'host_check_command'} = $command->{'line'};
         } else {
