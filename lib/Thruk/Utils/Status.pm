@@ -1862,10 +1862,12 @@ sub get_groups_filter {
     if($op eq '=' or $op eq '~~') {
         $group_op = '>=';
     }
+    # a negated regex filter must exclude hosts of any matched group
+    my $group_join = $group_op eq '>=' ? '-or' : '-and';
 
     if($type eq 'hostgroup') {
-        push @hostfilter,    { -or => { groups      => { $group_op => \@names } } };
-        push @servicefilter, { -or => { host_groups => { $group_op => \@names } } };
+        push @hostfilter,    { $group_join => { groups      => { $group_op => \@names } } };
+        push @servicefilter, { $group_join => { host_groups => { $group_op => \@names } } };
     }
     elsif($type eq 'contacts') {
         push @hostfilter,    { -or => { contacts => { $group_op => \@names } } };

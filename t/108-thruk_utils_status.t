@@ -4,7 +4,7 @@ use Cpanel::JSON::XS ();
 use Test::More;
 use utf8;
 
-plan tests => 98;
+plan tests => 106;
 
 BEGIN {
     use lib('t');
@@ -389,6 +389,36 @@ for my $b (@{$broken}) {
     ok($enc ne $enc2, "query can be optimized");
     is_deeply($optimized, $exp, "optimized query is correct");
 };
+
+################################################################################
+# negated regex hostgroup search must exclude all matched groups (issue #890)
+{
+    my $cache = { 'hostgroup' => [ '09A', '09B', 'zzz' ] };
+    $c->stash->{'cache_groups_filter'} = $cache;
+    my $stm = sub {
+        my($filter, $table) = @_;
+        return(join("\n", @{Monitoring::Livestatus::Class::Lite->new('test.sock')->table($table)->filter($filter)->statement(1)}));
+    };
+    my($hfilter, $sfilter) = Thruk::Utils::Status::get_groups_filter($c, '~~', '^09', 'hostgroup');
+    is_deeply($hfilter, [ { '-or' => { groups => { '>=' => [ '09A', '09B' ] } } } ], "positive regex hostgroup filter keeps or");
+    is($stm->($hfilter, 'hosts'),
+        "Filter: groups >= 09A\nFilter: groups >= 09B\nOr: 2",
+        "positive hosts query");
+    is_deeply($sfilter, [ { '-or' => { host_groups => { '>=' => [ '09A', '09B' ] } } } ], "positive regex hostgroup service filter keeps or");
+    is($stm->($sfilter, 'services'),
+        "Filter: host_groups >= 09A\nFilter: host_groups >= 09B\nOr: 2",
+        "positive services query");
+    ($hfilter, $sfilter) = Thruk::Utils::Status::get_groups_filter($c, '!~~', '^09', 'hostgroup');
+    is_deeply($hfilter, [ { '-and' => { groups => { '!>=' => [ '09A', '09B' ] } } } ], "negated regex hostgroup filter uses and");
+    is($stm->($hfilter, 'hosts'),
+        "Filter: groups !>= 09A\nFilter: groups !>= 09B\nAnd: 2",
+        "negated hosts query hides hosts of any matched group");
+    is_deeply($sfilter, [ { '-and' => { host_groups => { '!>=' => [ '09A', '09B' ] } } } ], "negated regex hostgroup service filter uses and");
+    is($stm->($sfilter, 'services'),
+        "Filter: host_groups !>= 09A\nFilter: host_groups !>= 09B\nAnd: 2",
+        "negated services query hides services of any matched group");
+    delete $c->stash->{'cache_groups_filter'};
+}
 
 ################################################################################
 # test advanced filter with totals filter link
