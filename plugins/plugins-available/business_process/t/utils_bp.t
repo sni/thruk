@@ -3,6 +3,8 @@ use strict;
 use File::Temp ();
 use Test::More;
 
+no warnings "once"; # test overrides $Thruk::BP::Utils::base_folder once, on purpose
+
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
     plan tests => 29;
