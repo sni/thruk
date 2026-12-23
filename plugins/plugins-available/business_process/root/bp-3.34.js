@@ -847,6 +847,9 @@ function bp_update_status(evt, node) {
     if(n.id == "node1") {
         status_text = bp_status.replace(/\|.*$/g, '');
     }
+    if(escape_html_tags) {
+        status_text = escapeHTML(status_text);
+    }
     status_text = status_text.replace(/\n+/g, '<br>').replace(/\\+n/g, '<br>');
     jQuery('#bp_status_plugin_output').html(status_text);
     jQuery('#bp_status_plugin_output_expanded').html(status_text);

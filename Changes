@@ -29,6 +29,7 @@ next:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Business Process:
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
+            - prevent cross-site scripting through the business process status text in the details page and the business process list
           - Security:
             - refuse absolute urls and all-inclusive from remote callers (GHSA-mgmf-jx7c-cwv7)
             - prevent direct requests to /loginok/ and /redirect/ from triggering cookie auth rewrite rules (GHSA-w8x7-r73x-j49q)
