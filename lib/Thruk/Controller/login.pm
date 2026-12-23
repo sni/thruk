@@ -212,9 +212,12 @@ sub _handle_basic_login {
     # make lowercase username
     $login = lc($login) if $c->config->{'make_auth_user_lowercase'};
 
-    if($login =~ m/\.lock$/mx) {
+    # reject names which are not valid before anything uses or logs them
+    if($login =~ m/\.lock$/mx || Thruk::Base::check_for_nasty_filename($login)) {
         sleep(1);
-        _error("login attempt with invalid user name: %s", $login);
+        # keep control characters out of the logfile, a line break would create a separate log entry
+        (my $printable = $login) =~ s/[\x00-\x1f\x7f]/?/gmx;
+        _error("login attempt with invalid user name: %s", $printable);
         return $c->detach_error({msg => "invalid user name", code => 400});
     }
 
