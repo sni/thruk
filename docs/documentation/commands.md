@@ -105,7 +105,9 @@ Note, these numbers are more or less the ones from the [naemon source](https://g
 | 12 | system | enable_notifications | [details](https://www.naemon.io/documentation/developer/externalcommands/enable_notifications.html) |
 | 82 | system | enable_performance_data | [details](https://www.naemon.io/documentation/developer/externalcommands/enable_performance_data.html) |
 | 13 | system | restart_process | [details](https://www.naemon.io/documentation/developer/externalcommands/restart_process.html) |
+| 13 | system | restart_program | [details](https://www.naemon.io/documentation/developer/externalcommands/restart_program.html) |
 | 14 | system | shutdown_process | [details](https://www.naemon.io/documentation/developer/externalcommands/shutdown_process.html) |
+| 14 | system | shutdown_program | [details](https://www.naemon.io/documentation/developer/externalcommands/shutdown_program.html) |
 | 90 | system | start_accepting_passive_host_checks | [details](https://www.naemon.io/documentation/developer/externalcommands/start_accepting_passive_host_checks.html) |
 | 37 | system | start_accepting_passive_svc_checks | [details](https://www.naemon.io/documentation/developer/externalcommands/start_accepting_passive_svc_checks.html) |
 | 88 | system | start_executing_host_checks | [details](https://www.naemon.io/documentation/developer/externalcommands/start_executing_host_checks.html) |

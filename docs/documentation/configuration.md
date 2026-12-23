@@ -536,6 +536,8 @@ If you only want to allow a few commands, use `command_enabled` instead.
 You may use ranges here.
 If you want to disable all commands, you can use `command_disabled = 0-999`
 or set the `authorized_for_read_only` role.
+Some commands have no number, ex.: some commands of the REST API. These
+commands are handled as number `999`.
 
 See a list of available commands along with their ids on the [commands page](commands.html).
 

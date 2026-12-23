@@ -17,7 +17,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 135;
+    plan tests => 141;
 
     use lib('t');
     require TestUtils;
@@ -487,6 +487,20 @@ is(scalar @{$chunks->[33]}, 1, "array_chunk_fixed_size returns fixed sized chunk
     is(Thruk::Utils::command_disabled($c, 0), 1, "0 is disabled");
     is(Thruk::Utils::command_disabled($c, 3), 1, "3 is disabled");
     is(Thruk::Utils::command_disabled($c, 5), 0, "5 is enabled");
+    is(Thruk::Utils::command_disabled($c, -1), 0, "commands without number are enabled");
+
+    # a command without number counts as 999
+    local $config->{'command_disabled'} = ['0-6,8-95,97-999'];
+    $c = Thruk::Context->new($app, {'PATH_INFO' => '/dummy-internal/'.__FILE__.':'.__LINE__});
+    is(Thruk::Utils::command_disabled($c, 7), 0, "7 is enabled");
+    is(Thruk::Utils::command_disabled($c, -1), 1, "commands without number are disabled by 999");
+
+    local $config->{'command_disabled'} = [];
+    local $config->{'command_enabled'}  = ['55,56'];
+    $c = Thruk::Context->new($app, {'PATH_INFO' => '/dummy-internal/'.__FILE__.':'.__LINE__});
+    is(Thruk::Utils::command_disabled($c, 55), 0, "55 is enabled");
+    is(Thruk::Utils::command_disabled($c, 78), 1, "78 is not enabled");
+    is(Thruk::Utils::command_disabled($c, -1), 1, "commands without number are not enabled");
 };
 
 #########################

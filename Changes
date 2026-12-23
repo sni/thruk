@@ -5,6 +5,7 @@ This file documents the revision history for the Monitoring WebUI Thruk.
 next:
           - improve lmd start up delay
           - teams: fix services of one permission being granted on the hosts of other permissions
+          - check command_disabled / command_enabled for rest commands without number and for remote.cgi commands
           - Node-Control:
             - reject shell metacharacters in federation-derived site names
             - sanitize version and site names (GHSA-w48g-g27m-9hmq)

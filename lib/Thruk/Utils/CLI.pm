@@ -1396,10 +1396,7 @@ sub _authorize_raw_query {
                 _warn(sprintf("rejected query command for readonly user %s: %s", $c->user->{'username'}, $q));
                 return("permission denied - sending commands requires admin permissions.");
             }
-            if($c->check_user_roles(["authorized_for_all_service_commands", "authorized_for_all_host_commands", "authorized_for_system_commands"])) {
-                # OK without changes
-                next;
-            }
+            my $all_cmds = $c->check_user_roles(["authorized_for_all_service_commands", "authorized_for_all_host_commands", "authorized_for_system_commands"]);
 
             # every line of a command query is executed as its own request by
             # the backend, so every COMMAND line has to be authorized
@@ -1408,7 +1405,12 @@ sub _authorize_raw_query {
                 if($line =~ m/^COMMAND\s+\[\d+\]\s([A-Z_]+);?(.*)/mx) {
                     my $cmd_name = lc($1);
                     my $cmd_args = [split(/;/mx, $2)];
-                    next if _authorize_command($c, $cmd_name, $cmd_args);
+                    if($all_cmds) {
+                        # no object check required, but disabled commands are refused here too
+                        next unless _command_disabled($c, $cmd_name);
+                    } else {
+                        next if _authorize_command($c, $cmd_name, $cmd_args);
+                    }
                 }
                 _warn(sprintf("rejected query command for user %s: %s", $c->user->{'username'}, $line));
                 return("permission denied - sending this command requires admin permissions.");
@@ -1470,8 +1472,23 @@ sub _extract_queries {
 }
 
 ##############################################
+# returns true if command_disabled / command_enabled do not allow this command
+sub _command_disabled {
+    my($c, $cmd_name) = @_;
+    require Thruk::Controller::Rest::V1::cmd;
+    my $available_commands = Thruk::Controller::Rest::V1::cmd::get_rest_external_command_data();
+    for my $cat_name (sort keys %{$available_commands}) {
+        my $cmd = $available_commands->{$cat_name}->{$cmd_name};
+        return(Thruk::Utils::command_disabled($c, $cmd->{'nr'})) if $cmd;
+    }
+    # a command which is not in the list has no number
+    return(Thruk::Utils::command_disabled($c, -1));
+}
+
+##############################################
 sub _authorize_command {
     my($c, $cmd_name, $cmd_args) = @_;
+    return if _command_disabled($c, $cmd_name);
     require Thruk::Controller::Rest::V1::cmd;
     my $available_commands = Thruk::Controller::Rest::V1::cmd::get_rest_external_command_data();
     my($cat);

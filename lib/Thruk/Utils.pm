@@ -3966,11 +3966,15 @@ sub get_timezone_data {
 
     command_disabled($c, $nr)
 
-returns true if command is disabled for current user
+returns true if command is disabled for current user. Commands which have
+no number (-1) are handled as 999.
 
 =cut
 sub command_disabled {
     my($c, $nr) = @_;
+
+    # a command without number matches no list entry, use 999 for it
+    $nr = 999 if(!defined $nr || $nr eq '-1');
 
     # command disabled should be a hash
     if(ref $c->stash->{'_command_disabled'} ne 'HASH') {
