@@ -8,7 +8,7 @@ BEGIN {
     import TestUtils;
 }
 
-plan tests => 25;
+plan tests => 34;
 
 use_ok('Thruk::Utils');
 use_ok('Thruk::Utils::Filter');
@@ -94,6 +94,34 @@ is_deeply($hash, $expect, "got hash");
 
 my $list     = Thruk::Utils::backends_hash_to_list($c, $hash);
 is_deeply($list, $backends, "got same list of backends");
+
+################################################################################
+# issue #964: graph_replace must not rewrite the graph server address
+{
+    my $host = { host_name => 'example.com' };
+    my $svc  = { host_name => 'example.com', description => "Disk O'Brien" };
+    local $c->config->{'graph_word'}    = '/dashboard/';
+    local $c->config->{'graph_replace'} = ['s/[^\\w\-]/_/gmx'];
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://graph.example.com/dashboard/example.com', $host),
+       'https://graph.example.com/dashboard/example_com', 'host name replaced in path, server address untouched');
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://graph.example.com/dashboard/Disk O\'Brien.example.com', $svc),
+       'https://graph.example.com/dashboard/Disk_O_Brien.example_com', 'service name replaced in path, server address untouched');
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://graph.example.com/dashboard/?target=example.com', $host),
+       'https://graph.example.com/dashboard/?target=example_com', 'host name replaced in query string');
+    is(Thruk::Utils::get_action_url($c, 1, 0, '//graph.example.com/dashboard/example.com', $host),
+       '//graph.example.com/dashboard/example_com', 'protocol-relative url keeps its authority');
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'example.com/dashboard/example.com', $host),
+       'example_com/dashboard/example_com', 'relative url is still replaced');
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://other.example.com/dashboard/example.com', $host),
+       'https://other.example.com/dashboard/example_com', 'authority with different host untouched');
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://graph.example.com', $host),
+       'https://graph.example.com', 'url without path keeps its server address');
+    local $c->config->{'graph_word'} = '/render/';
+    is(Thruk::Utils::get_action_url($c, 1, 0, 'https://graph.example.com/dashboard/example.com', $host),
+       'https://graph.example.com/dashboard/example.com', 'url outside graph_word unchanged');
+    is(Thruk::Utils::get_action_url($c, 2, 0, 'https://graph.example.com/render/?target=example.com', $host),
+       'https://graph.example.com/render/?target=example_com', 'substitution runs before escaping');
+}
 
 ################################################################################
 

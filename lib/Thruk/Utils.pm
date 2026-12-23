@@ -2254,17 +2254,22 @@ sub get_action_url {
                     eval('$new_host =~ '.$regex);
                     ## use critic (BuiltinFunctions::ProhibitStringyEval)
                 }
-
+                my $new_svc = $svc;
                 if ($svc) {
-                    my $new_svc = $svc;
                     for my $regex (@{$c->config->{'graph_replace'}}) {
                         ## no critic (BuiltinFunctions::ProhibitStringyEval)
                         eval('$new_svc =~ '.$regex);
                         ## use critic (BuiltinFunctions::ProhibitStringyEval)
                     }
-                    $new_action_url =~ s/\Q$svc\E/$new_svc/gmx;
                 }
-                $new_action_url =~ s/\Q$host\E/$new_host/gmx;
+                # replace only the path, query and fragment, the graph server
+                # address may overlap the host or service name
+                my $prefix = '';
+                $prefix = $1 if $new_action_url =~ m{^((?:[a-z][a-z0-9+.-]*://|//)[^/?\#]*)}mxi;
+                my $rest = substr($new_action_url, length $prefix);
+                $rest =~ s/\Q$svc\E/$new_svc/gmx if defined $svc;
+                $rest =~ s/\Q$host\E/$new_host/gmx if defined $host;
+                $new_action_url = $prefix.$rest;
 
                 last;
             }
