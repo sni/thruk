@@ -426,3 +426,17 @@ function test_icon_status_sub_requested_once() {
     }
     return 1;
 }
+
+function test_render_plugin_output_backslashes() {
+    // the long plugin output becomes a javascript string in an inline click handler, a backslash must stay a backslash there
+    var text;
+    var output = 'C:\\temp \\x3cb\\x3e \\u003ci\\u003e \\';
+    var div    = document.createElement('div');
+    div.innerHTML = TP.render_plugin_output('OK', {}, { data: { has_been_checked: 1, long_plugin_output: output+'\\nline 2' } });
+    var fn = new Function('Ext', div.firstChild.getAttribute('onclick'));
+    fn({ Msg: { alert: function(title, msg) { text = msg; } } });
+    if(text != output+'<br>line 2') {
+        throw Error("render_plugin_output expected "+output+"<br>line 2: got "+text);
+    }
+    return 1;
+}

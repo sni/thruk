@@ -261,6 +261,7 @@ TP.render_plugin_output = function(v, td, item) {
         long_plugin_output     = long_plugin_output.replace(/"/g, "&quot;");
         long_plugin_output     = long_plugin_output.replace(/'/g, "");
         long_plugin_output     = long_plugin_output.replace(/\\n/g, "<br>");
+        long_plugin_output     = long_plugin_output.replace(/\\/g, "\\\\");
         long_plugin_output     = long_plugin_output.replace(/(\r\n|\n|\r)/gm,"");
         return "<div class='clickable' style='color:blue;' onClick=\"Ext.Msg.alert('Plugin Output', '"+long_plugin_output+"')\">"+v+"<\/div>";
     }
