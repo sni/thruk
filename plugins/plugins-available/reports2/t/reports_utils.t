@@ -204,6 +204,7 @@ for my $url (@{$urls}) {
     my $unrestricted = Thruk::Utils::Reports::report_save($c, 'new', {%base});
     {
         local $ENV{'THRUK_MODE'} = 'CLI'; # errors return here, other modes redirect to the error page
+        local $ENV{'THRUK_TEST_NO_LOG'} = ''; # the missing url raises an expected [ERROR]
         Thruk::Utils::Reports::generate_report($c, $nr);
         is($c->user->{'username'}, $saved->{'user'}, 'generate_report() switches to the report owner');
         is_deeply($c->user->{'roles'}, ['authorized_for_reports'], 'generate_report() limits the owner to the stored roles');
