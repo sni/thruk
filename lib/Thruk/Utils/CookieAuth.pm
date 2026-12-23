@@ -62,7 +62,7 @@ sub external_authentication {
     my $res      = $ua->post($authurl);
     $stats->profile(end   => "ext::auth: post1 ".$authurl) if $stats;
     _debug("auth post1:\n%s\n", $res->as_string()) if ($ENV{'THRUK_COOKIE_AUTH_VERBOSE'} && $ENV{'THRUK_COOKIE_AUTH_VERBOSE'} > 3);
-    if($res->code == 302 && $authurl =~ m|^http:|mx) {
+    if(($res->code == 301 || $res->code == 302) && $authurl =~ m|^http:|mx) {
         (my $authurl_https = $authurl) =~ s|^http:|https:|gmx;
         if($res->{'_headers'}->{'location'} eq $authurl_https) {
             $config->{'cookie_auth_restricted_url'} = $authurl_https;
@@ -109,7 +109,8 @@ sub external_authentication {
             print STDERR 'auth: realm does not match, got ', $realm, "\n";
         }
     } else {
-        print STDERR 'auth: expected code 401, got ', $res->code, "\n", Thruk::Utils::dump_params($res);
+        my $location = $res->header('location');
+        print STDERR 'auth: expected code 401, got ', $res->code, ($location ? " (location: $location)" : ''), "\n", Thruk::Utils::dump_params($res);
     }
     return -1;
 }
@@ -143,7 +144,7 @@ sub verify_basic_auth {
     $ua->default_header( 'Authorization' => 'Basic '.$basic_auth );
     _debug("basic auth request for %s to %s\n", $login, $authurl) if ($ENV{'THRUK_COOKIE_AUTH_VERBOSE'} && $ENV{'THRUK_COOKIE_AUTH_VERBOSE'} > 1);
     my $res = $ua->post($authurl);
-    if($res->code == 302 && $authurl =~ m|^http:|mx) {
+    if(($res->code == 301 || $res->code == 302) && $authurl =~ m|^http:|mx) {
         (my $authurl_https = $authurl) =~ s|^http:|https:|gmx;
         if($res->{'_headers'}->{'location'} eq $authurl_https) {
             _debug("basic auth redirects to %s\n", $authurl_https) if ($ENV{'THRUK_COOKIE_AUTH_VERBOSE'} && $ENV{'THRUK_COOKIE_AUTH_VERBOSE'} > 1);
