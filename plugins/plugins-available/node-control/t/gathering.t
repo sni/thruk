@@ -1,7 +1,7 @@
 use warnings;
 use strict;
 use File::Temp qw/tempdir/;
-use Test::More tests => 7;
+use Test::More;
 
 use lib 't', 'plugins/plugins-available/node-control/lib';
 use TestUtils;
@@ -11,6 +11,8 @@ use Thruk::Utils::IO ();
 
 my $c = TestUtils::get_c();
 my $peer = $c->db->get_peers()->[0];
+plan skip_all => 'backends required' unless defined $peer;
+plan tests => 7;
 local $c->config->{'var_path'} = tempdir(CLEANUP => 1);
 my $dir = $c->config->{'var_path'}.'/node_control';
 Thruk::Utils::IO::mkdir_r($dir);
