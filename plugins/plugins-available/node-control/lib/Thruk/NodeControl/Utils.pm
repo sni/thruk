@@ -1333,22 +1333,25 @@ sub _remote_run_hook {
     my($c, $peer, $hook, $env) = @_;
 
     my $timeout = 300;
-    my($rc, $out, $job, $jobdata);
+    my($rc, $job);
     if($hook =~ m/^script:(.*)$/mx) {
         my $script = $1;
         ($rc, $job) = _remote_script($c, $peer, $script, { env => $env }, $env);
-        $jobdata = Thruk::Utils::External::wait_for_peer_job($c, $peer, $job, 1, $timeout);
-        ($rc, $out) = _convert_ansible_script_result($rc, $jobdata);
-        print $out;
     } else {
         # redirect stderr
         $hook = sprintf("( %s ) 2>&1", $hook);
         ($rc, $job) = _remote_cmd($c, $peer, $hook, { env => $env }, $env);
-        $jobdata = Thruk::Utils::External::wait_for_peer_job($c, $peer, $job, 1, $timeout, 1);
-        ($rc, $out) = _convert_ansible_script_result($rc, $jobdata);
     }
 
+    my $jobdata = Thruk::Utils::External::wait_for_peer_job($c, $peer, $job, 1, $timeout);
+    my $out;
+    ($rc, $out) = _convert_ansible_script_result($rc, $jobdata);
     $rc = -1 unless defined $rc;
+    if(length $out) {
+        print "*** [ERROR] " if $rc != 0;
+        print $out;
+        print "\n" unless $out =~ m/\n\z/mx;
+    }
     return($rc);
 }
 
@@ -1675,8 +1678,10 @@ sub _convert_ansible_script_result {
     }
 
     # output: demo@test.local | CHANGED | rc=0 >>  # shell module
-    if($data =~ s/^.*?\s+\|\s+.*?\s+\|\s+rc=(\d)\s+>>\s*//gmx) {
+    if($data =~ s/\A.*?\s+\|\s+(?:FAILED|CHANGED|SUCCESS)\s+\|\s+rc=(\d+)\s+>>\r?\n?//smx) {
         $rc = $1;
+        # Ansible appends its failure message directly to the last output line.
+        $data =~ s/non-zero\ return\ code\Z//mx if $rc != 0;
         return($rc, $data);
     }
 
