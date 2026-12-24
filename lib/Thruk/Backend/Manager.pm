@@ -2678,7 +2678,7 @@ sub sort_result {
             my $cust = $1;
             for my $d (@{$data}) {
                 my $vars = Thruk::Utils::get_custom_vars($c, $d, '', 1);
-                $d->{$key} = $vars->{$cust} || $vars->{'HOST'.$cust} || '';
+                $d->{$key} = $vars->{$cust} // $vars->{'HOST'.$cust} // '';
             }
         }
     }

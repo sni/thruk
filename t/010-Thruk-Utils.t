@@ -17,7 +17,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 142;
+    plan tests => 151;
 
     use lib('t');
     require TestUtils;
@@ -219,6 +219,76 @@ is_deeply($befor_case, $sorted_case, 'sort by colum case a,b');
     is($err2, '', 'REST _apply_sort does not evaluate a perl-interpolating sort key');
     is_deeply([ map { $_->{$evil} } @{$rows} ], [1, 2], 'REST _apply_sort sorts a perl-interpolating key as data');
 }
+
+#########################
+# sort by custom variable (cust__ sort key, resolves the value the table displays)
+my $custvar_rows = sub {
+    my($host_values) = @_;
+    return [
+        { host_name => 'h1', description => 's1',
+          host_custom_variable_names => ['IMPACT'], host_custom_variable_values => [$host_values->[0]] },
+        { host_name => 'h2', description => 's2',
+          host_custom_variable_names => ['IMPACT'], host_custom_variable_values => [$host_values->[1]] },
+        { host_name => 'h3', description => 's3',
+          host_custom_variable_names => ['IMPACT'], host_custom_variable_values => [$host_values->[2]] },
+    ];
+};
+my $custvar_asc = $b->sort_result($custvar_rows->(['a', 'b', 'a']), { 'ASC' => 'cust__IMPACT' });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_asc} ], [ 'h1', 'h3', 'h2' ], 'sort by custom variable ascending');
+my $custvar_desc = $b->sort_result($custvar_rows->(['a', 'b', 'a']), { 'DESC' => 'cust__IMPACT' });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_desc} ], [ 'h2', 'h1', 'h3' ], 'sort by custom variable descending');
+
+# the service value takes precedence over the host value. an explicit 0 or an
+# empty service value does not fall back to the host value
+my $custvar_mix = [
+    { host_name => 'h1', description => 's1',
+      custom_variable_names => ['IMPACT'], custom_variable_values => ['x'],
+      host_custom_variable_names => ['IMPACT'], host_custom_variable_values => ['a'] },
+    { host_name => 'h2', description => 's2',
+      host_custom_variable_names => ['IMPACT'], host_custom_variable_values => ['b'] },
+    { host_name => 'h3', description => 's3',
+      custom_variable_names => ['IMPACT'], custom_variable_values => ['0'],
+      host_custom_variable_names => ['IMPACT'], host_custom_variable_values => ['z'] },
+    { host_name => 'h4', description => 's4',
+      custom_variable_names => ['IMPACT'], custom_variable_values => [''],
+      host_custom_variable_names => ['IMPACT'], host_custom_variable_values => ['y'] },
+];
+my $custvar_mix_asc = $b->sort_result($custvar_mix, { 'ASC' => 'cust__IMPACT' });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_mix_asc} ], [ 'h4', 'h3', 'h2', 'h1' ], 'service value wins, explicit 0 and empty value do not fall back');
+my $custvar_mix_desc = $b->sort_result($custvar_mix, { 'DESC' => 'cust__IMPACT' });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_mix_desc} ], [ 'h1', 'h2', 'h3', 'h4' ], 'custom variable sort keeps precedence in descending order');
+
+# a variable name with a leading underscore keeps it in the sort key
+my $custvar_ul = $b->sort_result([
+        { host_name => 'h1', description => 's1',
+          host_custom_variable_names => ['_IMPACT'], host_custom_variable_values => ['b'] },
+        { host_name => 'h2', description => 's2',
+          host_custom_variable_names => ['_IMPACT'], host_custom_variable_values => ['a'] },
+    ], { 'ASC' => 'cust___IMPACT' });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_ul} ], [ 'h2', 'h1' ], 'sort key keeps a leading underscore of the variable name');
+
+# the controller builds the sort key. it must produce a cust__ key the sorter
+# resolves, so the controller key and the sorter agree end to end
+require Thruk::Controller::status;
+my $custvar_cols = [
+    { title => 'Host',   'field' => 'host_name', 'checked' => 1, sortby => 1 },
+    { title => 'Impact', 'field' => 'cust_IMPACT', 'checked' => 1 },
+];
+my $custvar_sortoptions = {};
+Thruk::Controller::status::_add_column_sort_options($custvar_sortoptions, $custvar_cols);
+is_deeply($custvar_sortoptions->{10}->[0], ['cust__IMPACT'], 'controller generates the cust__ sort key');
+my $custvar_ctrl_asc = $b->sort_result($custvar_rows->(['a', 'b', 'a']), { 'ASC' => $custvar_sortoptions->{10}->[0][0] });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_ctrl_asc} ], [ 'h1', 'h3', 'h2' ], 'controller key sorts ascending');
+my $custvar_ctrl_desc = $b->sort_result($custvar_rows->(['a', 'b', 'a']), { 'DESC' => $custvar_sortoptions->{10}->[0][0] });
+is_deeply([ map { $_->{'host_name'} } @{$custvar_ctrl_desc} ], [ 'h2', 'h1', 'h3' ], 'controller key sorts descending');
+
+# a double-underscore variable name keeps the underscore in the controller key
+my $custvar_dbl_cols = [
+    { title => 'Impact', 'field' => 'cust__IMPACT', 'checked' => 1 },
+];
+my $custvar_dbl_opts = {};
+Thruk::Controller::status::_add_column_sort_options($custvar_dbl_opts, $custvar_dbl_cols);
+is_deeply($custvar_dbl_opts->{10}->[0][0], 'cust___IMPACT', 'controller key keeps a leading underscore of the variable name');
 
 #########################
 SKIP: {

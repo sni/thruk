@@ -495,6 +495,29 @@ sub _process_search_request {
 }
 
 ##########################################################
+# add a sort option for each column without a sortby number.
+# a custom variable is resolved per row (service value, then host
+# value), so the backend can not sort by it. use the internal cust__
+# key that the local sorter resolves the same way the table displays
+sub _add_column_sort_options {
+    my( $sortoptions, $columns ) = @_;
+    my $sortnum = 10;
+    for my $col (@{$columns}) {
+        next if defined $col->{'sortby'};
+
+        my $field = $col->{'field'};
+        if($field =~ m/^cust_(.*)$/mx) {
+            $sortoptions->{$sortnum} = [["cust__".$1], lc($col->{"title"}) ];
+        } else {
+            $sortoptions->{$sortnum} = [[$field], lc($col->{"title"}) ];
+        }
+        $col->{'sortby'} = $sortnum;
+        $sortnum++;
+    }
+    return;
+}
+
+##########################################################
 # create the status details page
 sub _process_details_page {
     my( $c ) = @_;
@@ -543,20 +566,7 @@ sub _process_details_page {
         '7' => [ [ 'peer_name', 'host_name', 'description' ], 'site' ],
         '9' => [ [ 'plugin_output', 'host_name', 'description' ], 'status information' ],
     };
-    my $sortnum = 10;
-    for my $col (@{$c->stash->{'default_columns'}->{'dfl_'}}) {
-        next if defined $col->{'sortby'};
-
-        my $field = $col->{'field'};
-        if($field =~ m/^cust_(.*)$/mx) {
-            $field = uc($1);
-            $sortoptions->{$sortnum} = [["custom_variables ".$field, "host_custom_variables ".$field], lc($col->{"title"}) ];
-        } else {
-            $sortoptions->{$sortnum} = [[$field], lc($col->{"title"}) ];
-        }
-        $col->{'sortby'} = $sortnum;
-        $sortnum++;
-    }
+    _add_column_sort_options($sortoptions, $c->stash->{'default_columns'}->{'dfl_'});
     $sortoption = 1 if !defined $sortoptions->{$sortoption};
     $c->stash->{'csv_filter_text'} = Thruk::Utils::Status::search2text($c, "service", $c->stash->{'searches'}->{'dfl_'}, 1);
     return 1 if $c->stash->{'has_error'};
@@ -706,20 +716,7 @@ sub _process_hostdetails_page {
         '8' => [ [ 'has_been_checked', 'state', 'name' ], 'host status' ],
         '9' => [ [ 'plugin_output', 'name' ], 'status information' ],
     };
-    my $sortnum = 10;
-    for my $col (@{$c->stash->{'default_columns'}->{'dfl_'}}) {
-        next if defined $col->{'sortby'};
-
-        my $field = $col->{'field'};
-        if($field =~ m/^cust_(.*)$/mx) {
-            $field = uc($1);
-            $sortoptions->{$sortnum} = [["custom_variables ".$field], lc($col->{"title"}) ];
-        } else {
-            $sortoptions->{$sortnum} = [[$field], lc($col->{"title"}) ];
-        }
-        $col->{'sortby'} = $sortnum;
-        $sortnum++;
-    }
+    _add_column_sort_options($sortoptions, $c->stash->{'default_columns'}->{'dfl_'});
     $sortoption = 1 if !defined $sortoptions->{$sortoption};
     $c->stash->{'csv_filter_text'} = Thruk::Utils::Status::search2text($c, "host", $c->stash->{'searches'}->{'dfl_'}, 1);
     return 1 if $c->stash->{'has_error'};
@@ -1297,20 +1294,7 @@ sub _process_combined_page {
         '7' => [ [ 'peer_name', 'host_name', 'description' ], 'site' ],
         '9' => [ [ 'plugin_output', 'host_name', 'description' ], 'status information' ],
     };
-    my $sortnum = 10;
-    for my $col (@{$c->stash->{'default_columns'}->{'svc_'}}) {
-        next if defined $col->{'sortby'};
-
-        my $field = $col->{'field'};
-        if($field =~ m/^cust_(.*)$/mx) {
-            $field = uc($1);
-            $sortoptions->{$sortnum} = [["custom_variables ".$field, "host_custom_variables ".$field], lc($col->{"title"}) ];
-        } else {
-            $sortoptions->{$sortnum} = [[$field], lc($col->{"title"}) ];
-        }
-        $col->{'sortby'} = $sortnum;
-        $sortnum++;
-    }
+    _add_column_sort_options($sortoptions, $c->stash->{'default_columns'}->{'svc_'});
     $sortoption = 1 if !defined $sortoptions->{$sortoption};
     $c->stash->{'svc_orderby'}  = $sortoptions->{$sortoption}->[1];
     $c->stash->{'svc_orderdir'} = $order;
@@ -1350,20 +1334,7 @@ sub _process_combined_page {
         '8' => [ [ 'has_been_checked', 'state', 'name' ], 'host status'  ],
         '9' => [ [ 'plugin_output', 'name' ], 'status information' ],
     };
-    $sortnum = 10;
-    for my $col (@{$c->stash->{'default_columns'}->{'hst_'}}) {
-        next if defined $col->{'sortby'};
-
-        my $field = $col->{'field'};
-        if($field =~ m/^cust_(.*)$/mx) {
-            $field = uc($1);
-            $sortoptions->{$sortnum} = [["custom_variables ".$field], lc($col->{"title"}) ];
-        } else {
-            $sortoptions->{$sortnum} = [[$field], lc($col->{"title"}) ];
-        }
-        $col->{'sortby'} = $sortnum;
-        $sortnum++;
-    }
+    _add_column_sort_options($sortoptions, $c->stash->{'default_columns'}->{'hst_'});
     $sortoption = 1 if !defined $sortoptions->{$sortoption};
     $c->stash->{'hst_orderby'}  = $sortoptions->{$sortoption}->[1];
     $c->stash->{'hst_orderdir'} = $order;
