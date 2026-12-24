@@ -1815,6 +1815,8 @@ sub get_perf_image {
         $custvars              = get_custom_vars($c, $hstdata->[0]);
     }
 
+    return '' unless $pnpurl || $grafanaurl;
+
     $pnpurl     =~ s|&amp;|&|gmx if $pnpurl;
     $grafanaurl =~ s|&amp;|&|gmx if $grafanaurl;
 

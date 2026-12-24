@@ -17,7 +17,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 141;
+    plan tests => 142;
 
     use lib('t');
     require TestUtils;
@@ -92,6 +92,15 @@ my $b = Thruk::Backend::Manager->new($p);
 isa_ok($b, 'Thruk::Backend::Manager');
 
 my $c = TestUtils::get_c();
+{
+    no warnings qw/once redefine/;
+    local *Thruk::Backend::Manager::get_services = sub {
+        return [{ action_url_expanded => '', notes_url_expanded => '' }];
+    };
+    local *Thruk::Utils::get_fake_session = sub { die "unexpected graph export\n"; };
+    my $image = eval { Thruk::Utils::get_perf_image($c, { host => 'test', service => 'check' }) };
+    is($image, '', 'skip graph export for a service without a graph URL') or diag $@;
+}
 
 subtest 'report selfcheck uses stored cron schedules' => sub {
     require Thruk::Utils::SelfCheck;
