@@ -9,7 +9,7 @@ use Thruk::Utils ();
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 734;
+    plan tests => 735;
 }
 
 BEGIN {
@@ -339,6 +339,7 @@ is($objs->[1]->{'disabled'}, 1, "second object is disabled");
     is(scalar @{$objs}, 1, "disabled host resolves by name");
     is(defined $objs->[0] ? $objs->[0]->{'disabled'} : 0, 1, "name resolves the disabled host");
     is(scalar @{$objects->get_objects_by_name('host', 'onhost')}, 1, "enabled host resolves by name");
+    is($objects->get_objects_by_name('host', 'onhost')->[0]->{'disabled'}, 0, "enabled host takes precedence over disabled copies");
 }
 
 ###########################################################

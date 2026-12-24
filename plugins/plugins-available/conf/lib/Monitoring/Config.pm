@@ -2154,18 +2154,18 @@ sub _update_obj_in_index {
     elsif(defined $pname or defined $primary) {
         # single primary key
         $pname = $primary if defined $primary;
-        my $existing_id = $objects->{'byname'}->{$obj->{'type'}}->{$pname};
-        if(defined $existing_id and $existing_id ne $obj->{'id'}) {
-            my $orig = $self->get_object_by_id($existing_id);
-            if(!defined $orig) {
-                push @{$self->{'parse_errors'}},
-                    "duplicate ".$obj->{'type'}." definition $pname in ".Thruk::Utils::Conf::link_obj($obj);
-            } else {
+        my $byname = $objects->{'byname'}->{$obj->{'type'}} ||= {};
+        if($obj->{'disabled'}) {
+            $byname->{$pname} //= $obj->{'id'};
+        } else {
+            my $existing_id = $byname->{$pname};
+            my $orig = defined $existing_id ? $objects->{'byid'}->{$existing_id} : undef;
+            if($orig && !$orig->{'disabled'} && $existing_id ne $obj->{'id'}) {
                 push @{$self->{'parse_errors'}},
                     "duplicate ".$obj->{'type'}." definition $pname in ".Thruk::Utils::Conf::link_obj($obj)."\n  -> already defined in ".Thruk::Utils::Conf::link_obj($orig);
             }
+            $byname->{$pname} = $obj->{'id'};
         }
-        $objects->{'byname'}->{$obj->{'type'}}->{$pname} = $obj->{'id'};
         $found++;
     }
 

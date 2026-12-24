@@ -5,7 +5,8 @@ use Test::More;
 # skip the delay of refused logins
 BEGIN { *CORE::GLOBAL::sleep = sub { return 1; }; }
 
-use_ok('Thruk::Context'); use_ok('Thruk::Controller::login');
+use_ok('Thruk::Context');
+use_ok('Thruk::Controller::login');
 
 # regression: the login form has to reject invalid user names before it uses
 # or logs them, a line break in the name would create a separate log entry
