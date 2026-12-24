@@ -1,6 +1,6 @@
 use warnings;
 use strict;
-use Test::More tests => 98;
+use Test::More tests => 111;
 
 BEGIN {
     use lib('t');
@@ -150,4 +150,48 @@ SKIP: {
     like($res->{'output'}, qr/graph written to/, 'graph -o local output');
     ok(-s $file, 'graph -o still writes the file for the local cli without any role');
     unlink($file, glob($c->config->{'tmp_path'}.'/graphs/test__HOST_-*-10[12]-300.png'));
+
+    # --if-exists only suppresses the case where the host/service exists but
+    # has no action or notes url with a valid graph. A failed export and a
+    # missing host/service still fail and print an error.
+    local $ENV{'THRUK_TEST_NO_LOG'};
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    # a graph url exists but the export returns no image
+    local *Thruk::Utils::get_perf_image = sub { $c->stash->{'last_graph_output'} = 'no valid image'; $c->stash->{'last_graph_reason'} = 'no valid image'; return ''; };
+    my $res2 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=103']}, 'local');
+    is($res2->{'rc'}, 1, 'failed graph export fails');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/no valid image/, 'failed graph export warns about the exporter output');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/export failed: no valid image/, 'failed graph export prints the error reason');
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    $res2 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=103', '--if-exists']}, 'local');
+    is($res2->{'rc'}, 1, '--if-exists does not suppress a failed graph export');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/no valid image/, '--if-exists still warns about a failed graph export');
+
+    delete $c->stash->{'last_graph_output'};
+    local *Thruk::Utils::get_perf_image = sub { $c->stash->{'last_graph_no_url'} = 1; return ''; }; # no valid graph url
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    $res2 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=104']}, 'local');
+    is($res2->{'rc'}, 1, 'graph without a valid url fails');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/could not export any image/, 'graph without a valid url prints a warning');
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    $res2 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=104', '--if-exists']}, 'local');
+    is($res2->{'rc'}, 0, '--if-exists suppresses a missing graph url');
+    unlike($ENV{'THRUK_TEST_NO_LOG'}, qr/could not export any image/, '--if-exists prints no warning for a missing graph url');
+    unlink(glob($c->config->{'tmp_path'}.'/graphs/test__HOST_-*-10[34]-300.png'));
+}
+
+###########################################################
+# a missing host still fails and prints an error with --if-exists
+SKIP: {
+    skip "backends required", 4 if (scalar @{$backends} == 0);
+    local $ENV{'THRUK_TEST_NO_LOG'};
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    require Thruk::Utils::CLI;
+    my $res3 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=no-such-host-xyz', '--width=105']}, 'local');
+    is($res3->{'rc'}, 1, 'graph for a missing host fails');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/no such host/, 'missing host prints an error');
+    $ENV{'THRUK_TEST_NO_LOG'} = '';
+    $res3 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=no-such-host-xyz', '--width=105', '--if-exists']}, 'local');
+    is($res3->{'rc'}, 1, '--if-exists does not suppress a missing host');
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/no such host/, 'missing host still prints an error with --if-exists');
 }

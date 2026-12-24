@@ -57,6 +57,11 @@ The graph command exports pnp/grafana graphs
     Write output to file, default is printing to stdout. Only available
     from the local command line.
 
+=item B<if-exists>
+
+    Do not fail and do not print a warning if no action or notes url is
+    set for the host or service, so no image can be exported.
+
 =item B<timeout>
 
     Fail after timeout seconds
@@ -106,6 +111,7 @@ sub cmd {
          "source=i"         => \$opt->{'source'},
          "timeout=i"         =>\$opt->{'timeout'},
          "o|output=s"       => \$opt->{'output'},
+          "if-exists"        => \$opt->{'if_exists'},
     ) or do {
         return(Thruk::Utils::CLI::get_submodule_help(__PACKAGE__));
     };
@@ -158,12 +164,21 @@ sub cmd {
             timeout => $timeout,
     });
     if(!$img) {
+        if($opt->{'if_exists'} && $c->stash->{'last_graph_no_url'}) {
+            # no action or notes url was set, so no image is expected
+            $c->stats->profile(end => "_cmd_graph($action)");
+            return("", 0);
+        }
         _warn($c->stash->{'last_graph_output'}) if $c->stash->{'last_graph_output'};
-        _info(sprintf("could not export any image, check if the %s %s%s has a valid graph url (action_url or notes_url).",
-                ($opt->{'service'} && $opt->{'service'} ne '_HOST_') ? 'service' : 'host',
-                $opt->{'host'},
-                ($opt->{'service'} && $opt->{'service'} ne '_HOST_') ? ' - '.$opt->{'service'} : '',
-        ));
+        my $svc  = $opt->{'service'} && $opt->{'service'} ne '_HOST_' ? ' - '.$opt->{'service'} : '';
+        my $what = (($svc ne '' ? 'service' : 'host')." ".$opt->{'host'}.($svc ne '' ? $svc : ''));
+        if($c->stash->{'last_graph_no_url'}) {
+            _info("could not export any image: $what has no valid graph url (action_url or notes_url)");
+        }
+        elsif(defined $c->stash->{'last_graph_reason'}) {
+            _info("could not export any image: $what has a graph url but the export failed: ".$c->stash->{'last_graph_reason'});
+        }
+        # a missing host or service is already reported by get_perf_image
         return("", 1);
     }
     if($format eq 'base64') {

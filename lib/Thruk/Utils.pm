@@ -1775,6 +1775,9 @@ sub get_perf_image {
     my($c, $options) = @_;
     my $pnpurl     = "";
     my $grafanaurl = "";
+    delete $c->stash->{'last_graph_output'};
+    delete $c->stash->{'last_graph_no_url'};
+    delete $c->stash->{'last_graph_reason'};
     $options->{'format'}      = 'png'  unless $options->{'format'};
     $options->{'service'}     = ''     unless defined $options->{'service'};
     $options->{'show_title'}  = 1      unless defined $options->{'show_title'};
@@ -1815,7 +1818,11 @@ sub get_perf_image {
         $custvars              = get_custom_vars($c, $hstdata->[0]);
     }
 
-    return '' unless $pnpurl || $grafanaurl;
+    if(!$pnpurl && !$grafanaurl) {
+        # no action or notes url with a valid graph was set
+        $c->stash->{'last_graph_no_url'} = 1;
+        return '';
+    }
 
     $pnpurl     =~ s|&amp;|&|gmx if $pnpurl;
     $grafanaurl =~ s|&amp;|&|gmx if $grafanaurl;
@@ -1972,6 +1979,7 @@ sub get_perf_image {
     Thruk::Utils::Log::_log_file('warn', $msg);
     _debug($out) if $out;
     $c->stash->{'last_graph_output'} = $out;
+    $c->stash->{'last_graph_reason'} = $reason;
     return '';
 }
 
