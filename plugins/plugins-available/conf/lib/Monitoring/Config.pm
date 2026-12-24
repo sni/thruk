@@ -459,7 +459,7 @@ sub get_objects {
 
 =head2 get_objects_by_type
 
-    $list = get_objects_by_type($type, [ $filter ], [ $origin])
+    $list = get_objects_by_type($type, [ $filter ], [ $origin ], [ $disabled ])
 
 Returns list of L<Monitoring::Config::Object|Monitoring::Config::Object> objects for a type.
 
@@ -473,20 +473,20 @@ filter is verified against the name if its a scalar value. Otherwise it has to b
 
 =cut
 sub get_objects_by_type {
-    my($self, $type, $filter, $origin) = @_;
-
-    return [] unless defined $self->{'objects'}->{'byname'}->{$type};
+    my($self, $type, $filter, $origin, $disabled) = @_;
 
     # scalar filter by name only
     if(defined $filter and ref $filter eq '') {
-        if(defined $self->{'objects'}->{'byname'}->{$type}->{$filter}) {
-            my $id  = $self->{'objects'}->{'byname'}->{$type}->{$filter};
+        my $index = $disabled ? 'disabled_byname' : 'byname';
+        my $id = $self->{'objects'}->{$index}->{$type}->{$filter};
+        if(defined $id) {
             return $id if ref $id;
             return({$type.'_name' => { $filter => $id }});
         }
         return;
     }
 
+    return [] unless defined $self->{'objects'}->{'bytype'}->{$type};
     my $objs = [];
     for my $id (@{$self->{'objects'}->{'bytype'}->{$type}}) {
         my $obj = $self->get_object_by_id($id);
@@ -570,23 +570,26 @@ sub get_objects_by_type {
 
 =head2 get_objects_by_name
 
-    get_objects_by_name($type, $name, [ $templates_only , [ $name2 ]])
+    get_objects_by_name($type, $name, [ $templates_only , [ $name2 , [ $disabled ]]])
 
 Get objects by name. Returns list of L<Monitoring::Config::Object|Monitoring::Config::Object> objects.
+If $disabled is omitted, look for disabled objects only when no enabled object matches.
 
 =cut
 sub get_objects_by_name {
-    my $self           = shift;
-    my $type           = shift;
-    my $name           = shift;
-    my $templates_only = shift || 0;
-    my $name2          = shift;
+    my($self, $type, $name, $templates_only, $name2, $disabled) = @_;
+    if(!defined $disabled) {
+        my $active = $self->get_objects_by_name($type, $name, $templates_only, $name2, 0);
+        return $active if @{$active};
+        $disabled = 1;
+    }
+    my $byname = $self->{'objects'}->{$disabled ? 'disabled_byname' : 'byname'};
 
     # object with secondary name
     if(defined $name2 and $name2 ne '') {
         my $subtype;
         ($subtype,$name2) = split/:/mx, $name2, 2;
-        my $objects = $self->get_objects_by_type($type, $name);
+        my $objects = $self->get_objects_by_type($type, $name, undef, $disabled);
         return [] unless $objects;
         my $id;
         if($subtype eq 'ho') {
@@ -604,7 +607,7 @@ sub get_objects_by_name {
 
     # existing template
     my $objs = {};
-    my $tid  = $self->{'objects'}->{'byname'}->{'templates'}->{$type}->{$name};
+    my $tid  = $byname->{'templates'}->{$type}->{$name};
     if(defined $tid) {
         my $obj = $self->get_object_by_id($tid);
         confess("corrupt objects") unless defined $obj;
@@ -613,8 +616,8 @@ sub get_objects_by_name {
 
     # existing object
     unless($templates_only) {
-        if(defined $self->{'objects'}->{'byname'}->{$type}->{$name}) {
-            my $id = $self->{'objects'}->{'byname'}->{$type}->{$name};
+        my $id = $byname->{$type}->{$name};
+        if(defined $id) {
             unless(ref $id) {
                 my $obj = $self->get_object_by_id($id);
                 confess("corrupt objects") unless defined $obj;
@@ -662,19 +665,18 @@ sub get_objects_by_path {
 
 =head2 get_templates_by_type
 
-    get_templates_by_type($type)
+    get_templates_by_type($type, [ $include_disabled ])
 
 Get templates by type. Returns list of L<Monitoring::Config::Object|Monitoring::Config::Object> objects.
 
 =cut
 sub get_templates_by_type {
-    my($self, $type) = @_;
-
-    return [] unless defined $self->{'objects'}->{'byname'}->{'templates'}->{$type};
+    my($self, $type, $include_disabled) = @_;
 
     my $objs = [];
-    my $ids  = [ values %{$self->{'objects'}->{'byname'}->{'templates'}->{$type}} ];
-    for my $id (@{$ids}) {
+    my @ids = values %{$self->{'objects'}->{'byname'}->{'templates'}->{$type} || {}};
+    push @ids, values %{$self->{'objects'}->{'disabled_byname'}->{'templates'}->{$type} || {}} if $include_disabled;
+    for my $id (@ids) {
         push @{$objs}, $self->get_object_by_id($id);
     }
     return $objs;
@@ -771,6 +773,7 @@ sub get_services_for_host {
     my $groups    = $host->get_groups($self);
 
     for my $svc (@{$self->get_objects_by_type('service')}) {
+        next if $svc->{'disabled'};
         my($svc_conf_keys, $svc_config) = $svc->get_computed_config($self);
 
         # exclude hosts by !host_name
@@ -2053,8 +2056,9 @@ sub _rebuild_index {
     my $objects = {};
     for my $file ( @{$self->{'files'}} ) {
         for my $obj ( @{$file->{'objects'}} ) {
+            delete $obj->{'cache'}->{'computed'};
             my $found = $self->_update_obj_in_index($objects, $obj);
-            push @{$objects_without_primary}, $obj if $found == 0;
+            push @{$objects_without_primary}, $obj if $found == 0 && !$obj->{'disabled'};
         }
         for my $type (qw/host service/) {
             for my $macro (keys %{$file->{'macros'}->{$type}}) {
@@ -2111,10 +2115,13 @@ sub _update_obj_in_index {
     # by id
     $objects->{'byid'}->{$obj->{'id'}} = $obj;
 
+    # Keep disabled names available to the editor only.
+    my $byname = $objects->{$obj->{'disabled'} ? 'disabled_byname' : 'byname'} ||= {};
+
     # by template name
     if(defined $tname) {
-        my $existing_id = $objects->{'byname'}->{'templates'}->{$obj->{'type'}}->{$tname};
-        if(defined $existing_id and $existing_id eq $obj->{'id'}) {
+        my $existing_id = $byname->{'templates'}->{$obj->{'type'}}->{$tname};
+        if(!$obj->{'disabled'} && defined $existing_id && $existing_id eq $obj->{'id'}) {
             my $orig = $self->get_object_by_id($existing_id);
             if(defined $orig) {
                 push @{$self->{'parse_errors'}}, "duplicate ".$obj->{'type'}." template definition $tname in ".Thruk::Utils::Conf::link_obj($obj)."\n  -> already defined in ".Thruk::Utils::Conf::link_obj($orig);
@@ -2122,7 +2129,7 @@ sub _update_obj_in_index {
                 push @{$self->{'parse_errors'}}, "duplicate ".$obj->{'type'}." template definition $tname in ".Thruk::Utils::Conf::link_obj($obj);
             }
         }
-        $objects->{'byname'}->{'templates'}->{$obj->{'type'}}->{$tname} = $obj->{'id'};
+        $byname->{'templates'}->{$obj->{'type'}}->{$tname} = $obj->{'id'};
         $found++;
     }
 
@@ -2131,7 +2138,7 @@ sub _update_obj_in_index {
         # multiple primarys
         if(ref $pname->[1] eq '') {
             for my $primary (@{$pname}) {
-                $objects->{'byname'}->{$obj->{'type'}}->{$primary} = $obj->{'id'};
+                $byname->{$obj->{'type'}}->{$primary} = $obj->{'id'};
                 $found++;
             }
         }
@@ -2144,7 +2151,7 @@ sub _update_obj_in_index {
                     my $type  = $secondary->[0];
                     my $value = $secondary->[1];
                     for my $v (ref $value eq 'ARRAY' ? @{$value} : [ $value ]) {
-                        $objects->{'byname'}->{$obj->{'type'}}->{$pname->[0]}->{$type}->{$v} = $obj->{'id'};
+                        $byname->{$obj->{'type'}}->{$pname->[0]}->{$type}->{$v} = $obj->{'id'};
                         $found++;
                     }
                 }
@@ -2154,18 +2161,13 @@ sub _update_obj_in_index {
     elsif(defined $pname or defined $primary) {
         # single primary key
         $pname = $primary if defined $primary;
-        my $byname = $objects->{'byname'}->{$obj->{'type'}} ||= {};
-        if($obj->{'disabled'}) {
-            $byname->{$pname} //= $obj->{'id'};
-        } else {
-            my $existing_id = $byname->{$pname};
-            my $orig = defined $existing_id ? $objects->{'byid'}->{$existing_id} : undef;
-            if($orig && !$orig->{'disabled'} && $existing_id ne $obj->{'id'}) {
-                push @{$self->{'parse_errors'}},
-                    "duplicate ".$obj->{'type'}." definition $pname in ".Thruk::Utils::Conf::link_obj($obj)."\n  -> already defined in ".Thruk::Utils::Conf::link_obj($orig);
-            }
-            $byname->{$pname} = $obj->{'id'};
+        my $existing_id = $byname->{$obj->{'type'}}->{$pname};
+        if(!$obj->{'disabled'} && defined $existing_id && $existing_id ne $obj->{'id'}) {
+            my $orig = $objects->{'byid'}->{$existing_id};
+            push @{$self->{'parse_errors'}},
+                "duplicate ".$obj->{'type'}." definition $pname in ".Thruk::Utils::Conf::link_obj($obj)."\n  -> already defined in ".Thruk::Utils::Conf::link_obj($orig);
         }
+        $byname->{$obj->{'type'}}->{$pname} = $obj->{'id'};
         $found++;
     }
 

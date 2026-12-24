@@ -9,7 +9,7 @@ use Thruk::Utils ();
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 735;
+    plan tests => 745;
 }
 
 BEGIN {
@@ -340,6 +340,28 @@ is($objs->[1]->{'disabled'}, 1, "second object is disabled");
     is(defined $objs->[0] ? $objs->[0]->{'disabled'} : 0, 1, "name resolves the disabled host");
     is(scalar @{$objects->get_objects_by_name('host', 'onhost')}, 1, "enabled host resolves by name");
     is($objects->get_objects_by_name('host', 'onhost')->[0]->{'disabled'}, 0, "enabled host takes precedence over disabled copies");
+    is($objects->get_objects_by_name('host', 'onhost', 0, undef, 1)->[0]->{'disabled'}, 1, "select the disabled copy explicitly");
+    is($objects->get_template_by_name('host', 'base')->{'disabled'}, 0, "enabled template takes precedence");
+    is($objects->get_objects_by_name('service', 'ping', 0, 'ho:onhost')->[0]->{'disabled'}, 0, "enabled service takes precedence");
+    is($objects->get_objects_by_name('service', 'ping', 0, 'ho:onhost', 1)->[0]->{'disabled'}, 1, "select the disabled service by host");
+    my $service = $objects->get_objects_by_name('service', 'test')->[0];
+    $service->disable(0);
+    $objects->rebuild_index();
+    my $errors = join("\n", @{$objects->{'parse_errors'}});
+    like($errors, qr/referenced host 'offhost' does not exist/, "disabled host cannot satisfy a reference");
+    like($errors, qr/referenced template 'offbase' does not exist/, "disabled template cannot satisfy a reference");
+    my (undef, $config) = $service->get_computed_config($objects);
+    ok(!defined $config->{'check_interval'}, "disabled template does not supply inherited values");
+    my $template = $objects->get_objects_by_name('service', 'offbase', 1)->[0];
+    is($template->{'disabled'}, 1, "disabled template remains selectable");
+    $template->disable(0);
+    $objects->rebuild_index();
+    (undef, $config) = $service->get_computed_config($objects);
+    is($config->{'check_interval'}, 15, "enabling a template updates inherited values");
+    $template->disable();
+    $objects->rebuild_index();
+    (undef, $config) = $service->get_computed_config($objects);
+    ok(!defined $config->{'check_interval'}, "disabling a template clears inherited values");
 }
 
 ###########################################################

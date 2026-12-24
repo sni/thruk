@@ -396,7 +396,8 @@ sub _process_json_page {
     if(defined $filter) {
         $json       = [];
         my $types   = {};
-        my $objects = $c->{'obj_db'}->get_objects_by_type($type,$filter);
+        my $disabled = $filter =~ s/\ \(disabled\)$//mx;
+        my $objects = $c->{'obj_db'}->get_objects_by_type($type, $filter, undef, $disabled);
         for my $subtype (keys %{$objects}) {
             for my $name (keys %{$objects->{$subtype}}) {
                 $types->{$subtype}->{$name} = 1 unless substr($name,0,1) eq '!';
@@ -418,9 +419,10 @@ sub _process_json_page {
                 _warn("object without a name in ".$dat->{'file'}->{'path'}.":".$dat->{'line'}." -> ".Dumper($dat->{'conf'}));
             }
         }
-        for my $dat (@{$c->{'obj_db'}->get_templates_by_type($type)}) {
+        for my $dat (@{$c->{'obj_db'}->get_templates_by_type($type, 1)}) {
             my $name = $dat->get_template_name();
             if(defined $name) {
+                if($dat->{'disabled'}) { $name = $name.' (disabled)' }
                 push @{$templates}, $name;
             } else {
                 _warn("template without a name in ".$dat->{'file'}->{'path'}.":".$dat->{'line'}." -> ".Dumper($dat->{'conf'}));
@@ -1853,8 +1855,8 @@ sub _get_context_object {
     $c->stash->{'data_id'}       = $c->req->parameters->{'data.id'}    || '';
     $c->stash->{'file_name'}     = $c->req->parameters->{'file'};
     $c->stash->{'file_line'}     = $c->req->parameters->{'line'};
+    my $disabled = $c->stash->{'data_name'} =~ s/\ \(disabled\)$//mx;
     $c->stash->{'data_name'}     =~ s/^(.*)\ \ \-\ \ .*$/$1/gmx;
-    $c->stash->{'data_name'}     =~ s/\ \(disabled\)$//gmx;
     $c->stash->{'type'}          = lc $c->stash->{'type'};
     $c->stash->{'show_object'}   = 0;
     $c->stash->{'show_secondary_select'} = 0;
@@ -1919,7 +1921,7 @@ sub _get_context_object {
             $templates=2; # no templates
         }
         $c->stash->{'data_name'} =~ s/^\w{2}://gmx;
-        my $objs = $c->{'obj_db'}->get_objects_by_name($c->stash->{'type'}, $c->stash->{'data_name'}, 0, $c->stash->{'data_name2'});
+        my $objs = $c->{'obj_db'}->get_objects_by_name($c->stash->{'type'}, $c->stash->{'data_name'}, 0, $c->stash->{'data_name2'}, $disabled);
         if(defined $templates) {
             my @newobjs;
             for my $o (@{$objs}) {
@@ -1934,6 +1936,7 @@ sub _get_context_object {
         }
         if(defined $objs->[1]) {
             @objs = @{$objs};
+            $c->stash->{'data_name'} .= ' (disabled)' if $disabled;
             $c->stash->{'show_secondary_select'} = 1;
         }
         elsif(defined $objs->[0]) {
@@ -2126,8 +2129,8 @@ sub _object_disable {
     my($c, $obj) = @_;
 
     my $id = $obj->get_id();
-    $obj->{'disabled'}               = 1;
-    $obj->{'file'}->{'changed'}      = 1;
+    $obj->disable();
+    $c->{'obj_db'}->rebuild_index();
     $c->{'obj_db'}->{'needs_commit'} = 1;
     $c->stash->{'obj_model_changed'} = 1;
     Thruk::Utils::set_message( $c, 'success_message', ucfirst($obj->get_type()).' staged for disabling' );
@@ -2150,8 +2153,8 @@ sub _object_enable {
     my($c, $obj) = @_;
 
     my $id = $obj->get_id();
-    $obj->{'disabled'}               = 0;
-    $obj->{'file'}->{'changed'}      = 1;
+    $obj->disable(0);
+    $c->{'obj_db'}->rebuild_index();
     $c->{'obj_db'}->{'needs_commit'} = 1;
     $c->stash->{'obj_model_changed'} = 1;
     Thruk::Utils::set_message( $c, 'success_message', ucfirst($obj->get_type()).' staged for enabling' );
