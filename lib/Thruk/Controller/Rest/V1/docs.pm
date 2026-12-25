@@ -4592,6 +4592,12 @@ __DATA__
      "unit": ""
     },
     {
+     "description": "flag whether downtime should be scheduled for all services of the host",
+     "name": "hostserviceoptions",
+     "type": "boolean",
+     "unit": ""
+    },
+    {
      "description": "unix timestamp of last change",
      "name": "last_changed",
      "type": "time",

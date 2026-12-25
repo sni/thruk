@@ -5,7 +5,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s ($ENV{'THRUK_CONFIG'} || '.').'/thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 261;
+    plan tests => 312;
 }
 
 BEGIN {
@@ -52,13 +52,20 @@ my $pages = [
         'duration'      => 120,
         'childoptions'  => 0,
         'nr'            => 999,
+        'hostserviceoptions' => 1,
        },
       redirect => 1,
       location => 'extinfo.cgi',
       like     => 'This item has moved',
     },
     '/thruk/cgi-bin/extinfo.cgi?type=6&recurring',
-    '/thruk/cgi-bin/extinfo.cgi?type=6&nr=999&recurring=edit',
+    { url  => '/thruk/cgi-bin/extinfo.cgi?type=6&nr=999&recurring=edit',
+      like => [ qr/name="hostserviceoptions"/, qr/value="1"\s+selected>Schedule downtime for all services/ ],
+    },
+    # the all-services option is part of the rest interface
+    { url  => '/thruk/r/thruk/recurring_downtimes/999',
+      like => qr/"hostserviceoptions" : 1/,
+    },
     { url  => '/thruk/cgi-bin/extinfo.cgi',
       post => {
         'type'      => 6,
@@ -81,6 +88,49 @@ for my $url (@{$pages}) {
     } else {
         TestUtils::test_page( 'url' => $url );
     }
+}
+
+# the scheduler sends the host downtime and, when the all-services option is
+# set, a service downtime for every service of the host as well
+require Thruk::Utils::CLI::Downtimetask;
+my $c = TestUtils::get_c();
+for my $options ([1, 'all services option enabled'], [0, 'all services option disabled']) {
+    my($hostserviceoptions, $desc) = @{$options};
+    TestUtils::test_page(
+        'url'     => '/thruk/cgi-bin/extinfo.cgi',
+        'method'  => 'post',
+        'post'    => {
+              'type'      => 6,
+              'recurring' => 'save',
+              'target'    => 'host',
+              'host'      => $host,
+              'comment'   => 'scheduler test',
+              'send_type_1' => 'cust',
+              'send_cust_1' => '* * * * *',
+              'duration'  => 120,
+              'nr'        => 998,
+              'hostserviceoptions' => $hostserviceoptions,
+        },
+        'redirect' => 1,
+        'location' => 'extinfo.cgi',
+    );
+    local $ENV{'THRUK_NO_COMMANDS'} = '';
+    local $ENV{'THRUK_TEST_NO_LOG'} = '';
+    my($output, $rc) = Thruk::Utils::CLI::Downtimetask::_handle_file($c, '998');
+    is($rc, 0, 'scheduler run succeeded: '.$desc);
+    like($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST_DOWNTIME;\Q$host\E;/, 'host downtime sent: '.$desc);
+    if($hostserviceoptions) {
+        like($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST_SVC_DOWNTIME;\Q$host\E;/, 'service downtime sent: '.$desc);
+    } else {
+        unlike($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST_SVC_DOWNTIME;/, 'no service downtime sent: '.$desc);
+    }
+    TestUtils::test_page(
+        'url'     => '/thruk/cgi-bin/extinfo.cgi',
+        'method'  => 'post',
+        'post'    => { 'type' => 6, 'recurring' => 'remove', 'nr' => 998 },
+        'redirect' => 1,
+        'location' => 'extinfo.cgi',
+    );
 }
 
 # json pages

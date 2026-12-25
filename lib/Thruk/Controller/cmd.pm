@@ -129,7 +129,8 @@ sub index {
         return $c->redirect_to_detached($referer // $c->stash->{'url_prefix'}."cgi-bin/status.cgi?", 1);
     }
     elsif( defined $quick_command && $quick_command || $c->stash->{'cmd_typ'} =~ m/^c(\d+)$/mx ) {
-        if(defined $1) {
+        # $1 is only fresh when the cmd_typ match above ran, i.e. quick_command was not sent directly
+        if(!$quick_command && defined $1) {
             $quick_command = $1;
             my $backends = $c->req->parameters->{'backend'};
             if(ref $c->req->parameters->{'backend'} eq 'ARRAY') {
@@ -172,21 +173,44 @@ sub index {
 
         # redirect to create a recurring downtime
         if($quick_command == 2 && $c->req->parameters->{'recurring'}) {
-            my @hosts    = ();
+            # one recurring downtime is host- or service-based, a mixed
+            # selection would apply the services to the hosts as well
+            if($c->req->parameters->{'selected_hosts'} ne '' && $c->req->parameters->{'selected_services'} ne '') {
+                Thruk::Utils::set_message( $c, 'fail_message', 'mixed host and service selections are not supported for recurring downtimes' );
+                my $referer = $c->req->parameters->{'referer'} || '';
+                $referer =~ s%^\w+://[^/]+/%/%gmx;
+                return $c->redirect_to_detached($referer // $c->stash->{'url_prefix'}."cgi-bin/status.cgi?", 1);
+            }
+            # host rows carry their own backend, service rows carry the host
+            # in their row, so collect hosts and backends from both
+            my %hstseen  = ();
             my @services = ();
             my @backends = ();
+            for my $h (@hostdata) {
+                my($host, $service, $backend, $hstbackend) = split /;/mx, $h;
+                next unless defined $host and length $host;
+                $hstseen{$host} = 1;
+                push @backends, split /\|/mx, ($hstbackend // $backend // '');
+            }
             for my $s (@servicedata) {
                 my($host, $service, $backend)   = split /;/mx, $s;
-                push @hosts, $host;
+                next unless defined $service and length $service;
                 push @services, $service;
-                push @backends, $backend;
+                push @backends, split /\|/mx, ($backend // '');
+                $hstseen{$host} = 1 if defined $host and length $host;
             }
+            my @hosts = sort keys %hstseen;
+            my $hostserviceoptions = $c->req->parameters->{'hostserviceoptions'} ? 1 : 0;
             $c->req->parameters->{'recurring'} = "add";
             $c->req->parameters->{'type'}      = "6";
+            # explicit service selections stay a fixed list, host selections
+            # use the all-services option which covers new services as well
+            $c->req->parameters->{'target'}    = (@services ? 'service' : 'host');
             $c->req->parameters->{'host'}      = join(",", @{Thruk::Base::array_uniq(\@hosts)});
             $c->req->parameters->{'service'}   = join(",", @{Thruk::Base::array_uniq(\@services)});
             $c->req->parameters->{'comment'}   = $c->req->parameters->{'com_data'};
             $c->req->parameters->{'backend'}   = join(",", @{Thruk::Base::array_uniq(\@backends)});
+            $c->req->parameters->{'hostserviceoptions'} = $hostserviceoptions;
             require Thruk::Controller::extinfo;
             return(Thruk::Controller::extinfo::index($c));
         }

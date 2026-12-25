@@ -5,7 +5,7 @@ use Test::More;
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 2129;
+    plan tests => 2131;
 }
 
 BEGIN {
@@ -17,6 +17,7 @@ BEGIN {
 BEGIN {
     use_ok 'Thruk::Controller::cmd';
     use_ok('Thruk::Constants', ':peer_states');
+    use_ok('Thruk::Utils::Auth');
 };
 
 TestUtils::set_test_user_token();
@@ -177,6 +178,55 @@ subtest 'cli raw queries reject mixed reads and commands' => sub {
            'permission denied - mixed GET/COMMAND query.', 'mixed paragraph is refused');
     }
     is(scalar(grep /rejected mixed GET\/COMMAND query/, split /\n/, $ENV{'THRUK_TEST_NO_LOG'}), 2, 'both rejections are logged');
+    done_testing();
+};
+
+subtest 'recurring downtime handoff keeps host targeting and rejects mixed selections' => sub {
+    my $hosts  = $c->db->get_hosts( filter => [ Thruk::Utils::Auth::get_auth_filter( $c, 'hosts' ) ], columns => [qw/name peer_key/], limit => 2 );
+    my($host1, $bk1, $host2, $bk2) = ($hosts->[0]->{'name'}, $hosts->[0]->{'peer_key'}, $hosts->[1]->{'name'}, $hosts->[1]->{'peer_key'});
+    my $svcs   = $c->db->get_services( filter => [ Thruk::Utils::Auth::get_auth_filter( $c, 'services' ) ], columns => [qw/host_name description peer_key/], limit => 1 );
+    my($s_host, $s_desc, $s_bk)   = (@{$svcs->[0]}{qw/host_name description peer_key/});
+
+    # a host selection opens the editor with the host target and the all-services option
+    my $page = TestUtils::test_page(
+        'url'  => '/thruk/cgi-bin/cmd.cgi',
+        'post' => {
+              'quick_command'      => '2',
+              'recurring'          => '1',
+              'hostserviceoptions' => '1',
+              'com_data'           => 'handoff',
+              'selected_hosts'     => "$host1;;$bk1~~$host2;;$bk2",
+        },
+        'like' => [ qr/<option[^>]*\bselected[^>]*>Host<\/option>/ ],
+    );
+    my $hostval = '';
+    $hostval = $1 if $page->{'content'} =~ m/<input[^>]*id="host"[^>]*value="([^"]*)"/;
+    like($hostval, qr/\Q$host1\E/, 'first host is kept');
+    like($hostval, qr/\Q$host2\E/, 'second host is kept');
+    my $sel = '';
+    $sel = $1 if $page->{'content'} =~ m/<select[^>]*name="hostserviceoptions"[^>]*>(.*?)<\/select>/s;
+    like($sel, qr/value="1"\s+selected/, 'all-services option is kept');
+
+    # a mixed host and service selection is not one recurring downtime
+    TestUtils::test_page(
+        'url'  => '/thruk/cgi-bin/cmd.cgi',
+        'post' => {
+              'quick_command'     => '2',
+              'recurring'         => '1',
+              'com_data'          => 'mixed',
+              'referer'           => 'status.cgi',
+              'selected_hosts'    => "$host1;;$bk1",
+              'selected_services' => "$s_host;$s_desc;$s_bk",
+        },
+        'redirect' => 1,
+        'location' => 'status\.cgi',
+    );
+    TestUtils::test_page(
+        'url'             => '/thruk/cgi-bin/extinfo.cgi?type=6',
+        'like'            => 'mixed host and service selections are not supported',
+        'fail_message_ok' => 1,
+    );
+    TestUtils::set_cookie('thruk_message', '', 1);
     done_testing();
 };
 

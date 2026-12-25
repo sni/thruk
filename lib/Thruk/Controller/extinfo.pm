@@ -279,6 +279,7 @@ sub _process_recurring_downtimes_page {
     $c->req->parameters->{'servicegroup'} = '' if $target ne 'servicegroup';
     $c->req->parameters->{'service'}      = '' if $target ne 'service';
     $c->req->parameters->{'host'}         = '' if($target ne 'service' and $target ne 'host');
+    $c->req->parameters->{'hostserviceoptions'} = '' if $target ne 'host';
 
     my $host         = $c->req->parameters->{'host'}         || '';
     my $hostgroup    = $c->req->parameters->{'hostgroup'}    || '';
@@ -310,6 +311,7 @@ sub _process_recurring_downtimes_page {
             'comment'       => $c->req->parameters->{'comment'}         || 'automatic downtime',
             'backends'      => $backends,
             'childoptions'  => $c->req->parameters->{'childoptions'}    || 0,
+            'hostserviceoptions' => $c->req->parameters->{'hostserviceoptions'} ? 1 : 0,
             'fixed'         => exists $c->req->parameters->{'fixed'} ? $c->req->parameters->{'fixed'} : 1,
             'flex_range'    => $c->req->parameters->{'flex_range'}      || 720,
             'edited_by'     => $c->stash->{'remote_user'},

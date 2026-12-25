@@ -3460,6 +3460,7 @@ lists recurring downtimes.
 | `flex_range` | number | minutes | range in minutes for flexible downtimes |
 | `host` | array_of_strings |  | list of hostnames |
 | `hostgroup` | array_of_strings |  | list of hostgroups |
+| `hostserviceoptions` | boolean |  | flag whether downtime should be scheduled for all services of the host |
 | `last_changed` | time |  | unix timestamp of last change |
 | `schedule` | array_of_strings |  | list of schedules |
 | `service` | array_of_strings |  | list of services |

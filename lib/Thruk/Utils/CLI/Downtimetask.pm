@@ -294,6 +294,7 @@ sub set_downtime {
         minutes         => $minutes,
         backend         => join(',', @{$backends}),
         childoptions    => $downtime->{'childoptions'},
+        hostserviceoptions => $downtime->{'hostserviceoptions'},
         host            => $downtime->{'host'},
         service         => $downtime->{'service'},
         hostgroup       => $downtime->{'hostgroup'},

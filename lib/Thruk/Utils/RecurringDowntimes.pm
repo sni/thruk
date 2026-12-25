@@ -465,6 +465,7 @@ sub get_default_recurring_downtime {
             duration     => 120,
             comment      => $c->req->parameters->{'comment'} || 'automatic downtime',
             childoptions => 0,
+            hostserviceoptions => $c->req->parameters->{'hostserviceoptions'} ? 1 : 0,
             fixed        => 1,
             flex_range   => 720,
             edited_by    => '',

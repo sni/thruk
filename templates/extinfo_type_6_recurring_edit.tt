@@ -174,6 +174,15 @@
               </select>
             </td>
           </tr>
+          <tr id="input_hostservice_options">
+            <th>Services</th>
+            <td colspan=2>
+              <select class="w-full" name="hostserviceoptions"[% IF !can_edit %] disabled[% END %]>
+                <option value="0"[% IF !rd.hostserviceoptions %] selected[% END %]>Do nothing with services</option>
+                <option value="1"[% IF rd.hostserviceoptions %] selected[% END %]>Schedule downtime for all services</option>
+              </select>
+            </td>
+          </tr>
         </table>
       </div>
       <div class="footer justify-evenly">

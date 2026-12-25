@@ -4418,12 +4418,14 @@ function update_recurring_type_select(select_id) {
     var val = sel.options[sel.selectedIndex].value;
     hideElement('input_host');
     hideElement('input_host_options');
+    hideElement('input_hostservice_options');
     hideElement('input_hostgroup');
     hideElement('input_service');
     hideElement('input_servicegroup');
     if(val == 'Host') {
         showElement('input_host');
         showElement('input_host_options');
+        showElement('input_hostservice_options');
     }
     if(val == 'Hostgroup') {
         showElement('input_hostgroup');
