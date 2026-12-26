@@ -10257,6 +10257,11 @@ var ajax_search = {
                           if(alias && name != alias) {
                             result_obj.display = name+" - "+alias;
                           }
+                          // some results carry an explicit display label that
+                          // differs from the value to submit (ex. unassigned objects)
+                          if(data && data['display']) {
+                            result_obj.display = escapeHTML(data['display']).replace(/"/g, '&quot;');
+                          }
                           result_obj.sorter = (result_obj.relevance) + result_obj.name;
                           sub_results.push(result_obj);
                           if(result_obj.relevance >= 100) { top_hits++; }

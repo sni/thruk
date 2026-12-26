@@ -596,6 +596,9 @@ sub get_objects_by_name {
             $id = $objects->{'host_name'}->{$name2};
         } elsif($subtype eq 'hg') {
             $id = $objects->{'hostgroup_name'}->{$name2};
+        } elsif($subtype eq 'ua') {
+            # unassigned object, selected by id since its primary name is shared
+            $id = $objects->{'unassigned'}->{$name2};
         }
         if(defined $id) {
             my $obj = $self->get_object_by_id($id);
@@ -2079,7 +2082,15 @@ sub _rebuild_index {
                 if($found == 0) {
                     if(ref $obj->{'primary_key'} eq '') {
                         $objects->{'byname'}->{$obj->{'type'}}->{$primary} = $obj->{'id'};
-                    } elsif($obj->must_have_name()) {
+                    }
+                    # compound key with no effective secondary values (a
+                    # service without host or hostgroup): keep it selectable
+                    # by name, keyed by id so identical primary names do not
+                    # overwrite each other
+                    elsif(ref $obj->{'primary_key'} eq 'ARRAY' and ref $obj->{'primary_key'}->[1] eq 'ARRAY') {
+                        $objects->{'byname'}->{$obj->{'type'}}->{$primary}->{'unassigned'}->{$obj->{'id'}} = $obj->{'id'};
+                    }
+                    elsif($obj->must_have_name()) {
                         push @{$self->{'parse_errors'}}, $obj->get_type()." object has no name in ".Thruk::Utils::Conf::link_obj($obj);
                     }
                 }

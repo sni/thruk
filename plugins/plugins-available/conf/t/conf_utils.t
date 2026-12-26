@@ -9,7 +9,7 @@ use Thruk::Utils ();
 
 BEGIN {
     plan skip_all => 'backends required' if(!-s 'thruk_local.conf' and !defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'});
-    plan tests => 745;
+    plan tests => 757;
 }
 
 BEGIN {
@@ -499,15 +499,51 @@ for my $mergedir (qw/1/) {
 
 ###########################################################
 # incomplete service definitions (empty hostgroup assignment)
+# and services without any host or hostgroup assignment (#1359)
 {
     $objects = Monitoring::Config->new({ core_conf => './t/xt/conf/data/13/core.cfg' });
     $objects->init();
     my $objs = $objects->get_objects();
-    is(scalar @{$objs}, 5, "number of objects");
-    is(scalar @{$file->{'parse_errors'}}, 0, "number of errors") or diag(Dumper($file->{'parse_errors'}));
+    is(scalar @{$objs}, 6, "number of objects");
+    is(scalar @{$objects->{'parse_errors'}}, 0, "no false 'no name' error for unassigned services") or diag(Dumper($objects->{'parse_errors'}));
     my $ref_errors = $objects->_check_references();
     is(scalar @{$ref_errors}, 0, "number of reference errors") or diag(Dumper($ref_errors));
     is(ref $objects->{'objects'}->{'byname'}->{'service'}->{'testsvc'}, 'HASH', "services by name is still a hash") or diag(Dumper($objects->{'objects'}->{'byname'}->{'service'}));
+
+    # assigned and unassigned services with the same description coexist
+    my $svcs = $objects->get_objects_by_name('service','testsvc');
+    is(scalar @{$svcs}, 4, "assigned and unassigned services resolve by name") or diag(Dumper($objects->{'objects'}->{'byname'}->{'service'}));
+    my %seen;
+    $seen{$_->get_id()}++ for @{$svcs};
+    is(scalar keys %seen, 4, "each matching object is returned exactly once");
+
+    # unassigned services are stored keyed by id to avoid collisions
+    my $unassigned = $objects->{'objects'}->{'byname'}->{'service'}->{'testsvc'}->{'unassigned'};
+    is(scalar keys %{$unassigned}, 2, "unassigned services indexed by id") or diag(Dumper($unassigned));
+
+    # host and hostgroup specific lookups still work
+    is(scalar @{$objects->get_objects_by_name('service','testsvc',0,'ho:testhost')}, 1, "host specific lookup unchanged");
+    is(scalar @{$objects->get_objects_by_name('service','testsvc',0,'hg:testgroup')}, 1, "hostgroup specific lookup unchanged");
+
+    # unassigned services can be selected by id
+    my @unids = sort keys %{$unassigned};
+    is($objects->get_objects_by_name('service','testsvc',0,'ua:'.$unids[0])->[0]->get_id(), $unids[0], "first unassigned service selectable by id");
+    is($objects->get_objects_by_name('service','testsvc',0,'ua:'.$unids[1])->[0]->get_id(), $unids[1], "second unassigned service selectable by id");
+
+    # round trip: remove the last host assignment, the service becomes
+    # unassigned; reassign the host, the stale unassigned entry disappears
+    my $assigned = $objects->get_objects_by_name('service','testsvc',0,'ho:testhost')->[0];
+    my $id       = $assigned->get_id();
+    my $conf     = Thruk::Utils::IO::dclone($assigned->{'conf'});
+    delete $conf->{'host_name'};
+    $objects->update_object($assigned, $conf, '');
+    is(scalar keys %{$objects->{'objects'}->{'byname'}->{'service'}->{'testsvc'}->{'unassigned'}}, 3, "service becomes unassigned after its last host is removed");
+    is($objects->get_objects_by_name('service','testsvc',0,'ua:'.$id)->[0]->get_id(), $id, "newly unassigned service selectable by id");
+    $conf->{'host_name'} = ['testhost'];
+    $objects->update_object($assigned, $conf, '');
+    is(scalar @{$objects->get_objects_by_name('service','testsvc',0,'ho:testhost')}, 1, "name lookup by host works after reassignment");
+    ok(!defined $objects->{'objects'}->{'byname'}->{'service'}->{'testsvc'}->{'unassigned'}->{$id}, "stale unassigned entry removed");
+    is(scalar keys %{$objects->{'objects'}->{'byname'}->{'service'}->{'testsvc'}->{'unassigned'}}, 2, "unassigned count restored");
 };
 
 ###########################################################

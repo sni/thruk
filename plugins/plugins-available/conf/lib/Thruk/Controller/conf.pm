@@ -396,17 +396,35 @@ sub _process_json_page {
     if(defined $filter) {
         $json       = [];
         my $types   = {};
+        my $unassigned = [];
         my $disabled = $filter =~ s/\ \(disabled\)$//mx;
         my $objects = $c->{'obj_db'}->get_objects_by_type($type, $filter, undef, $disabled);
         for my $subtype (keys %{$objects}) {
+            next if $subtype eq 'unassigned';
             for my $name (keys %{$objects->{$subtype}}) {
                 $types->{$subtype}->{$name} = 1 unless substr($name,0,1) eq '!';
             }
+        }
+        # objects without a secondary assignment are only identifiable by id
+        for my $id (sort keys %{$objects->{'unassigned'} || {}}) {
+            my $obj   = $c->{'obj_db'}->get_object_by_id($id);
+            my $label = $id;
+            if($obj && $obj->{'file'} && defined $obj->{'line'}) {
+                $label = $obj->{'file'}->{'display'}.':'.$obj->{'line'};
+            }
+            push @{$unassigned}, { name => 'ua:'.$id, display => $label };
         }
         for my $typ (sort keys %{$types}) {
             push @{$json}, {
                   'name' => _translate_type($typ)."s",
                   'data' => [ sort keys %{$types->{$typ}} ],
+            };
+        }
+        if(scalar @{$unassigned} > 0) {
+            push @{$json}, {
+                  'name'  => 'unassigned',
+                  'alias' => 'Unassigned',
+                  'data'  => [ sort { $a->{'display'} cmp $b->{'display'} } @{$unassigned} ],
             };
         }
     } else {
