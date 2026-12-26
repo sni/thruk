@@ -1235,6 +1235,10 @@ sub single_search {
             push @hostfilter,          { check_period => { $op => $value } };
             push @servicefilter,       { check_period => { $op => $value } };
         }
+        elsif ( $filter->{'type'} eq 'check source' ) {
+            push @hostfilter,          { check_source => { $op => $value } };
+            push @servicefilter,       { check_source => { $op => $value } };
+        }
         # Filter on the downtime duration
         elsif ( $filter->{'type'} eq 'downtime duration' ) {
             $value                 = Thruk::Utils::expand_duration($value);
@@ -2453,6 +2457,7 @@ sub get_host_columns {
         { title => "Check Command",        "field" => "check_command",        "checked" => 0 },
         { title => "Check Interval",       "field" => "check_interval",       "checked" => 0 },
         { title => "Check Period",         "field" => "check_period",         "checked" => 0 },
+        { title => "Check Source",         "field" => "check_source",         "checked" => 0 },
         { title => "Contacts",             "field" => "contacts",             "checked" => 0 },
         { title => "Comments",             "field" => "comments",             "checked" => 0 },
         { title => "Event Handler",        "field" => "event_handler",        "checked" => 0 },
@@ -2531,6 +2536,7 @@ sub get_service_columns {
         { title => "Check Command",        "field" => "check_command",        "checked" => 0 },
         { title => "Check Interval",       "field" => "check_interval",       "checked" => 0 },
         { title => "Check Period",         "field" => "check_period",         "checked" => 0 },
+        { title => "Check Source",         "field" => "check_source",         "checked" => 0 },
         { title => "Contacts",             "field" => "contacts",             "checked" => 0 },
         { title => "Comments",             "field" => "comments",             "checked" => 0 },
         { title => "Event Handler",        "field" => "event_handler",        "checked" => 0 },

@@ -183,6 +183,8 @@
           <td class='check_interval text-center'>[% s.check_interval | html %]</td>
         [% ELSIF col.field == "check_period" %]
           <td class='check_period text-center'>[% s.check_period | html %]</td>
+        [% ELSIF col.field == "check_source" %]
+          <td class='check_source'>[% s.check_source | html %]</td>
         [% ELSIF col.field == "contacts" %]
           <td class='contacts truncate'>[% s.contacts.join(', ') | html %]</td>
         [% ELSIF col.field == "comments" %]

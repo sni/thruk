@@ -464,7 +464,7 @@ sub _process_host_page {
     my $backend = $c->req->parameters->{'backend'} || '';
     my $hostname = $c->req->parameters->{'host'};
     return $c->detach('/error/index/5') unless defined $hostname;
-    my $hosts = $c->db->get_hosts( filter => [ Thruk::Utils::Auth::get_auth_filter( $c, 'hosts' ), { 'name' => $hostname } ], extra_columns => [qw/long_plugin_output contacts/] );
+    my $hosts = $c->db->get_hosts( filter => [ Thruk::Utils::Auth::get_auth_filter( $c, 'hosts' ), { 'name' => $hostname } ], extra_columns => [qw/long_plugin_output contacts check_source/] );
 
     return $c->detach('/error/index/5') if(!defined $hosts || !defined $hosts->[0]);
 
@@ -611,7 +611,7 @@ sub _process_service_page {
                                { 'host_name' => $hostname },
                                { 'description' => $servicename },
                              ],
-            extra_columns => [qw/long_plugin_output contacts/],
+            extra_columns => [qw/long_plugin_output contacts check_source/],
     );
 
     return $c->detach('/error/index/15') if(!defined $services || !defined $services->[0]);
