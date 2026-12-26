@@ -2186,8 +2186,16 @@ sub _fetchlogs_external_command {
         }
     }
 
+    # the values are passed to the fetch command in its environment and usually end up in sql or on a command line
+    # (ex.: support/icinga2_ido_fetchlogs.sh), raw rpc callers choose them, so only plain numbers are accepted
+    my $limit = $options->{'options'} ? $options->{'options'}->{'limit'} : undef;
+    for my $val (['start', $start], ['end', $end], ['limit', $limit]) {
+        next unless defined $val->[1];
+        confess("unsupported ".$val->[0]." value, must be a number") unless $val->[1] =~ m/\A[0-9]+\z/mx;
+    }
+
     local $ENV{'THRUK_BACKEND'} = $self->{'id'};
-    local $ENV{'THRUK_LOGCACHE_LIMIT'} = $options->{'options'}->{'limit'} if $options->{'options'}->{'limit'};
+    local $ENV{'THRUK_LOGCACHE_LIMIT'} = $limit if $limit;
     local $ENV{'THRUK_LOGCACHE_START'} = $start if $start;
     local $ENV{'THRUK_LOGCACHE_END'}   = $end if $end;
 

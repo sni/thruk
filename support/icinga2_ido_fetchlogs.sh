@@ -4,7 +4,15 @@ INSTANCE_ID=${INSTANCE_ID:-1}
 
 TIME_START=${THRUK_LOGCACHE_START:-0}
 TIME_END=${THRUK_LOGCACHE_END:-0}
-if [ $TIME_END = 0 ]; then
+# the values are put into sql by envsubst, so they must be plain numbers. check them before any other use,
+# an unquoted value in a test expression can run commands as well
+for val in "$INSTANCE_ID" "$TIME_START" "$TIME_END" "${THRUK_LOGCACHE_LIMIT:-0}"; do
+    case "$val" in
+        ''|*[!0123456789]*) echo "invalid number: $val" >&2; exit 3 ;;
+    esac
+done
+
+if [ "$TIME_END" = 0 ]; then
     TIME_END=$(date +%s)
 fi
 
