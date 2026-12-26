@@ -92,6 +92,7 @@ my $base_defaults = {
     'title_prefix'                          => '',
     'useragentcompat'                       => '',
     'show_notification_number'              => 1,
+    'search_result_max_width'               => 0,
     'strict_passive_mode'                   => 1,
     'hide_passive_icon'                     => 0,
     'hide_top'                              => 'auto',

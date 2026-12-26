@@ -10479,6 +10479,13 @@ var ajax_search = {
         style.top     = (coords.top + input.offsetHeight) + "px";
         var size      = jQuery(input).outerWidth();
         if(size < 100) { size = 100; }
+        if(search_result_max_width > 0) {
+            // grow with the content up to the configured number of characters, but stay inside the window
+            style.width    = "max-content";
+            style.minWidth = size + "px";
+            style.maxWidth = "min("+search_result_max_width+"ch, calc(100vw - "+(coords.left+20)+"px))";
+            return;
+        }
         if(size > jQuery(panel).outerWidth()) {
             style.width   = size + "px";
         }
