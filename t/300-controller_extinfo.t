@@ -93,6 +93,7 @@ for my $url (@{$pages}) {
 # the scheduler sends the host downtime and, when the all-services option is
 # set, a service downtime for every service of the host as well
 require Thruk::Utils::CLI::Downtimetask;
+require Thruk::Utils::RecurringDowntimes;
 my $c = TestUtils::get_c();
 my $encoded_host = Thruk::Utils::Encode::encode_utf8($host);
 for my $options ([1, 'all services option enabled'], [0, 'all services option disabled']) {

@@ -1,6 +1,6 @@
 ﻿[%# This template uses the REST API instead of writing the final csv through template toolkit similar to excel exporter
 It is a bit simpler to read
-#]
+%]
 
 [%# Variables for this template %]
 [%# columns:
