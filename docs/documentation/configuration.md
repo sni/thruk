@@ -3100,7 +3100,7 @@ ex.:
 
 ### Server Action Policy
 
-<Badge type="tip" text="New in Thruk 3.34" />
+<Badge type="tip" text="New in Thruk 3.36" />
 The server decides which actions a user may run and which link arguments an
 action accepts. An action accepts link arguments only when the policy allows
 them. The policy uses the keys:
@@ -3150,8 +3150,9 @@ ex.:
 </action_menu_actions>
 ```
 
-Migration: an action defined as a plain command string accepts no link arguments from
-Thruk 3.34 on. Define the action as a named block with `cmd` and the argument keys to
+Migration: this is a breaking change. From Thruk 3.36 on, an action defined as a plain
+command string accepts no link arguments. Thruk 3.36 is the first release with this
+default. Define the action as a named block with `cmd` and the argument keys to
 restore link arguments. Review which actions must pass browser input and set the
 `roles`, `users`, `groups`, argument count and `arg_pattern` keys accordingly.
 

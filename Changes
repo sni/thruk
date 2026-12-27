@@ -8,6 +8,9 @@ next:
           - reject invalid login names before they are used or written to the logfile
           - teams: fix services of one permission being granted on the hosts of other permissions
           - check command_disabled / command_enabled for rest commands without number and for remote.cgi commands
+          - breaking change: reject browser supplied link arguments in server actions by default (GHSA-v3fx-r3rm-5v5h)
+            migrate actions that need link arguments to named action_menu_actions blocks with explicit max_args.
+            review the argument validation and access restrictions of configured server actions.
           - Node-Control:
             - reject shell metacharacters in federation-derived site names
             - sanitize version and site names (GHSA-w48g-g27m-9hmq)
