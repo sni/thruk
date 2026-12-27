@@ -2423,6 +2423,7 @@ t/900-javascript_utils.t
 t/910-action-menu-panorama.t
 t/ci/thruk_local.conf
 t/data/800-plugins/01-css.t
+t/data/action_menu_policy.conf
 t/data/agent_configs/thruk.conf
 t/data/agent_configs/thruk_local.conf
 t/data/agents_scalar_list/thruk.conf

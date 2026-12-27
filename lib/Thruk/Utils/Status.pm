@@ -2286,11 +2286,45 @@ sub get_service_matrix {
 
 ##############################################
 
+=head2 _action_menu_policy
+
+  _action_menu_policy($action_config)
+
+returns the server-side policy for a configured server action as a hash.
+
+action_menu_actions values may be a plain command string or a hash with the
+keys cmd, roles, min_args, max_args, arg_pattern and required.
+
+a plain command string carries no argument policy. the action then accepts no
+link arguments and does not require an object.
+
+=cut
+sub _action_menu_policy {
+    my($cfg) = @_;
+    my %policy;
+    if(ref $cfg eq 'HASH') {
+        $policy{cmd}         = $cfg->{'cmd'};
+        $policy{roles}       = $cfg->{'roles'};
+        $policy{min_args}    = $cfg->{'min_args'};
+        $policy{max_args}    = $cfg->{'max_args'};
+        $policy{arg_pattern} = $cfg->{'arg_pattern'};
+        $policy{required}    = $cfg->{'required'};
+    } else {
+        $policy{cmd} = $cfg;
+    }
+    return(\%policy);
+}
+
 =head2 serveraction
 
   serveraction($c)
 
 run server action from custom action menu
+
+The configured command, the allowed roles, the accepted link arguments and the
+required object context are taken from the server-side action_menu_actions
+policy. Link arguments and object context supplied by the browser are
+validated against that policy.
 
 =cut
 sub serveraction {
@@ -2314,13 +2348,41 @@ sub serveraction {
     _debug('running server action: '.$action.' for user '.$c->stash->{'remote_user'});
 
     my @args = map { Thruk::Utils::Encode::decode_any(uri_unescape($_)) } (split(/\//mx, $action));
-    $action = shift @args;
+    $action  = shift @args;
     if(!defined $c->config->{'action_menu_actions'}->{$action}) {
         return(1, 'custom action '.$action.' is not defined');
     }
+    my $policy = _action_menu_policy($c->config->{'action_menu_actions'}->{$action});
+    return(1, 'custom action '.$action.' is missing the cmd key') unless defined $policy->{cmd};
+
+    # a valid csrf token and write access do not grant access to a restricted
+    # action. the user must have the role the action requires.
+    if(defined $policy->{roles} && !$c->check_user_roles($policy->{roles})) {
+        return(1, 'permission denied for action '.$action);
+    }
+
+    # link arguments are opt-in. the action must allow them with max_args and
+    # may require them with min_args. a browser can always add or remove link
+    # arguments, so the server controls the count.
+    if(@args > 0 && !defined $policy->{max_args}) {
+        return(1, 'link arguments are not allowed for action '.$action);
+    }
+    if(defined $policy->{max_args} && @args > $policy->{max_args}) {
+        return(1, 'too many arguments for action '.$action);
+    }
+    if(defined $policy->{min_args} && @args < $policy->{min_args}) {
+        return(1, 'too few arguments for action '.$action);
+    }
+
+    # the server decides whether the action needs an object. a browser can omit
+    # the host or service parameter.
+    if($policy->{required}) {
+        return(1, 'invalid request') if defined $service && !defined $host;
+        return(1, 'action '.$action.' requires a host or service') unless $host || $service;
+    }
 
     # tokenize cmd
-    my @cmdline = split(/"?((?<!")\S+(?<!")|[^"]+)"?\s*/mx, $c->config->{'action_menu_actions'}->{$action});
+    my @cmdline = split(/"?((?<!")\S+(?<!")|[^"]+)"?\s*/mx, $policy->{cmd});
     @cmdline = grep{$_ ne ''}@cmdline;
     my $cmd = shift @cmdline;
     # expand ~ in $cmd
@@ -2365,6 +2427,15 @@ sub serveraction {
     for my $arg (@args) {
         my $rc;
         ($arg, $rc) = $c->db->replace_macros($arg, {}, $link_macros);
+        # the final value of an argument must match the pattern over the whole
+        # value. a macro expansion is checked the same way as a literal link
+        # value. \A and \z are added because /m would let an anchored pattern
+        # match a single line of a multiline value.
+        ## no critic (RegularExpressions::RequireExtendedFormatting, RegularExpressions::RequireLineBoundaryMatching)
+        if(defined $policy->{arg_pattern} && $arg !~ m/\A(?:$policy->{arg_pattern})\z/) {
+            return(1, 'invalid argument for action '.$action);
+        }
+        ## use critic (RegularExpressions::RequireExtendedFormatting, RegularExpressions::RequireLineBoundaryMatching)
     }
     _debug('parsed cmd line: '.$cmd.' "'.(join('" "', @cmdline)).'"');
 

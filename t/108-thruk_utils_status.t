@@ -5,7 +5,7 @@ use File::Temp qw/tempdir/;
 use Test::More;
 use utf8;
 
-plan tests => 127;
+plan tests => 163;
 
 BEGIN {
     use lib('t');
@@ -91,7 +91,8 @@ my $c = TestUtils::get_c();
         $link   //= 'server://regtest/%24USER1%24/%24SNMPCOMMUNITY%24/%24USER2%24/%24PEERONLYCOMMUNITY%24/%24HOSTNAME%24/plain/%24SELECTED_HOSTS%24';
         # configured cmdline args expand resource macros, link args must not.
         # the default link args also carry peer-only and a caller-provided macro.
-        $c->config->{'action_menu_actions'}  = { 'regtest' => $action };
+        # the action allows its link arguments explicitly (max_args 7).
+        $c->config->{'action_menu_actions'}  = { 'regtest' => { 'cmd' => $action, 'max_args' => 7 } };
         $c->req->parameters->{'link'}        = $link;
         $c->req->parameters->{'host'}        = $host;
         @ran                                 = ();
@@ -139,6 +140,148 @@ my $c = TestUtils::get_c();
         "/bin/echo cfg=\$DASHBOARD_ID\$ \$DASHBOARD_ICON\$ \$HOSTNAME\$",
         'server://regtest/%24DASHBOARD_ID%24/%24DASHBOARD_ICON%24/%24HOSTNAME%24');
     is($got->[4].' '.$got->[5].' '.$got->[6], '$DASHBOARD_ID$ $DASHBOARD_ICON$ web01', 'link argument stays literal without the request parameter');
+}
+
+# the server controls which actions a user may run and which arguments they
+# accept. link arguments are opt-in, the argument count and value are checked,
+# and a valid csrf token and write access alone do not grant a restricted
+# action (GHSA-v3fx-r3rm-5v5h)
+{
+    no warnings qw/once redefine/;
+    local *Thruk::Utils::check_csrf = sub { return 1; };
+
+    my $has_admin = 0;
+    local *Thruk::Context::check_user_roles = sub {
+        my($c, $roles) = @_;
+        return 1 if $has_admin && $roles eq 'admin';
+        return 0; # read only and all other roles are denied
+    };
+
+    my @ran;
+    local *Thruk::Utils::IO::cmd = sub {
+        my($cmd, $options) = @_;
+        push @ran, @{$cmd};
+        return(0, '');
+    };
+    local *Thruk::Backend::Manager::get_hosts = sub {
+        my($self, $opt, $filter) = @_;
+        my $name = $filter->[-1]->{'name'};
+        return([ { 'name' => $name, 'state' => 0 } ]);
+    };
+    local *Thruk::Backend::Manager::get_services = sub {
+        my($self, $opt, $filter) = @_;
+        my $host = $filter->[-1]->{'host_name'};
+        my $desc = $filter->[-1]->{'description'};
+        return([ { 'name' => $host, 'description' => $desc, 'state' => 0 } ]);
+    };
+
+    $c->config->{'action_menu_actions'} = {
+        # a plain string carries no argument policy
+        'noargs'     => '/bin/true',
+        # accepts one link argument
+        'note'       => { 'cmd' => '/bin/echo note', 'max_args' => 1 },
+        # needs exactly one link argument
+        'note2'      => { 'cmd' => '/bin/echo two', 'min_args' => 1, 'max_args' => 1 },
+        # accepts one link argument that must match the pattern
+        'note3'      => { 'cmd' => '/bin/echo pattern', 'max_args' => 1, 'arg_pattern' => '^[a-z]+$' },
+        # needs the admin role
+        'restricted' => { 'cmd' => '/bin/echo restricted', 'roles' => 'admin' },
+        # accepts one link argument and needs a host or service
+        'badargs'    => { 'cmd' => '/bin/echo bad', 'max_args' => 1, 'required' => 1 },
+    };
+
+    my $run = sub {
+        my($link, %params) = @_;
+        # clear the object and request macro parameters, then apply the request
+        $c->req->parameters->{$_} = delete $params{$_} for qw/host service icon dashboard/;
+        $c->req->parameters->{'link'} = $link;
+        @ran = ();
+        my($rc, $msg) = Thruk::Utils::Status::serveraction($c);
+        return($rc, $msg, \@ran);
+    };
+
+    # a plain-string action accepts no link argument (secure default)
+    my($rc, $msg, $got) = $run->('server://noargs/extra');
+    is($rc, 1, 'a plain-string action rejects a link argument');
+    like($msg, qr/not\ allowed\ for\ action\ noargs/mx, 'the denial reports that link arguments are not allowed');
+    is(0, scalar @{$got}, 'the command did not run');
+
+    # ... and runs without a link argument
+    ($rc, $msg, $got) = $run->('server://noargs');
+    is($rc, 0, 'the plain-string action runs without a link argument');
+    is_deeply($got, [ '/bin/true' ], 'no argument is passed');
+
+    # an action that allows one link argument accepts a legitimate argument
+    ($rc, $msg, $got) = $run->('server://note/a');
+    is($rc, 0, 'an action with one allowed argument ran');
+    is_deeply($got, [ '/bin/echo', 'note', 'a' ], 'the single allowed argument is passed through');
+
+    # ... but a second link argument is rejected before the command runs
+    ($rc, $msg, $got) = $run->('server://note/a/b');
+    is($rc, 1, 'a second link argument is rejected');
+    like($msg, qr/too\ many\ arguments/mx, 'the rejection reports too many arguments');
+    is(0, scalar @{$got}, 'the command did not run');
+
+    # an action that requires one link argument is refused when the argument is missing
+    ($rc, $msg, $got) = $run->('server://note2');
+    is($rc, 1, 'a required argument that is missing is rejected');
+    like($msg, qr/too\ few\ arguments/mx, 'the rejection reports too few arguments');
+    is(0, scalar @{$got}, 'the command did not run');
+
+    # ... and runs once the argument is present
+    ($rc, $msg, $got) = $run->('server://note2/a');
+    is($rc, 0, 'the action with the required argument ran');
+    is_deeply($got, [ '/bin/echo', 'two', 'a' ], 'the required argument is passed through');
+
+    # a disallowed argument value is rejected
+    ($rc, $msg, $got) = $run->('server://note3/BAD!');
+    is($rc, 1, 'a disallowed argument value is rejected');
+    like($msg, qr/invalid\ argument\ for\ action\ note3/mx, 'the rejection reports an invalid argument');
+    is(0, scalar @{$got}, 'the command did not run');
+
+    # ... an allowed argument value runs
+    ($rc, $msg, $got) = $run->('server://note3/ok');
+    is($rc, 0, 'an allowed argument value ran');
+
+    # the value check runs on the macro-expanded value, not the literal link
+    ($rc, $msg, $got) = $run->('server://note3/%24DASHBOARD_ICON%24', icon => 'BAD!');
+    is($rc, 1, 'a macro that expands to a disallowed value is rejected');
+    like($msg, qr/invalid\ argument\ for\ action\ note3/mx, 'the macro expansion is checked');
+    is(0, scalar @{$got}, 'the command did not run');
+    ($rc, $msg, $got) = $run->('server://note3/%24DASHBOARD_ICON%24', icon => 'ok');
+    is($rc, 0, 'a macro that expands to an allowed value ran');
+
+    # the pattern matches the whole value, not a single line. a multiline value
+    # that only matches line by line is rejected.
+    ($rc, $msg, $got) = $run->('server://note3/ok%0aBAD');
+    is($rc, 1, 'a multiline literal value is rejected');
+    like($msg, qr/invalid\ argument\ for\ action\ note3/mx, 'the multiline literal is checked');
+    is(0, scalar @{$got}, 'the multiline literal never reached the command');
+    ($rc, $msg, $got) = $run->('server://note3/%24DASHBOARD_ICON%24', icon => "ok\nBAD");
+    is($rc, 1, 'a multiline macro-expanded value is rejected');
+    is(0, scalar @{$got}, 'the multiline macro expansion never reached the command');
+
+    # a restricted action needs the configured role even with a valid csrf token
+    ($rc, $msg, $got) = $run->('server://restricted');
+    is($rc, 1, 'a restricted action is denied without the role');
+    like($msg, qr/permission\ denied\ for\ action\ restricted/mx, 'the denial reports permission denied');
+    is(0, scalar @{$got}, 'the restricted command did not run');
+
+    # ... and runs once the user has the required role
+    $has_admin = 1;
+    ($rc, $msg, $got) = $run->('server://restricted');
+    is($rc, 0, 'the restricted action runs with the role');
+
+    # an action that needs an object is denied when the browser omits the host
+    $has_admin = 0;
+    ($rc, $msg, $got) = $run->('server://badargs/x');
+    is($rc, 1, 'an action needing an object is denied without host or service');
+    like($msg, qr/requires\ a\ host\ or\ service/mx, 'the denial reports the missing object');
+
+    # ... and runs once the object is present
+    ($rc, $msg, $got) = $run->('server://badargs/x', host => 'web01');
+    is($rc, 0, 'the action needing an object runs with the host');
+    is_deeply($got, [ '/bin/echo', 'bad', 'x' ], 'the argument is passed with the object');
 }
 
 my $query = "name = 'test'";

@@ -3098,6 +3098,54 @@ ex.:
 </action_menu_actions>
 ```
 
+### Server Action Policy
+
+<Badge type="tip" text="New in Thruk 3.34" />
+The server decides which actions a user may run and which link arguments an
+action accepts. An action accepts link arguments only when the policy allows
+them. The policy uses the keys:
+
+- `cmd`         (required): the full path command and its configured arguments.
+- `roles`       (optional): the role that the user must have. When the user does not
+  have the role, the action is refused.
+- `min_args`    (optional): the minimum number of link arguments. The action is
+  refused when the link provides fewer arguments.
+- `max_args`    (optional): the maximum number of link arguments. The action is
+  refused when the link provides more arguments.
+- `arg_pattern` (optional): a regular expression. The action is refused when the
+  final value of a link argument does not match it. The pattern must match the
+  complete value, a multiline value is refused unless the pattern matches it
+  as a whole. The value is checked after macro expansion.
+- `required`    (optional): set to `1` when the action needs a host or service. The
+  action is refused when the request does not provide the object.
+
+A plain command string carries no argument policy. The action then accepts no link
+arguments and does not require an object. Define the action as a named block to allow
+link arguments or to add restrictions.
+
+ex.:
+
+```apache
+<action_menu_actions>
+  example = /usr/local/bin/sample.sh $HOSTNAME$ $SERVICEDESC$ $USER20$
+</action_menu_actions>
+# only the admin role may run this, it needs one link argument, the argument must
+# match the pattern and the request must provide the object
+<action_menu_actions restart>
+  cmd         = /usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$
+  roles       = admin
+  min_args    = 1
+  max_args    = 1
+  arg_pattern = ^[a-z0-9_]+$
+  required    = 1
+</action_menu_actions>
+```
+
+Migration: an action defined as a plain command string accepts no link arguments from
+Thruk 3.34 on. Define the action as a named block with `cmd` and the argument keys to
+restore link arguments. Review which actions must pass browser input and set the
+`roles`, argument count and `arg_pattern` keys accordingly.
+
 ## Icinga Settings
 
 ### enable_icinga_features

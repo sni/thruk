@@ -71,4 +71,12 @@ $r = TestUtils::test_page(
 $data = decode_json($r->{'content'});
 is($data->{'rc'}, 0, 'restart server action succeeded');
 
+# an action that allows no link arguments must refuse an argument from the browser
+$r = TestUtils::test_page(
+    'url'  => '/thruk/cgi-bin/status.cgi?serveraction=1&json=1',
+    'post' => { 'link' => 'server://showcase_restart/extra', 'host' => $host, 'service' => $service },
+);
+$data = decode_json($r->{'content'});
+isnt($data->{'rc'}, 0, 'a link argument for an action without arguments is refused');
+
 done_testing();

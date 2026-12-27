@@ -30,12 +30,17 @@ For details about where to set the link, see [configuration](configuration.html#
     server://*scriptname*/argument1/argument2/...
 ```
 
-To make this work, you need to define that `scriptname` in your thruk_local.conf:
+To make this work, you need to define that `scriptname` in your thruk_local.conf.
+The action must allow the link arguments it takes with the policy keys:
 
 ```
-  <action_menu_actions>
-      scriptname   = /usr/local/bin/sample.sh $HOSTNAME$ $SERVICEDESC$
-  </action_menu_actions>
+<action_menu_actions>
+  refresh = /usr/local/bin/refresh.sh $HOSTNAME$
+</action_menu_actions>
+<action_menu_actions scriptname>
+  cmd      = /usr/local/bin/sample.sh $HOSTNAME$ $SERVICEDESC$
+  max_args = 2
+</action_menu_actions>
 ```
 
 When someone clicks the link, Thruk runs `sample.sh` like this:
@@ -46,6 +51,11 @@ When someone clicks the link, Thruk runs `sample.sh` like this:
 
 Thruk takes the complete command line from `thruk_local.conf` and replaces all
 available macros. Then it adds the arguments from the link configuration.
+
+Thruk accepts link arguments only when the action allows them. Define the action
+as a named block with the policy keys to allow or restrict link arguments. See
+the [Server Action Policy](configuration.html#server-action-policy) section of the
+configuration documentation.
 
 ## Macros
 
@@ -78,6 +88,28 @@ The output can contain HTML, which Thruk renders.
 ### Authorization / Security
 
 Thruk runs the script if the user has access to the given host and service.
+Every non-read-only user may run a configured action unless the policy restricts
+it. A plain command string accepts no link arguments.
+
+To restrict an action, define it as a named block with the policy keys
+`cmd`, `roles`, `min_args`, `max_args`, `arg_pattern` and `required`. Thruk
+enforces the policy before the command runs. The user must have the role from
+`roles`. The link may contain at least `min_args` and at most `max_args`
+arguments. The final value of each argument must match `arg_pattern`. The
+request must provide the object when `required` is set.
+
+```
+<action_menu_actions>
+  note = /usr/local/bin/note.sh $HOSTNAME$ $SERVICEDESC$
+</action_menu_actions>
+<action_menu_actions restart_service>
+  cmd      = /usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$
+  roles    = admin
+  max_args = 0
+  required = 1
+</action_menu_actions>
+```
+
 Before running critical scripts, check `$REMOTE_USER` or `$REMOTE_USER_GROUPS`, or both.
 You can trust macros in the configured command line and the REMOTE_USER variables.
 Treat URL-supplied variables as unsafe: users can forge them.

@@ -91,6 +91,25 @@ if(!$@) {
 
 ####################################################
 {
+    # a server action can be a plain command string or a named block with the
+    # policy keys cmd, roles, max_args and required (GHSA-v3fx-r3rm-5v5h)
+    my $config = Thruk::Config::set_config_env('t/data/action_menu_policy.conf');
+    my $expected_actions = {
+        'example'         => '/usr/local/bin/sample.sh $HOSTNAME$ $SERVICEDESC$',
+        'restart_service' => {
+            'cmd'         => '/usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$',
+            'roles'       => 'admin',
+            'min_args'    => '1',
+            'max_args'    => '1',
+            'arg_pattern' => '^[a-z0-9_]+$',
+            'required'    => '1',
+        },
+    };
+    is_deeply($config->{'action_menu_actions'}, $expected_actions, "parsing the server action policy from a named block");
+};
+
+####################################################
+{
     local $ENV{'THRUK_CONFIG'} = 't/data/scalar_values';
     my $config = Thruk::Config::set_config_env();
     ok($config, "parsed config from ".$ENV{'THRUK_CONFIG'});
