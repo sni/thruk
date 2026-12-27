@@ -28,6 +28,14 @@ This is a web interface written in perl (using the Plack framework not Catalyst)
 - prefer existing helper functions over adding new ones
 - new actions implemented must use the REST API
 
+## Changelog
+
+- Add an entry in `Changes` for every GitHub issue fix, security advisory fix, and other significant user-facing change. Include each applicable issue number or advisory ID.
+- Use the `next:` section. Create it if it is missing.
+- Choose optional appropriate category, usually the plugin name or `Security`.
+- Focus on what changes for users.
+- Keep each entry to one line when possible.
+
 ## Testing
 
 ### When to write a test
