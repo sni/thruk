@@ -2293,7 +2293,10 @@ sub get_service_matrix {
 returns the server-side policy for a configured server action as a hash.
 
 action_menu_actions values may be a plain command string or a hash with the
-keys cmd, roles, min_args, max_args, arg_pattern and required.
+keys cmd, roles, users, groups, min_args, max_args, arg_pattern and required.
+
+users and groups are comma separated lists. the users and groups check is
+optional. the roles check is optional as well. every set check must pass.
 
 a plain command string carries no argument policy. the action then accepts no
 link arguments and does not require an object.
@@ -2305,6 +2308,8 @@ sub _action_menu_policy {
     if(ref $cfg eq 'HASH') {
         $policy{cmd}         = $cfg->{'cmd'};
         $policy{roles}       = $cfg->{'roles'};
+        $policy{users}       = Thruk::Base::comma_separated_list($cfg->{'users'}) if defined $cfg->{'users'};
+        $policy{groups}      = Thruk::Base::comma_separated_list($cfg->{'groups'}) if defined $cfg->{'groups'};
         $policy{min_args}    = $cfg->{'min_args'};
         $policy{max_args}    = $cfg->{'max_args'};
         $policy{arg_pattern} = $cfg->{'arg_pattern'};
@@ -2359,6 +2364,20 @@ sub serveraction {
     # action. the user must have the role the action requires.
     if(defined $policy->{roles} && !$c->check_user_roles($policy->{roles})) {
         return(1, 'permission denied for action '.$action);
+    }
+
+    # the users and groups checks are alternatives. a match in either one is
+    # enough. the checks use the authenticated user, a browser can not change
+    # the values.
+    if(defined $policy->{users} || defined $policy->{groups}) {
+        my $user = $c->stash->{'remote_user'};
+        my $match = 0;
+        $match++ if defined $policy->{users} && defined $user
+            && grep {$_ eq $user} @{$policy->{users}};
+        # has_group() requires all groups of an array, check each group
+        $match++ if defined $policy->{groups} && defined $c->user
+            && grep { $c->user->has_group($_) } @{$policy->{groups}};
+        return(1, 'permission denied for action '.$action) unless $match;
     }
 
     # link arguments are opt-in. the action must allow them with max_args and

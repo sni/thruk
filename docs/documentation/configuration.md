@@ -3108,6 +3108,10 @@ them. The policy uses the keys:
 - `cmd`         (required): the full path command and its configured arguments.
 - `roles`       (optional): the role that the user must have. When the user does not
   have the role, the action is refused.
+- `users`       (optional): a comma separated list of users. The user must be one of
+  the listed users.
+- `groups`      (optional): a comma separated list of contact groups. The user must be
+  a member of at least one of the listed groups.
 - `min_args`    (optional): the minimum number of link arguments. The action is
   refused when the link provides fewer arguments.
 - `max_args`    (optional): the maximum number of link arguments. The action is
@@ -3119,6 +3123,10 @@ them. The policy uses the keys:
 - `required`    (optional): set to `1` when the action needs a host or service. The
   action is refused when the request does not provide the object.
 
+The `users` and `groups` checks use the authenticated user. A match in either
+list is enough when both are set. The checks use the server-side identity.
+The `roles` check stays a separate condition when it is set.
+
 A plain command string carries no argument policy. The action then accepts no link
 arguments and does not require an object. Define the action as a named block to allow
 link arguments or to add restrictions.
@@ -3129,11 +3137,12 @@ ex.:
 <action_menu_actions>
   example = /usr/local/bin/sample.sh $HOSTNAME$ $SERVICEDESC$ $USER20$
 </action_menu_actions>
-# only the admin role may run this, it needs one link argument, the argument must
-# match the pattern and the request must provide the object
+# only alice or a member of Admins may run this, it needs one link argument, the
+# argument must match the pattern and the request must provide the object
 <action_menu_actions restart>
   cmd         = /usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$
-  roles       = admin
+  users       = alice
+  groups      = Admins
   min_args    = 1
   max_args    = 1
   arg_pattern = ^[a-z0-9_]+$
@@ -3144,7 +3153,12 @@ ex.:
 Migration: an action defined as a plain command string accepts no link arguments from
 Thruk 3.34 on. Define the action as a named block with `cmd` and the argument keys to
 restore link arguments. Review which actions must pass browser input and set the
-`roles`, argument count and `arg_pattern` keys accordingly.
+`roles`, `users`, `groups`, argument count and `arg_pattern` keys accordingly.
+
+Actions that check users or groups with the `action_wrapper` script from the examples
+folder can move the check into the policy with the `users` and `groups` keys. The
+`action_wrapper` script keeps working, it also provides a timeout that the policy
+does not replace.
 
 ## Icinga Settings
 

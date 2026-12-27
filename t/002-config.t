@@ -99,6 +99,8 @@ if(!$@) {
         'restart_service' => {
             'cmd'         => '/usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$',
             'roles'       => 'admin',
+            'users'       => 'alice, bob',
+            'groups'      => 'Admins, Operators',
             'min_args'    => '1',
             'max_args'    => '1',
             'arg_pattern' => '^[a-z0-9_]+$',

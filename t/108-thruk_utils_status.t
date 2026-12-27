@@ -5,7 +5,7 @@ use File::Temp qw/tempdir/;
 use Test::More;
 use utf8;
 
-plan tests => 163;
+plan tests => 176;
 
 BEGIN {
     use lib('t');
@@ -188,7 +188,24 @@ my $c = TestUtils::get_c();
         'restricted' => { 'cmd' => '/bin/echo restricted', 'roles' => 'admin' },
         # accepts one link argument and needs a host or service
         'badargs'    => { 'cmd' => '/bin/echo bad', 'max_args' => 1, 'required' => 1 },
+        # a permitted user
+        'userok'     => { 'cmd' => '/bin/echo userok', 'users' => 'thrukadmin, other' },
+        # the user is not listed
+        'userbad'    => { 'cmd' => '/bin/echo userbad', 'users' => 'alice, bob' },
+        # membership in any listed group is enough
+        'groupok'    => { 'cmd' => '/bin/echo groupok', 'groups' => 'Nobody, Admins' },
+        # the user is in none of the listed groups
+        'groupbad'   => { 'cmd' => '/bin/echo groupbad', 'groups' => 'Nobody, Operators' },
+        # user and group are alternatives, a match in either one is enough
+        'bothgrp'    => { 'cmd' => '/bin/echo bothgrp', 'users' => 'alice', 'groups' => 'Admins' },
+        'bothusr'    => { 'cmd' => '/bin/echo bothusr', 'users' => 'thrukadmin', 'groups' => 'Nobody' },
+        # a role stays an additional mandatory condition
+        'roleuser'   => { 'cmd' => '/bin/echo roleuser', 'roles' => 'admin', 'users' => 'thrukadmin' },
+        'roleuserbad'=> { 'cmd' => '/bin/echo roleuserbad', 'roles' => 'admin', 'users' => 'alice' },
     };
+
+    my $user_obj = $c->user;
+    local $user_obj->{'groups'} = [ 'Admins' ];
 
     my $run = sub {
         my($link, %params) = @_;
@@ -282,6 +299,42 @@ my $c = TestUtils::get_c();
     ($rc, $msg, $got) = $run->('server://badargs/x', host => 'web01');
     is($rc, 0, 'the action needing an object runs with the host');
     is_deeply($got, [ '/bin/echo', 'bad', 'x' ], 'the argument is passed with the object');
+
+    # the authenticated user can run the action for the permitted users
+    ($rc, $msg, $got) = $run->('server://userok');
+    is($rc, 0, 'the action runs for a permitted user');
+    is_deeply($got, [ '/bin/echo', 'userok' ], 'the permitted user command ran');
+
+    # a user that is not listed is refused
+    ($rc, $msg, $got) = $run->('server://userbad');
+    is($rc, 1, 'an action for other users is refused');
+    is(0, scalar @{$got}, 'the denied user command did not run');
+
+    # a user that is not in the listed groups is refused
+    ($rc, $msg, $got) = $run->('server://groupbad');
+    is($rc, 1, 'an action for other groups is refused');
+    is(0, scalar @{$got}, 'the denied group command did not run');
+
+    # membership in any listed group is enough
+    ($rc, $msg, $got) = $run->('server://groupok');
+    is($rc, 0, 'the action runs for a user in a listed group');
+
+    # a match in the users or the groups list is enough
+    ($rc, $msg, $got) = $run->('server://bothgrp');
+    is($rc, 0, 'a group match qualifies when the user is not listed');
+    ($rc, $msg, $got) = $run->('server://bothusr');
+    is($rc, 0, 'a user match qualifies when the user is not in the listed group');
+
+    # a role stays an additional mandatory condition
+    ($rc, $msg, $got) = $run->('server://roleuser');
+    is($rc, 1, 'a permitted user is refused without the required role');
+    is(0, scalar @{$got}, 'the denied command did not run');
+    $has_admin = 1;
+    ($rc, $msg, $got) = $run->('server://roleuser');
+    is($rc, 0, 'the action runs with the role and the permitted user');
+    $has_admin = 0;
+    ($rc, $msg, $got) = $run->('server://roleuserbad');
+    is($rc, 1, 'a user without the role is refused even without a user match');
 }
 
 my $query = "name = 'test'";

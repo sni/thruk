@@ -92,11 +92,14 @@ Every non-read-only user may run a configured action unless the policy restricts
 it. A plain command string accepts no link arguments.
 
 To restrict an action, define it as a named block with the policy keys
-`cmd`, `roles`, `min_args`, `max_args`, `arg_pattern` and `required`. Thruk
-enforces the policy before the command runs. The user must have the role from
-`roles`. The link may contain at least `min_args` and at most `max_args`
-arguments. The final value of each argument must match `arg_pattern`. The
-request must provide the object when `required` is set.
+`cmd`, `roles`, `users`, `groups`, `min_args`, `max_args`, `arg_pattern` and
+`required`. Thruk enforces the policy before the command runs. The user must
+have the role from `roles`. When `users` or `groups` is set, the authenticated
+user must be one of the listed users or a member of at least one of the listed
+groups. A match in either list is enough when both are set. The link may
+contain at least `min_args` and at most `max_args` arguments. The final value
+of each argument must match `arg_pattern`. The request must provide the object
+when `required` is set.
 
 ```
 <action_menu_actions>
@@ -104,7 +107,8 @@ request must provide the object when `required` is set.
 </action_menu_actions>
 <action_menu_actions restart_service>
   cmd      = /usr/local/bin/restart.sh $HOSTNAME$ $SERVICEDESC$
-  roles    = admin
+  users    = omdadmin
+  groups   = Admins, Operators
   max_args = 0
   required = 1
 </action_menu_actions>
@@ -115,6 +119,8 @@ You can trust macros in the configured command line and the REMOTE_USER variable
 Treat URL-supplied variables as unsafe: users can forge them.
 
 You can use the `action_wrapper` script from the examples folder to check for valid users and groups.
+It also provides a timeout. The `users` and `groups` policy keys move the same check
+into the server action policy.
 
 ```
   <action_menu_actions>
