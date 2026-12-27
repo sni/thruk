@@ -2344,13 +2344,27 @@ sub serveraction {
         return(1, 'no such object') unless $obj;
     }
 
+    my $caller = {%{$macros}};
     %{$macros} = (%{$macros}, %{$c->db->get_macros({host => $obj, service => $service ? $obj : undef, filter_user => 0})});
     $macros->{'$REMOTE_USER$'}    = $c->stash->{'remote_user'};
     $macros->{'$DASHBOARD_ID$'}   = $c->req->parameters->{'dashboard'} if $c->req->parameters->{'dashboard'};
     $macros->{'$DASHBOARD_ICON$'} = $c->req->parameters->{'icon'}      if $c->req->parameters->{'icon'};
-    for my $arg (@cmdline, @args) {
+    for my $arg (@cmdline) {
         my $rc;
         ($arg, $rc) = $c->db->replace_macros($arg, {}, $macros);
+    }
+    # browser link args must not resolve resource-file values (GHSA-p8w9-5369-c6wj).
+    # skip_user omits local and peer resource macros. request and context macros
+    # are taken from their original sources so a resource-file entry with the
+    # same name can never be copied in.
+    my $link_macros = $c->db->get_macros({host => $obj, service => $service ? $obj : undef, skip_user => 1});
+    $link_macros->{'$REMOTE_USER$'}   = $c->stash->{'remote_user'};
+    $link_macros->{'$DASHBOARD_ID$'} = $c->req->parameters->{'dashboard'} if $c->req->parameters->{'dashboard'};
+    $link_macros->{'$DASHBOARD_ICON$'} = $c->req->parameters->{'icon'}   if $c->req->parameters->{'icon'};
+    %{$link_macros} = (%{$link_macros}, %{$caller});
+    for my $arg (@args) {
+        my $rc;
+        ($arg, $rc) = $c->db->replace_macros($arg, {}, $link_macros);
     }
     _debug('parsed cmd line: '.$cmd.' "'.(join('" "', @cmdline)).'"');
 

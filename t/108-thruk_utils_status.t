@@ -1,10 +1,11 @@
 use warnings;
 use strict;
 use Cpanel::JSON::XS ();
+use File::Temp qw/tempdir/;
 use Test::More;
 use utf8;
 
-plan tests => 106;
+plan tests => 127;
 
 BEGIN {
     use lib('t');
@@ -30,6 +31,114 @@ my $c = TestUtils::get_c();
     is_deeply([Thruk::Utils::Status::serveraction($c)], [1, 'permission denied for read only user'], 'read only users cannot run server actions');
     local *Thruk::Context::check_user_roles = sub { return 0; };
     is_deeply([Thruk::Utils::Status::serveraction($c)], [1, 'invalid request'], 'command users still require CSRF validation');
+}
+
+# resource file values must not reach user controlled link arguments (GHSA-p8w9-5369-c6wj)
+{
+    no warnings qw/once redefine/;
+    local *Thruk::Utils::check_csrf = sub { return 1; };
+    local *Thruk::Context::check_user_roles = sub { return 0; };
+
+    my $dir = tempdir(CLEANUP => 1);
+    my $local_res = $dir.'/local.res';
+    my $peer_res  = $dir.'/peer.res';
+    # $DASHBOARD_ID$ and $DASHBOARD_ICON$ are also supported request macros.
+    # entries with these names must not be copied into the link table
+    open(my $fh, '>', $local_res) or die($!);
+    print $fh '$USER1$ = user1-local'."\n";
+    print $fh '$SNMPCOMMUNITY$ = local-community'."\n";
+    print $fh '$DASHBOARD_ID$ = dash-secret'."\n";
+    print $fh '$DASHBOARD_ICON$ = icon-secret'."\n";
+    close($fh);
+    # peer resource file overrides the local keys and adds peer-only keys;
+    # a fix that only strips the local file would leak the peer-only keys
+    open($fh, '>', $peer_res) or die($!);
+    print $fh '$USER1$ = peer-override'."\n";
+    print $fh '$SNMPCOMMUNITY$ = peer-community'."\n";
+    print $fh '$USER2$ = peer-user2-secret'."\n";
+    print $fh '$PEERONLYCOMMUNITY$ = peer-only-secret'."\n";
+    close($fh);
+
+    my @ran;
+    local *Thruk::Utils::IO::cmd = sub {
+        my($cmd, $options) = @_;
+        push @ran, @{$cmd};
+        return(0, '');
+    };
+
+    my $peer = {
+        key            => 'b-peer',
+        name           => 'peer',
+        type           => 'livestatus',
+        resource_file  => $peer_res,
+    };
+    local *Thruk::Backend::Manager::get_peer_by_key = sub {
+        my($self, $key) = @_;
+        return($peer) if $key eq 'b-peer';
+    };
+    local *Thruk::Backend::Manager::get_hosts = sub {
+        my($self, $opt, $filter) = @_; # positional args like the real wrapper: 'filter', \@filter
+        my $name = $filter->[-1]->{'name'};
+        return([ { 'name' => $name, 'state' => 0, 'peer_key' => $name eq 'peerhost' ? 'b-peer' : undef } ]);
+    };
+
+    my $run_action = sub {
+        my($host, $action, $link) = @_;
+        # expand_user_macros = ALL is the strongest case: every resource macro is in the table
+        $c->config->{'expand_user_macros'}    = [ 'ALL' ];
+        $c->config->{'resource_file'}        = [$local_res];
+        $action //= "/bin/echo cfg=\$USER1\$ link=\$SNMPCOMMUNITY\$ \$HOSTNAME\$ plain";
+        $link   //= 'server://regtest/%24USER1%24/%24SNMPCOMMUNITY%24/%24USER2%24/%24PEERONLYCOMMUNITY%24/%24HOSTNAME%24/plain/%24SELECTED_HOSTS%24';
+        # configured cmdline args expand resource macros, link args must not.
+        # the default link args also carry peer-only and a caller-provided macro.
+        $c->config->{'action_menu_actions'}  = { 'regtest' => $action };
+        $c->req->parameters->{'link'}        = $link;
+        $c->req->parameters->{'host'}        = $host;
+        @ran                                 = ();
+        my($rc, $output) = Thruk::Utils::Status::serveraction($c, {'$SELECTED_HOSTS$' => 'sel'});
+        is_deeply([$rc, $output], [0, ''], 'action ran');
+        return(\@ran);
+    };
+
+    # local resource file
+    my $got = $run_action->('web01');
+    is($got->[1], 'cfg=user1-local',    'configured command line still expands numbered resource macros');
+    is($got->[2], 'link=local-community', 'configured command line still expands named resource macros');
+    is($got->[5], '$USER1$',            'link argument does not expand numbered resource macro');
+    is($got->[6], '$SNMPCOMMUNITY$',    'link argument does not expand named resource macro');
+    is($got->[9].' '.$got->[10], 'web01 plain', 'link argument keeps non-resource and plain values');
+    is($got->[11], 'sel',                'link argument keeps the caller-provided macro');
+
+    # host of a remote peer: the peer resource file values are isolated as well.
+    # $USER2$ and $PEERONLYCOMMUNITY$ exist only in the peer file, so a fix that
+    # strips only the local resource file would leak them here.
+    $got = $run_action->('peerhost');
+    is($got->[1], 'cfg=peer-override',   'configured command line still expands peer numbered resource macros');
+    is($got->[2], 'link=peer-community', 'configured command line still expands peer named resource macros');
+    is($got->[5], '$USER1$',             'peer: link argument does not expand numbered resource macro');
+    is($got->[6], '$SNMPCOMMUNITY$',     'peer: link argument does not expand named resource macro');
+    is($got->[7], '$USER2$',             'peer: link argument does not expand peer-only numbered resource macro');
+    is($got->[8], '$PEERONLYCOMMUNITY$', 'peer: link argument does not expand peer-only named resource macro');
+    is($got->[9].' '.$got->[10], 'peerhost plain', 'peer: link argument keeps non-resource and plain values');
+    is($got->[11], 'sel',                  'peer: link argument keeps the caller-provided macro');
+
+    # a resource entry with the name of a request macro must not reach link args.
+    # with the request parameter set, the link arg gets the request value.
+    $c->req->parameters->{'dashboard'} = 'dash01';
+    $c->req->parameters->{'icon'}      = 'icon01';
+    $got = $run_action->('web01',
+        "/bin/echo cfg=\$DASHBOARD_ID\$ \$DASHBOARD_ICON\$ \$HOSTNAME\$",
+        'server://regtest/%24DASHBOARD_ID%24/%24DASHBOARD_ICON%24/%24HOSTNAME%24');
+    is($got->[1].' '.$got->[2].' '.$got->[3], 'cfg=dash01 icon01 web01', 'configured command line keeps request values');
+    is($got->[4].' '.$got->[5].' '.$got->[6], 'dash01 icon01 web01', 'link argument uses the request value, not the resource value');
+
+    # without the request parameters, the link arg must stay literal (no resource copy)
+    delete $c->req->parameters->{'dashboard'};
+    delete $c->req->parameters->{'icon'};
+    $got = $run_action->('web01',
+        "/bin/echo cfg=\$DASHBOARD_ID\$ \$DASHBOARD_ICON\$ \$HOSTNAME\$",
+        'server://regtest/%24DASHBOARD_ID%24/%24DASHBOARD_ICON%24/%24HOSTNAME%24');
+    is($got->[4].' '.$got->[5].' '.$got->[6], '$DASHBOARD_ID$ $DASHBOARD_ICON$ web01', 'link argument stays literal without the request parameter');
 }
 
 my $query = "name = 'test'";
