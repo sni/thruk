@@ -94,6 +94,7 @@ for my $url (@{$pages}) {
 # set, a service downtime for every service of the host as well
 require Thruk::Utils::CLI::Downtimetask;
 my $c = TestUtils::get_c();
+my $encoded_host = Thruk::Utils::Encode::encode_utf8($host);
 for my $options ([1, 'all services option enabled'], [0, 'all services option disabled']) {
     my($hostserviceoptions, $desc) = @{$options};
     TestUtils::test_page(
@@ -103,7 +104,7 @@ for my $options ([1, 'all services option enabled'], [0, 'all services option di
               'type'      => 6,
               'recurring' => 'save',
               'target'    => 'host',
-              'host'      => Thruk::Utils::Encode::encode_utf8($host),
+              'host'      => $encoded_host,
               'comment'   => 'scheduler test',
               'send_type_1' => 'cust',
               'send_cust_1' => '* * * * *',
@@ -118,19 +119,16 @@ for my $options ([1, 'all services option enabled'], [0, 'all services option di
     local $ENV{'THRUK_TEST_NO_LOG'} = '';
     my($output, $rc) = Thruk::Utils::CLI::Downtimetask::_handle_file($c, '998');
     is($rc, 0, 'scheduler run succeeded: '.$desc);
-    # the command is only logged when the in-process user may send it; a
-    # read-only user leaves the log empty, so the shape checks are only valid then
-    if($ENV{'THRUK_TEST_NO_LOG'} =~ m/SCHEDULE_HOST\S*_DOWNTIME;/m) {
-        # icinga2 strips the host line and only logs the service line, so
-        # match both forms to keep the check core independent
-        like($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST\S*_DOWNTIME;\Q$host\E;/, 'host downtime scheduled: '.$desc);
+    SKIP: {
+        my $log = $ENV{'THRUK_TEST_NO_LOG'};
+        skip 'in-process backend did not log the command', 2 unless length $log;
+        # Icinga 2 logs only the service command when all services are selected.
+        like($log, qr/SCHEDULE_HOST\S*_DOWNTIME;\Q$encoded_host\E;/, 'host downtime scheduled: '.$desc);
         if($hostserviceoptions) {
-            like($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST_SVC_DOWNTIME;\Q$host\E;/, 'service downtime sent: '.$desc);
+            like($log, qr/SCHEDULE_HOST_SVC_DOWNTIME;\Q$encoded_host\E;/, 'service downtime sent: '.$desc);
         } else {
-            unlike($ENV{'THRUK_TEST_NO_LOG'}, qr/SCHEDULE_HOST_SVC_DOWNTIME;/, 'no service downtime sent: '.$desc);
+            unlike($log, qr/SCHEDULE_HOST_SVC_DOWNTIME;/, 'no service downtime sent: '.$desc);
         }
-    } else {
-        skip 'in-process backend did not log the command', 2;
     }
     TestUtils::test_page(
         'url'     => '/thruk/cgi-bin/extinfo.cgi',

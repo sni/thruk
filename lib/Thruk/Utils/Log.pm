@@ -235,6 +235,7 @@ sub _log {
         return if($lvl >= TRACE  && !Thruk::Base->trace());
     }
     if(defined $ENV{'THRUK_TEST_NO_LOG'}) {
+        utf8::encode($line) if utf8::is_utf8($line);
         $ENV{'THRUK_TEST_NO_LOG'} .= $line."\n";
         return;
     }
