@@ -81,9 +81,20 @@ sub index {
     }
 
     if($c->req->parameters->{'replacemacros'}) {
+        if($c->req->parameters->{'forward'}) {
+            # forwarding redirects the browser to the expanded target,
+            # so it needs the same CSRF protection as the plain request
+            return unless Thruk::Utils::check_csrf($c);
+        }
         my($rc, $data) = _replacemacros($c);
         if($c->req->parameters->{'forward'}) {
             if(!$rc) {
+                # the expanded target must be a local url or an absolute
+                # http(s) url, reject everything else (e.g. crafted schemes)
+                unless(Thruk::Utils::Filter::is_safe_redirect_url($data)) {
+                    $c->res->code(400);
+                    return $c->render(text => 'invalid redirect url');
+                }
                 return $c->redirect_to($data);
             }
             die("replacing macros failed");
@@ -1811,6 +1822,15 @@ sub _replacemacros {
     }
     my $obj = $objs->[0];
     return(1, 'no such object') unless $obj;
+
+    # apply the same custom variable, check command and peer address
+    # restrictions as the json and xls exports do
+    my $allowed               = $c->check_user_roles("admin");
+    my $allowed_list          = Thruk::Utils::get_exposed_custom_vars($c->config);
+    my $show_full_commandline = $c->config->{'show_full_commandline'};
+    my $has_conf_info         = $c->check_user_roles("authorized_for_configuration_information");
+    Thruk::Utils::fill_commands_cache($c);
+    Thruk::Utils::set_allowed_rows_data($obj, $allowed, $allowed_list, $show_full_commandline, $has_conf_info);
 
     if($c->req->parameters->{'dataJson'}) {
         my $new       =  {};

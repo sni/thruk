@@ -1594,7 +1594,8 @@ sub _set_host_macros {
     my $peer = defined $host->{'peer_key'} ? $self->get_peer_by_key($host->{'peer_key'}) : undef;
     if($peer) {
         $macros->{'$HOSTBACKENDNAME$'}    = (defined $peer->{'name'}) ? $peer->{'name'} : '';
-        $macros->{'$HOSTBACKENDADDRESS$'} = (defined $peer->{'addr'}) ? $peer->{'addr'} : '';
+        # strip userinfo so backend credentials are not exposed in macros
+        $macros->{'$HOSTBACKENDADDRESS$'} = (defined $peer->{'addr'}) ? Thruk::Utils::Filter::strip_uri_userinfo($peer->{'addr'}) : '';
         $macros->{'$HOSTBACKENDID$'}      = (defined $peer->{'key'})  ? $peer->{'key'}  : '';
     }
 
@@ -1643,7 +1644,8 @@ sub _set_service_macros {
     my $peer = defined $service->{'peer_key'} ? $self->get_peer_by_key($service->{'peer_key'}) : undef;
     if($peer) {
         $macros->{'$SERVICEBACKENDNAME$'}    = (defined $peer->{'name'}) ? $peer->{'name'} : '';
-        $macros->{'$SERVICEBACKENDADDRESS$'} = (defined $peer->{'addr'}) ? $peer->{'addr'} : '';
+        # strip userinfo so backend credentials are not exposed in macros
+        $macros->{'$SERVICEBACKENDADDRESS$'} = (defined $peer->{'addr'}) ? Thruk::Utils::Filter::strip_uri_userinfo($peer->{'addr'}) : '';
     }
 
     $macros->{'$LASTSERVICECHECK$'}       = $service->{'last_check'};

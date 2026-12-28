@@ -2387,6 +2387,7 @@ t/143-bookmark_href_xss.t
 t/144-livestatus_header_injection.t
 t/144-proxy_sandbox.t
 t/145-login_invalid_user_name.t
+t/146-status_replacemacros_redaction.t
 t/150-config-sitepanel.t
 t/200-view_Excel.t
 t/200-view_GD.t

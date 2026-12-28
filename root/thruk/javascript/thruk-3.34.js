@@ -6980,34 +6980,12 @@ function check_server_action(id, link, backend, host, service, server_action_url
             // no macros, no problems
             return;
         }
-        jQuery(link).bind("mouseover", function() {
-            if(!href.match(/\$/)) {
-                // no macros, no problems
-                return(true);
-            }
-            if(href.match(/^javascript:/)) {
-                // skip javascript links, they will be replace on click
-                return(true);
-            }
-            var urlArgs = {
-                forward:        1,
-                replacemacros:  1,
-                host:           host,
-                service:        service,
-                backend:        backend,
-                data:           href
-            };
-            link.setAttribute('href', url_prefix + 'cgi-bin/status.cgi?'+toQueryString(urlArgs));
-            return(true);
-        });
         jQuery(link).bind("click", function() {
             if(!href.match(/\$/)) {
                 // no macros, no problems
                 return(true);
             }
-            if(!href.match(/^javascript:/)) {
-                return(true);
-            }
+            // expand macros via POST, so the request is protected by the CSRF token
             jQuery.ajax({
                 url: url_prefix + 'cgi-bin/status.cgi?replacemacros=1',
                 data: {

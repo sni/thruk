@@ -106,6 +106,8 @@ next:
             - escape copy paste plugin output (GHSA-6j8m-f4xf-x9f4)
             - restrict graph file output to the local CLI and reject multiline authentication keys (GHSA-4j8r-rjqp-7557)
             - editor: restrict readonly and demo users from writing files (GHSA-rr8p-3425-w59m)
+            - status: hide unexposed custom variables, check command arguments and backend URI credentials in replacemacros (ANT-2026-RUITCS69)
+            - status: require a valid CSRF token and a local or absolute http(s) target for replacemacros forward=1
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)

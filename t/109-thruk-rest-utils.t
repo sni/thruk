@@ -4,8 +4,9 @@ use Cpanel::JSON::XS qw/decode_json/;
 use HTTP::Request ();
 use MIME::Base64 qw/encode_base64/;
 use Test::More;
+use Thruk::Utils::Filter ();
 
-plan tests => 41;
+plan tests => 42;
 
 BEGIN {
     use lib('t');
@@ -198,9 +199,22 @@ subtest 'Sites addresses do not expose URI credentials' => sub {
     );
     for my $test (@tests) {
         my($in, $want) = @{$test};
-        is(Thruk::Controller::rest_v1::_strip_uri_userinfo($in), $want, "strips userinfo from $in");
+        is(Thruk::Utils::Filter::strip_uri_userinfo($in), $want, "strips userinfo from $in");
     }
-    is(Thruk::Controller::rest_v1::_strip_uri_userinfo(undef), undef, 'undef stays undef');
+    is(Thruk::Utils::Filter::strip_uri_userinfo(undef), undef, 'undef stays undef');
+    done_testing();
+};
+
+subtest 'is_safe_redirect_url accepts local and http(s) targets' => sub {
+    is(Thruk::Utils::Filter::is_safe_redirect_url('https://site1.example/thruk/status.cgi?host=web01'), 1, 'absolute https url');
+    is(Thruk::Utils::Filter::is_safe_redirect_url('http://site1.example/thruk/status.cgi'),           1, 'absolute http url');
+    is(Thruk::Utils::Filter::is_safe_redirect_url('/thruk/cgi-bin/status.cgi?host=web01'),            1, 'absolute local path');
+    is(Thruk::Utils::Filter::is_safe_redirect_url('status.cgi?host=web01'),                           1, 'relative url');
+    ok(!defined(Thruk::Utils::Filter::is_safe_redirect_url('javascript:alert(1)')),        'javascript url rejected');
+    ok(!defined(Thruk::Utils::Filter::is_safe_redirect_url('data:text/html,<script>')),    'data url rejected');
+    ok(!defined(Thruk::Utils::Filter::is_safe_redirect_url("https://x.example/x\nlocation://x")), 'control char in target rejected');
+    ok(!defined(Thruk::Utils::Filter::is_safe_redirect_url(undef)),                        'undef rejected');
+    ok(!defined(Thruk::Utils::Filter::is_safe_redirect_url('')),                           'empty url rejected');
     done_testing();
 };
 

@@ -538,6 +538,39 @@ sub is_local_redirect {
 
 ########################################
 
+=head2 is_safe_redirect_url
+
+Returns true if the url is a local redirect target or an absolute http(s) url.
+
+=cut
+sub is_safe_redirect_url {
+    my($url) = @_;
+    return unless defined $url && !ref $url && length $url;
+    return if $url =~ m/[\x00-\x1f\x7f]/mx;
+    return(1) if is_local_redirect($url);
+    return(1) if $url =~ m{\Ahttps?://}imx;
+    return;
+}
+
+########################################
+
+=head2 strip_uri_userinfo
+
+    my $stripped = strip_uri_userinfo($uri)
+
+removes the userinfo (user:pass) part from a URI, returns $uri unchanged for
+non-URI strings like socket paths. undef stays undef.
+
+=cut
+sub strip_uri_userinfo {
+    my($uri) = @_;
+    return(undef) unless defined $uri;
+    $uri =~ s{^([A-Za-z][A-Za-z0-9+.\-]*://)[^@/]*@}{$1}mx;
+    return($uri);
+}
+
+########################################
+
 =head2 is_safe_bookmark_url
 
   is_safe_bookmark_url($url)

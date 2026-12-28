@@ -2577,15 +2577,6 @@ sub _rest_get_thruk_whoami {
 # lists configured backends
 register_rest_path_v1('GET', qr%^/sites?$%mx, \&_rest_get_sites);
 
-# strips userinfo (user:pass) from URIs so the /sites response does not
-# expose configured backend credentials
-sub _strip_uri_userinfo {
-    my($uri) = @_;
-    return(undef) unless defined $uri;
-    $uri =~ s{^([A-Za-z][A-Za-z0-9+.\-]*://)[^@/]*@}{$1}mx;
-    return($uri);
-}
-
 sub _rest_get_sites {
     my($c) = @_;
     my $data = [];
@@ -2596,7 +2587,7 @@ sub _rest_get_sites {
     Thruk::Action::AddDefaults::set_possible_backends($c, {});
     my $time = time();
     for my $key (@{$c->stash->{'backends'}}) {
-        my $addr  = _strip_uri_userinfo($c->stash->{'backend_detail'}->{$key}->{'addr'});
+        my $addr  = Thruk::Utils::Filter::strip_uri_userinfo($c->stash->{'backend_detail'}->{$key}->{'addr'});
         my $error = defined $c->stash->{'backend_detail'}->{$key}->{'last_error'} ? $c->stash->{'backend_detail'}->{$key}->{'last_error'} : '';
         chomp($error);
         my $peer = $c->db->get_peer_by_key($key);
@@ -2612,7 +2603,7 @@ sub _rest_get_sites {
             connected           => $error ? 0 : 1,
             federation_key      => $peer->{'fed_info'}->{'key'}     || [ $peer->{'key'} ],
             federation_name     => $peer->{'fed_info'}->{'name'}    || [ $peer->{'name'} ],
-            federation_addr     => [ map { _strip_uri_userinfo($_) } @{ $peer->{'fed_info'}->{'addr'}    || [ $peer->{'addr'} ] } ],
+            federation_addr     => [ map { Thruk::Utils::Filter::strip_uri_userinfo($_) } @{ $peer->{'fed_info'}->{'addr'}    || [ $peer->{'addr'} ] } ],
             federation_type     => $peer->{'fed_info'}->{'type'}    || [ $peer->{'type'} ],
             federation_version  => $peer->{'fed_info'}->{'version'} || [ $peer->{'version'} // Thruk::Config::get_thruk_version() ],
             localtime           => $time,
