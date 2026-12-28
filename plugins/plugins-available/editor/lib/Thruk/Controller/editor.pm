@@ -63,6 +63,10 @@ sub index {
     }
     elsif($action eq 'save_file') {
         return unless Thruk::Utils::check_csrf($c);
+        # read-only users (authorized_for_read_only, contacts without can_submit_commands) may not change files
+        if($c->check_user_roles('authorized_for_read_only') || $c->config->{'demo_mode'}) {
+            return $c->render(json => { data => "", "err" => "permission denied for read only user"});
+        }
         my $req_file = $c->req->parameters->{'file'};
         my($file, $edit, $files) = _get_file($edits, $req_file);
         if($file) {
