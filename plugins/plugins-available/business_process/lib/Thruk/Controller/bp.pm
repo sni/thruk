@@ -91,6 +91,8 @@ sub index {
     if( $c->check_user_roles( "authorized_for_business_processes")) {
         $allowed_for_edit = 1;
     }
+    # read-only users may view business processes but not change them
+    $allowed_for_edit = 0 if $c->check_user_roles("authorized_for_read_only");
     $c->stash->{allowed_for_edit} = $allowed_for_edit;
     $c->stash->{allowed_for_edit} = 0 if $c->req->parameters->{'readonly'};
     $c->stash->{allowed_for_edit} = 0 if $c->stash->{'read_only'};
