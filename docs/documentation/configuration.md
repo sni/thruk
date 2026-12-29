@@ -940,6 +940,19 @@ ex.:
 maximum_search_boxes = 9
 ```
 
+### search_result_max_width
+
+Maximum width of the search suggestions in (approximate) characters. The list
+grows with its content up to this limit, but never exceeds the browser window.
+Set to 0 to use the fixed default width.
+Defaults to 0.
+
+ex.:
+
+```apache
+search_result_max_width = 50
+```
+
 ### search_long_plugin_output
 
 Search long_plugin_output in default search, ex. from the side navigation.

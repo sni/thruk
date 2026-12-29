@@ -43,6 +43,7 @@
   var downtime_duration   = [% downtime_duration %];
   var has_debug_options   = [% has_debug_options %];
   var maximum_search_boxes = [% c.config.maximum_search_boxes %];
+  var search_result_max_width = [% c.config.search_result_max_width || 0 %];
   var escape_html_tags    = [% IF escape_html_tags %]true[% ELSE %]false[% END %];
   var is_executing_timeout = [% 1000 * c.config.is_executing_timeout %];
   var sort_options        = [% json_encode(data_sorted) %];
