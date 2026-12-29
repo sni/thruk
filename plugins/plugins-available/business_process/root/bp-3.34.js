@@ -70,7 +70,7 @@ function bp_refresh(bp_id, node_id, callback, refresh_only) {
             if(node_id == 'node1' && node) {
                 // first nodes name is linked to the bp name itself
                 var n = bp_get_node(node.id);
-                jQuery('#subtitle').html(n.label);
+                jQuery('#subtitle').text(n.label);
             }
         }
         if(callback) { callback(textStatus == 'success' ? true : false); }
@@ -819,6 +819,13 @@ function bp_menu_save() {
     }
 }
 
+/* url-encode a value for use in a link that is later inserted with jQuery.html();
+   encodeURIComponent leaves the single quote untouched, so also encode it (the href
+   attributes below are single-quoted) */
+function bp_url_arg(s) {
+    return encodeURIComponent(s).replace(/'/g, '%27');
+}
+
 /* set status data */
 function bp_update_status(evt, node) {
     if(node == null) {
@@ -841,7 +848,7 @@ function bp_update_status(evt, node) {
     if(status == 3) { statusName = 'UNKNOWN'; }
     if(status == 4) { statusName = 'PENDING'; }
     jQuery('#bp_status_status').html('<div class="badge '+statusName+'">'+statusName+'<\/div>');
-    jQuery('#bp_status_label').html(n.label);
+    jQuery('#bp_status_label').text(n.label);
 
     var status_text = n.status_text.replace(/\|.*$/g, '');
     if(n.id == "node1") {
@@ -925,24 +932,24 @@ function bp_update_status(evt, node) {
         }
         if(op != "=") {
             var filter = service.replace(/^(w|b):/, '');
-            link = "<a href='status.cgi?style=detail&dfl_s0_type=host&dfl_s0_op=%3D&dfl_s0_value="+host+"&dfl_s0_type=service&dfl_s0_op="+encodeURIComponent(op)+"&dfl_s0_value="+filter+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Service Details'><\/i><\/a>";
+            link = "<a href='status.cgi?style=detail&dfl_s0_type=host&dfl_s0_op=%3D&dfl_s0_value="+bp_url_arg(host)+"&dfl_s0_type=service&dfl_s0_op="+bp_url_arg(op)+"&dfl_s0_value="+bp_url_arg(filter)+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Service Details'><\/i><\/a>";
         } else {
-            link = "<a href='extinfo.cgi?type=2&amp;host="+host+"&service="+service+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Service Details'><\/i><\/a>";
+            link = "<a href='extinfo.cgi?type=2&amp;host="+bp_url_arg(host)+"&service="+bp_url_arg(service)+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Service Details'><\/i><\/a>";
         }
     }
 
     // host specific things...
     else if(host) {
-        link = "<a href='extinfo.cgi?type=1&amp;host="+host+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Host Details'><\/i><\/a>";
+        link = "<a href='extinfo.cgi?type=1&amp;host="+bp_url_arg(host)+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Host Details'><\/i><\/a>";
     }
     // hostgroup link
     else if(n.hostgroup) {
-        link = "<a href='status.cgi?style=detail&hostgroup="+n.hostgroup+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Hostgroup Details'><\/i><\/a>";
+        link = "<a href='status.cgi?style=detail&hostgroup="+bp_url_arg(n.hostgroup)+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Hostgroup Details'><\/i><\/a>";
     }
 
     // servicegroup link
     else if(n.servicegroup) {
-        link = "<a href='status.cgi?style=detail&servicegroup="+n.servicegroup+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Servicegroup Details'><\/i><\/a>";
+        link = "<a href='status.cgi?style=detail&servicegroup="+bp_url_arg(n.servicegroup)+"&backend="+backend+"'><i class='fa-solid fa-hand-point-right' title='Goto Servicegroup Details'><\/i><\/a>";
     }
 
     else if(n.func == "statusfilter") {

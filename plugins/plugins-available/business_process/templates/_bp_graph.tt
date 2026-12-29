@@ -31,7 +31,7 @@
         [% IF no_menu && (n.create_obj || n.defined('bp_ref') || n.host || n.hostgroup || n.servicegroup) %]
           [% has_details_link = 1 %]
         [% END %]
-        <div id='[% n.id %]'
+        <div id='[% escape_js(n.id) %]'
             class='bp_node rounded borderDark border w-[120px] h-[40px] absolute text-center z-10 overflow-visible [% IF !no_menu || has_details_link %]clickable [% END %] [% statusClass %][% IF n.testmode %] testmode[% END %][% IF highlight_node == n.id %] bp_node_active[% END %]'
             [% UNLESS no_menu %]oncontextmenu="bp_context_menu_open(event, this)"[% END %]
             onmouseover="bp_mouse_over_node(event, this);"
@@ -46,7 +46,7 @@
             <div class="bp_label" [% IF n.label.length > 20 %]style="font-size: 9px; line-height: 8px;"[% END %]><span class="bp_label">[% n.label | html %]</span></div>
             <div class="bp_sublabel" title="[% nl2br(escape_html(short_desc)).replace('<br>', '&#013;') %]">[% short_desc | html %]</div>
             [% UNLESS no_menu %]
-            <a href="#" onclick="return bp_context_menu_open(event, {id:'[% n.id %]'})" class="bp_node_edit_icon hoverable rounded"><i class="fa-solid fa-pencil text-xs textBody js-edit-icon"></i></a>
+            <a href="#" onclick="return bp_context_menu_open(event, {id:'[% escape_js(n.id) %]'})" class="bp_node_edit_icon hoverable rounded"><i class="fa-solid fa-pencil text-xs textBody js-edit-icon"></i></a>
             [% END %]
             <a href="#" class="bp_node_bp_ref_icon hoverable rounded" style="visibility: hidden;"><i class="fa-solid fa-shuffle text-xs textBody"></i></a>
             <a href="#" class="bp_node_link_icon hoverable rounded" style="visibility: hidden;"><i class="fa-solid fa-arrow-right text-xs textBody"></i></a>
@@ -89,7 +89,7 @@
     END %]
     var edges = [
       [% FOREACH e IN edges %]
-      { sourceId: "[% e.0 %]", targetId: "[% e.1 %]" }[% UNLESS loop.last %],[% END +%]
+      { sourceId: "[% escape_js(e.0) %]", targetId: "[% escape_js(e.1) %]" }[% UNLESS loop.last %],[% END +%]
       [%+ END %]
     ];
 
