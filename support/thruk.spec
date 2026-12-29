@@ -296,7 +296,7 @@ if [ -d /var/lib/thruk-update/themes/. ]; then
   test -h /etc/thruk/themes/themes-enabled/.Dark  && mv /etc/thruk/themes/themes-enabled/.Dark  /etc/thruk/themes/themes-enabled/Dark
 fi
 # remove broken/old symlinks
-for link in /etc/thruk/themes/themes-enabled/*; do test -e $link/. || rm $link; done
+for link in /etc/thruk/themes/themes-enabled/*; do test -e "$link/." || rm -f -- "$link"; done
 if [ -d /var/lib/thruk-update/plugins/. ]; then
   rm -f /etc/thruk/plugins/plugins-enabled/*
   # the web server user owns plugins-enabled, create the saved symlinks again and copy nothing
@@ -306,7 +306,7 @@ if [ -d /var/lib/thruk-update/plugins/. ]; then
   done
 fi
 # remove broken/old symlinks
-for link in /etc/thruk/plugins/plugins-enabled/*; do test -e $link/. || rm $link; done
+for link in /etc/thruk/plugins/plugins-enabled/*; do test -e "$link/." || rm -f -- "$link"; done
 echo "thruk plugins enabled:" $(ls /etc/thruk/plugins/plugins-enabled/)
 if [ -d /var/lib/thruk-update/ssi/. ]; then
   rm -f /etc/thruk/ssi/*
@@ -360,10 +360,10 @@ case "$*" in
       %{insserv_cleanup}
     %endif
     # remove broken/old symlinks
-    for link in /etc/thruk/themes/themes-available/*;   do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/themes/themes-enabled/*;     do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/plugins/plugins-available/*; do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/plugins/plugins-enabled/*;   do test -e $link/. || rm -f $link; done
+    for link in /etc/thruk/themes/themes-available/*;   do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/themes/themes-enabled/*;     do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/plugins/plugins-available/*; do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/plugins/plugins-enabled/*;   do test -e "$link/." || rm -f -- "$link"; done
     rmdir /usr/share/thruk/script \
           /usr/share/thruk \
           /usr/lib/thruk \
@@ -381,10 +381,10 @@ case "$*" in
     mkdir -p /var/cache/thruk/reports
     chown -R %{apacheuser}:%{apachegroup} /var/cache/thruk
     # remove broken/old symlinks
-    for link in /etc/thruk/themes/themes-available/*;   do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/themes/themes-enabled/*;     do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/plugins/plugins-available/*; do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/plugins/plugins-enabled/*;   do test -e $link/. || rm -f $link; done
+    for link in /etc/thruk/themes/themes-available/*;   do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/themes/themes-enabled/*;     do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/plugins/plugins-available/*; do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/plugins/plugins-enabled/*;   do test -e "$link/." || rm -f -- "$link"; done
     ;;
   *) echo case "$*" not handled in postun
 esac

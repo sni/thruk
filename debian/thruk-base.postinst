@@ -73,7 +73,7 @@ case "$1" in
           test -h /etc/thruk/themes/themes-enabled/.Light && mv /etc/thruk/themes/themes-enabled/.Light /etc/thruk/themes/themes-enabled/Light
           test -h /etc/thruk/themes/themes-enabled/.Dark  && mv /etc/thruk/themes/themes-enabled/.Dark  /etc/thruk/themes/themes-enabled/Dark
           # remove broken/old symlinks
-          for link in /etc/thruk/themes/themes-enabled/*; do test -e $link/. || rm $link; done
+          for link in /etc/thruk/themes/themes-enabled/*; do test -e "$link/." || rm -f -- "$link"; done
         fi
         if [ -d /var/lib/thruk-update/plugins/. ]; then
           rm -f /etc/thruk/plugins/plugins-enabled/*
@@ -84,7 +84,7 @@ case "$1" in
           done
         fi
         # remove broken/old symlinks
-        for link in /etc/thruk/plugins/plugins-enabled/*; do test -e $link/. || rm $link; done
+        for link in /etc/thruk/plugins/plugins-enabled/*; do test -e "$link/." || rm -f -- "$link"; done
         echo "thruk plugins enabled:" $(ls /etc/thruk/plugins/plugins-enabled/)
         if [ -d /var/lib/thruk-update/ssi/. ]; then
           rm -f /etc/thruk/ssi/*

@@ -30,8 +30,8 @@ cleanup_apache() {
 
 # remove broken/old symlinks
 cleanup_themes_plugins() {
-    for link in /etc/thruk/themes/themes-enabled/*;   do test -e $link/. || rm -f $link; done
-    for link in /etc/thruk/plugins/plugins-enabled/*; do test -e $link/. || rm -f $link; done
+    for link in /etc/thruk/themes/themes-enabled/*;   do test -e "$link/." || rm -f -- "$link"; done
+    for link in /etc/thruk/plugins/plugins-enabled/*; do test -e "$link/." || rm -f -- "$link"; done
 }
 
 case "$1" in
