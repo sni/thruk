@@ -43,7 +43,7 @@ local *Thruk::Backend::Manager::get_services = sub {
     }];
 };
 local *Thruk::Backend::Manager::get_peer_by_key = sub {
-    return { key => 'p1', name => 'site1', addr => 'https://apiuser:supers@backend.internal/thruk/cgi-bin/remote.cgi' };
+    return { key => 'p1', name => 'site1', enabled => 1, addr => 'https://apiuser:supers@backend.internal/thruk/cgi-bin/remote.cgi' };
 };
 
 # host macro expansion must not leak hidden custom vars, command args, or backend credentials
