@@ -52,6 +52,14 @@ Protect backup copies of API keys and `secret.key` as credentials.
 The secret key lives under `var_path`, normally as `secret.key`.
 Thruk creates it with mode `0600`. Preserve its owner and restrictive permissions when you restore it.
 
+Rotate the key with the local CLI command:
+
+    %> thruk secret rotate
+
+The command replaces the key in place and does not display it.
+Rotation invalidates every credential that uses the old key, such as remote site `auth` settings and CLI `--auth` keys.
+Update the clients that use the old key after you rotate it.
+
 For API key creation and role restrictions, see the [REST API](../documentation/rest.md#api-key).
 Revise or revoke an automation account's keys when its responsibilities change.
 

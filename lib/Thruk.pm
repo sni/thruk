@@ -718,16 +718,44 @@ sub _clean_exit {
 ###################################################
 # create secret file
 sub _create_secret_file {
-    my $config = Thruk->config;
     return unless (Thruk::Base->mode() eq 'FASTCGI' || Thruk::Base->mode() eq 'DEVSERVER');
-    my $var_path   = $config->{'var_path'} || die("no var path!");
-    my $secretfile = $var_path.'/secret.key';
-    return if -s $secretfile;
-    require Thruk::Utils::Crypt;
-    my $digest = Thruk::Utils::Crypt::random_uuid([time()]);
-    Thruk::Utils::IO::write($secretfile, $digest);
-    chmod(0600, $secretfile);
+    Thruk::write_secret_key(0);
     return;
+}
+
+###################################################
+
+=head2 write_secret_key
+
+    Thruk::write_secret_key($replace)
+
+Generate a key and write it to C<var_path/secret.key> with mode 0600.
+If the file is nonempty, replace it only if C<$replace> is true.
+If the write fails, the old key stays in place.
+
+=cut
+
+sub write_secret_key {
+    my($replace) = @_;
+    my $var_path   = Thruk->config->{'var_path'} || die("no var path!");
+    my $secretfile = $var_path.'/secret.key';
+    return unless $replace || !-s $secretfile;
+
+    require Thruk::Utils::Crypt;
+    require File::Temp;
+    my $key = Thruk::Utils::Crypt::random_uuid([time()]);
+
+    # securely create a 0600 temp file in the destination directory and rename
+    # it over the destination so the old key is kept if the replacement fails;
+    # File::Temp removes the temp file on exit after a failed rename
+    my($fh, $tmpfile) = File::Temp::tempfile("secret.key.XXXXXX", DIR => $var_path, UNLINK => 1, MODE => oct('0600'))
+        or confess("failed to create temp file in $var_path: $!");
+
+    CORE::print {$fh} $key or confess("failed to write $tmpfile: $!");
+    # just_close: keep the 0600 mode, do not apply the standard file permissions
+    Thruk::Utils::IO::close($fh, $tmpfile, 1) or confess("failed to close $tmpfile: $!");
+    rename($tmpfile, $secretfile) or confess("failed to replace secret key: $!");
+    return 1;
 }
 
 ###################################################

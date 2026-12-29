@@ -36,6 +36,8 @@ next:
             - enforce readonly role (GHSA-5728-q6pp-6pw3)
             - privilege escalation to report owner (GHSA-jc2x-fp26-8q4q)
             - enforce report permissions in background jobs, remote.cgi and internal requests (GHSA-jc3w-8p8w-hrmp)
+          - CLI:
+            - add `thruk secret rotate` to replace the installation secret key
           - Agents:
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Business Process:
