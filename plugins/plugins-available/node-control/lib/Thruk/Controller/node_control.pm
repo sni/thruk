@@ -75,8 +75,17 @@ sub index {
 
     if($action && $action ne 'list') {
         if($action eq 'save_options') {
+            return unless Thruk::Utils::check_csrf($c);
+            my $default_version = $c->req->parameters->{'omd_default_version'};
+            # only accept characters that occur in real OMD version strings; reject shell
+            # metacharacters so the value cannot inject a command when later spliced into the
+            # package install command line (NodeControl/Utils.pm _cmd_line).
+            if(defined $default_version && $default_version ne '' && $default_version !~ m/\A[A-Za-z0-9._~:+\-]+\z/mx) {
+                Thruk::Utils::set_message( $c, { style => 'fail_message', msg => 'invalid omd version' });
+                return $c->redirect_to($c->stash->{'url_prefix'}."cgi-bin/node_control.cgi");
+            }
             Thruk::NodeControl::Utils::save_config($c, {
-                'omd_default_version'   => $c->req->parameters->{'omd_default_version'},
+                'omd_default_version'   => $default_version,
             });
             Thruk::Utils::set_message( $c, { style => 'success_message', msg => 'settings saved successfully' });
             return $c->redirect_to($c->stash->{'url_prefix'}."cgi-bin/node_control.cgi");

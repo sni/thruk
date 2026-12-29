@@ -688,7 +688,9 @@ sub _omd_install_step2 {
         return _set_job_errored($c, 'installing', $peer->{'key'}, "package manager ".$facts->{'ansible_facts'}->{'ansible_pkg_mgr'}." not supported");
     }
 
-    my $cmd = _cmd_line($config->{'cmd_'.$facts->{'ansible_facts'}->{'ansible_pkg_mgr'}.'_pkg_install'}, { '%PKG' => $version });
+    # shell-quote the version before it is spliced into the package command, so a value that ever
+    # slips past validation still cannot inject a command (defense in depth for _cmd_line).
+    my $cmd = _cmd_line($config->{'cmd_'.$facts->{'ansible_facts'}->{'ansible_pkg_mgr'}.'_pkg_install'}, { '%PKG' => _shell_quote($version) });
     my($rc, $job);
     eval {
         ($rc, $job) = _remote_cmd($c, $peer, $cmd, {});
