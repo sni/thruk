@@ -3,6 +3,7 @@
 This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
+          - Config Tool: allow literal spaces in `obj.` request parameter names so that timeperiod exceptions with spaces in the date part (e.g. `january 1`) are not silently dropped on apply (#1551)
           - fix graph cache collisions for hosts and services with similar names
           - Node-Control: wait between job status checks for intervals below one second
           - reduce background job cleanup scans from 90% to 10% of job starts
