@@ -51,6 +51,7 @@ my $test_token = "";
 my $has_curl = 0; # does require newer curl, disabling for now (2020-06-09) # has_util("curl");
 
 our $placktest;
+our $c;
 
 #########################
 sub has_util {
@@ -85,6 +86,7 @@ sub request {
 
 #########################
 sub clear {
+    undef $c;
     undef $placktest;
     undef $Thruk::thruk;
 }
@@ -677,7 +679,6 @@ sub get_themes {
 
 #########################
 sub get_c {
-    our($c);
     return $c if defined $c;
     my $res;
     ($res, $c) = ctx_request('/thruk/changes.html');
