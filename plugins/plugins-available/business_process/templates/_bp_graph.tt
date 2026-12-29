@@ -96,7 +96,7 @@
     var bp_id       = [% bp.id %];
     var bp_name     = "[% escape_js(bp.name) %]";
     var bp_csrf     = '[% get_user_token(c) %]';
-    var bp_template = '[% bp.template %]';
+    var bp_template = '[% escape_js(bp.template) %]';
     var editmode    = [% editmode %];
     var testmode    = [% testmode %];
     var bp_no_menu  = [% no_menu %];
@@ -109,7 +109,7 @@
     var bp_status   = [% json_encode([bp.status_text]) %][0];
 
     var bp_graph_options = {
-        'bp_rankDir': '[% bp.rankDir %]',
+        'bp_rankDir': '[% escape_js(bp.rankDir) %]',
         'bp_nodeSep': 20,
         'bp_edgeSep': 10,
         'bp_rankSep': 30
