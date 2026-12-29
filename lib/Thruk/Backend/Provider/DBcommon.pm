@@ -1558,8 +1558,8 @@ sub _import_logcache_from_file {
                 }
 
                 push @values, sprintf('(%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-                        $l->{'time'},
-                        $l->{'class'},
+                        _logcache_num($l->{'time'}),
+                        _logcache_num($l->{'class'}),
                         $dbh->quote($l->{'type'}),
                         $dbh->quote($l->{'state'}),
                         $dbh->quote($l->{'state_type'}),
@@ -1591,6 +1591,12 @@ sub _import_logcache_from_file {
     }
 
     return $log_count;
+}
+
+sub _logcache_num {
+    # time and class are numeric columns; a peer-supplied log row must never inject SQL here
+    my($v) = @_;
+    return(defined $v && $v =~ /\A[0-9]+\z/ ? $v : 0);
 }
 
 sub _insert_logs {
@@ -1657,8 +1663,8 @@ sub _insert_logs {
 
         if($use_extended_inserts) {
             push @values, sprintf('(%s,%s,%s,%s,%s,%s,%s,%s,%s)',
-                    $l->{'time'},
-                    $l->{'class'},
+                    _logcache_num($l->{'time'}),
+                    _logcache_num($l->{'class'}),
                     $dbh->quote($l->{'type'}),
                     $dbh->quote($l->{'state'}),
                     $dbh->quote($l->{'state_type'}),
@@ -1669,8 +1675,8 @@ sub _insert_logs {
             );
         } else {
             printf($fh "%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\n",
-                    $l->{'time'},
-                    $l->{'class'},
+                    _logcache_num($l->{'time'}),
+                    _logcache_num($l->{'class'}),
                     $l->{'type'}       // '\N',
                     $l->{'state'}      // '\N',
                     $l->{'state_type'} // '\N',
