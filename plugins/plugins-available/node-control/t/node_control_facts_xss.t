@@ -1,7 +1,7 @@
 use warnings;
 use strict;
-use Test::More;
 use HTML::Entities;
+use Test::More;
 
 BEGIN {
     plan tests => 36;
@@ -158,6 +158,21 @@ for my $act (qw(omd_start omd_stop omd_restart)) {
     my $start = rindex($omdc, '<button', $i);
     my $end   = index($omdc, '</button>', $i) + length('</button>');
     my $frag  = substr($omdc, $start, $end - $start);
+# locate the per-service buttons by the template placeholder in the service
+# value and the action label. The value placeholder and the action label must
+# sit in the same tag (no '>' between them), so the ALL row with its static
+# service name is skipped and the selection does not depend on how the service
+# value is encoded
+my $raw_svc = "svc $js_break $payload";
+my %btn = (
+    omd_start   => qr{(<button[^>]*service: '\[%[^>]*action: 'omd_start'[^>]*>.*?</button>)}s,
+    omd_stop    => qr{(<button[^>]*service: '\[%[^>]*action: 'omd_stop'[^>]*>.*?</button>)}s,
+    omd_restart => qr{(<button[^>]*service: '\[%[^>]*action: 'omd_restart'[^>]*>.*?</button>)}s,
+);
+for my $act (qw(omd_start omd_stop omd_restart)) {
+    my($frag) = $omdc =~ $btn{$act};
+    ok($frag, "found the $act button in the omd_status template");
+>>>>>>> 2e4d90c595 (node-control: escape node-reported facts before rendering)
     # status 1: start and restart stay enabled, stop renders disabled
     my $h = render_frag($c, $frag, { s => { peer_key => 'k1' }, service => $raw_svc, status => 1 });
     is(js_data($h, qr/onclick="([^"]*)"/, qr/service: '((?:\\.|[^'\\])*)'/), $raw_svc,
