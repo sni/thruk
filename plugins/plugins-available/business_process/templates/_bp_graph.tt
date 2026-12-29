@@ -31,7 +31,7 @@
         [% IF no_menu && (n.create_obj || n.defined('bp_ref') || n.host || n.hostgroup || n.servicegroup) %]
           [% has_details_link = 1 %]
         [% END %]
-        <div id='[% escape_js(n.id) %]'
+        <div id="[% n.id | html %]"
             class='bp_node rounded borderDark border w-[120px] h-[40px] absolute text-center z-10 overflow-visible [% IF !no_menu || has_details_link %]clickable [% END %] [% statusClass %][% IF n.testmode %] testmode[% END %][% IF highlight_node == n.id %] bp_node_active[% END %]'
             [% UNLESS no_menu %]oncontextmenu="bp_context_menu_open(event, this)"[% END %]
             onmouseover="bp_mouse_over_node(event, this);"
