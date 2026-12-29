@@ -1,13 +1,252 @@
 use warnings;
 use strict;
+
+use lib 't';
+use HTML::Entities ();
 use Test::More;
+use TestUtils;
 
 use Thruk::Base ();
+use Thruk::Controller::status ();
+use Thruk::Request ();
 use Thruk::Utils::IO ();
-
-plan skip_all => 'Author test. Set $ENV{TEST_AUTHOR} to a true value to run.' unless $ENV{TEST_AUTHOR};
+use Thruk::Utils::Trends ();
+use Thruk::Views::ToolkitRenderer ();
 
 my $filter = $ARGV[0];
+my $ctx = TestUtils::get_c();
+my $payload = q{<img src="x" onerror='alert(1)'>&};
+my $escaped = q{&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&#39;&gt;&amp;};
+
+sub render_fragment {
+    my($template, $pattern, $stash) = @_;
+    my($fragment) = $template =~ $pattern or die "Cannot extract $pattern";
+    my $html = '';
+    Thruk::Views::ToolkitRenderer::render($ctx, \$fragment, { %{$ctx->stash}, %$stash }, \$html);
+    return $html;
+}
+
+if(!$filter) {
+    subtest 'setcookie redirects stay local' => sub {
+        require Thruk::Controller::user;
+        my $req = Thruk::Request->new({ QUERY_STRING => 'setcookie', SERVER_NAME => 'localhost', 'psgi.url_scheme' => 'http' });
+        my $c = bless { req => $req, stash => { url_prefix => '/thruk/' } }, 'Thruk::Context';
+        no warnings qw/redefine once/;
+        local *Thruk::Context::redirect_to = sub { return $_[1]; };
+        $req->parameters({ referer => '//example.invalid/' });
+        is(Thruk::Controller::user::index($c), '/thruk/', 'external target falls back');
+        $req->parameters({ referer => '/thruk/status.cgi', style => 'grid' });
+        is(Thruk::Controller::user::index($c), '/thruk/status.cgi?style=grid', 'local target keeps query parameters');
+    };
+
+    subtest 'bookmark changes use the shared CSRF policy' => sub {
+        local $ENV{'THRUK_MODE'} = 'FASTCGI';
+        my $req = Thruk::Request->new({ REQUEST_METHOD => 'GET', REMOTE_ADDR => '192.0.2.1' });
+        my $c = bless { req => $req, env => $req->env, config => { csrf_allowed_hosts => [] }, stash => {}, session => { private_key => 'dummy', csrf_token => 'test-token' } }, 'Thruk::Context';
+        no warnings qw/redefine once/;
+        local *Thruk::Context::detach = sub { return; };
+        local *Thruk::Context::error = sub { return; };
+        local *Thruk::Utils::get_user_data = sub { return {}; };
+        my $saved;
+        local *Thruk::Utils::store_user_data = sub { $saved = $_[1]; return 1; };
+        local *Thruk::Utils::set_message = sub { return; };
+        local *Thruk::Context::redirect_to = sub { return $_[1]; };
+
+        my %form = (addb => 'add bookmark', newname => 'Hosts', section => 'Views', bookmark => 'status.cgi');
+        $req->parameters({ %form, CSRFtoken => 'test-token' });
+        ok(!Thruk::Controller::status::_process_bookmarks($c), 'reject GET even with a token');
+        $req->env->{'REQUEST_METHOD'} = 'POST';
+        $req->parameters({ %form });
+        ok(!Thruk::Controller::status::_process_bookmarks($c), 'reject POST without a token');
+        $req->parameters({ %form, CSRFtoken => 'wrong' });
+        ok(!Thruk::Controller::status::_process_bookmarks($c), 'reject incorrect token');
+        ok(!defined $saved, 'rejected requests did not write user data');
+        $req->parameters({ %form, CSRFtoken => 'test-token', bookmark => 'javascript:alert(1)' });
+        Thruk::Controller::status::_process_bookmarks($c);
+        is_deeply($saved->{bookmarks}, {}, 'executable bookmark is not saved');
+        $req->parameters({ %form, CSRFtoken => 'test-token' });
+        Thruk::Controller::status::_process_bookmarks($c);
+        is($saved->{'bookmarks'}->{'Views'}->[0]->[0], 'Hosts', 'valid POST saves the bookmark');
+        {
+            local $c->config->{'csrf_allowed_hosts'} = ['192.0.2.1'];
+            $req->parameters({ %form, newname => 'Trusted' });
+            Thruk::Controller::status::_process_bookmarks($c);
+            is($saved->{'bookmarks'}->{'Views'}->[0]->[0], 'Trusted', 'configured trusted host can save without a token');
+        }
+        for my $target ('//example.invalid/', '/\\example.invalid/', 'https:/example.invalid/', "/page\n", 'status.cgi?style=grid', '/site/thruk/') {
+            $req->parameters({ CSRFtoken => 'test-token', referer => $target });
+            my $expected = $target =~ /^(?:status\.cgi|\/site\/)/ ? $target : 'status.cgi';
+            is(Thruk::Controller::status::_process_bookmarks($c), $expected, "bookmark redirect: $target");
+        }
+    };
+
+    # GHSA-w5pf-vr4p-h335
+    my %cases = (
+        'javascript:alert(1)'                       => 0,
+        'JAVASCRIPT:alert(1)'                       => 0,
+        "  javascript:alert(1)"                     => 0,
+        "\x09javascript:alert(1)"                   => 0,
+        "java\nscript:alert(1)"                     => 0,
+        "\x09java\x0dscript:alert(1)"               => 0,
+        " \tdata:text/html,<script>alert(1)</scr\x00ipt>" => 0,
+        'data:text/html,<script>alert(1)</script>'  => 0,
+        'vbscript:msgbox(1)'                        => 0,
+        'file:///etc/passwd'                        => 0,
+        '/thruk/cgi-bin/status.cgi?style=overview'  => 1,
+        'https://example.com/a?b=1'                 => 1,
+        'http://example.com'                        => 1,
+        '#anchor'                                   => 1,
+    );
+    for my $u (sort keys %cases) {
+        is(Thruk::Utils::Filter::is_safe_bookmark_url($u), $cases{$u},
+            "is_safe_bookmark_url('$u')");
+    }
+
+    subtest 'bookmark links' => sub {
+        my $link = { name => 'Hosts', href => "status.cgi?$payload", target => '' };
+        my $nav = [{ name => 'Views', links => [{ %$link, links => [$link] }] }];
+        my $html = render_fragment(Thruk::Utils::IO::read('templates/side.tt'), qr/(.*)/s,
+            { navigation => $nav, menu_states => {} });
+        is(() = $html =~ /href="status.cgi\?\Q$escaped\E"/g, 2, 'link and sublink URLs are escaped');
+    };
+
+    subtest 'availability outages' => sub {
+        my $tt = Thruk::Utils::IO::read('templates/avail_outages.tt');
+        my $cell = qr{(<td[^>]*>[^<]*log_line_plugin_output[^<]*</td>)};
+        my $stash = { l => { plugin_output => $payload } };
+        my $html = render_fragment($tt, $cell, $stash);
+        like($html, qr/>\Q$escaped\E</, 'plugin output is escaped by default');
+        unlike($html, qr/\Q$payload\E/, 'no active image');
+        $stash->{escape_html_tags} = 0;
+        like(render_fragment($tt, $cell, $stash), qr/>\Q$payload\E</, 'opt-out allows HTML');
+    };
+
+    subtest 'trends image map' => sub {
+        local $ctx->stash->{start} = 100;
+        local $ctx->stash->{end} = 200;
+        local $ctx->stash->{logs} = [{ start => 100, end => 200, class => 'UP', type => 'HOST ALERT', plugin_output => $payload }];
+        my $map = Thruk::Utils::Trends::create_image($ctx, Thruk::Utils::Trends::IMAGE_MAP_MODE());
+        is($map->[0]->{$_}, $escaped, "$_ is escaped") for qw(plugin_output real_plugin_output);
+        my $tt = Thruk::Utils::IO::read('templates/trends_report.tt');
+        my $details = qr/(var details = .*?)function hideDetail/s;
+        my $html = render_fragment($tt, $details, { image_map => $map });
+        like($html, qr/\Q$escaped\E/, 'details contain escaped output');
+        unlike($html, qr/html_entity_decode|<img/, 'default keeps output escaped');
+        $html = render_fragment($tt, $details, { image_map => $map, escape_html_tags => 0 });
+        like($html, qr/html_entity_decode\(details\[nr\]\.plugin_output\)/, 'opt-out restores HTML');
+    };
+}
+
+my $plugins = 'plugins/plugins-available';
+if(!$filter || "$plugins/reports2" =~ /$filter/) {
+    subtest 'reports2 plugin output' => sub {
+        my $dir = "$plugins/reports2/templates/reports";
+        for my $file (qw(comp/sla_outage_details comp/sla_outages_latest comp/sla_outages_worst sla_host_outage sla_service_outage)) {
+            my $tt = Thruk::Utils::IO::read("$dir/$file.tt");
+            my $html = render_fragment($tt, qr{(<div[^>]*>[^<]*log_line_plugin_output[^<]*</div>)},
+                { o => { plugin_output => $payload } });
+            like($html, qr/>\Q$escaped\E</, "$file escapes plugin output");
+        }
+        my $tt = Thruk::Utils::IO::read("$dir/eventlog.tt");
+        my $html = render_fragment($tt, qr{(\[% options = message;.*?</div>)}s,
+            { message => "host;svc;CRITICAL;HARD;1;$payload", has_type => 0 });
+        like($html, qr/host;svc;CRITICAL;HARD;1;\Q$escaped\E/, 'event log escapes plugin output');
+    };
+}
+
+if(!$filter || "$plugins/node-control" =~ /$filter/) {
+    subtest 'node-control facts' => sub {
+        my $dir = "$plugins/node-control/templates";
+        my $tt = Thruk::Utils::IO::read("$dir/node_control.tt");
+        my $s = {
+            peer_key => 'k1', machine_type => $payload, cpu_cores => $payload,
+            os_name => "O'Brien", os_version => $payload, os_updates => ['pkg', $payload], os_sec_updating => '',
+            omd_version => '2.10', omd_versions => ['2.11-labs-edition', $payload],
+            omd_cleanable => ['pkg', $payload], last_error_ts => 1700000000,
+        };
+        my $stash = {
+            s => $s, failed => [$payload], omd_default_version => '2.13',
+            show_os_updates => 1, columns => [1,2,3], error_lines => [$payload, $payload],
+        };
+        my $cell = sub { return render_fragment($tt, shift, $stash); };
+        like($cell->(qr{(<td[^>]*>[^<]*machine_type[^<]*</td>)}), qr/>\Q$escaped\E</, 'machine type');
+        like($cell->(qr{(<div[^>]*>[^<]*failed\.0[^<]*</div>)}), qr/>\Q$escaped\E</, 'failed service');
+        like($cell->(qr/(\[% IF s\.cpu_cores.*?%\])/), qr/\Q$escaped\E Cores/, 'CPU cores');
+        like($cell->(qr{(<td[^>]*data-version=.*?</td>)}s), qr/available:&#013;2\.11&#013;\Q$escaped\E"/, 'OMD versions');
+        like($cell->(qr{(<i[^>]*omd_cleanable[^>]*>)}), qr/pkg&#013;\Q$escaped\E"/, 'cleanup list');
+        like($cell->(qr{(<td[^>]*>\[%[^<]*error_lines\.join[^<]*</td>)}), qr/\Q$escaped\E\n\[.*?\] \Q$escaped\E</, 'multiline errors');
+
+        my $updates = qr/(<button[^>]*js-os-update-btn[^>]*>)/;
+        like($cell->($updates), qr/pkg, \Q$escaped\E"/, 'OS updates');
+        $s->{os_updates} = ['A' x 300, $payload];
+        like($cell->($updates), qr/updates available: A{250}"/, 'update list stops at 250 characters');
+
+        my $os = $cell->(qr{(<td[^>]*data-os=.*?</span>)}s);
+        like($os, qr{<span>O&#39;Brien \Q$escaped\E</span>}, 'OS text');
+        like($os, qr/title="filter by os: O&#39;Brien \Q$escaped\E"/, 'OS title');
+        is(handler_value($os, qr/setTableSearchFilter\('((?:\\.|[^'\\])*)'\)/),
+            "o:O'Brien $payload:", 'OS filter receives the original value');
+
+        $tt = Thruk::Utils::IO::read("$dir/node_control_omd_status.tt");
+        $stash->{service} = $payload;
+        $stash->{status} = 1;
+        for my $action (qw(omd_start omd_stop omd_restart)) {
+            my $button = $cell->(qr/(<button[^>]*service: '\[%[^>]*action: '$action'[^>]*>)/);
+            is(handler_value($button, qr/service: '((?:\\.|[^'\\])*)'/), $payload, "$action receives the original service name");
+        }
+    };
+}
+
+# Browsers decode HTML entities before parsing the JavaScript string.
+sub handler_value {
+    my($html, $pattern) = @_;
+    my($handler) = $html =~ /onclick="([^"]*)"/ or return undef;
+    my($value) = HTML::Entities::decode($handler) =~ $pattern or return undef;
+    $value =~ s/\\(['"])/$1/g;
+    return $value;
+}
+
+if(!$filter || "$plugins/panorama" =~ /$filter/) {
+    subtest 'panorama tooltip' => sub {
+        my $dir = "./$plugins/panorama/root/js";
+        my $js = "$dir/panorama_js_panlet_icon_tooltip.js";
+        if(system('node --version > /dev/null 2>&1') != 0) {
+            my $source = Thruk::Utils::IO::read($js);
+            unlike($source, qr/\+d\[(?:prefix\+'name'|'description'|'host_name')\]\+/, 'no raw tooltip values');
+            like($source, qr/Ext\.String\.htmlEncode/, 'tooltip uses HTML encoding');
+            return;
+        }
+        my $test = <<'JS';
+const assert = require('assert');
+const noop = () => {};
+let html;
+global.document = {};
+global.escape_html_tags = true;
+global.Ext = {onReady: noop, String: {htmlEncode: v => v.replace(/</g, '&lt;').replace(/>/g, '&gt;')}};
+global.TP = {
+    iconSettingsWindow: true,
+    iconTip: {
+        panel: {xdata: {general: {incl_hst: true, incl_svc: true}}},
+        detailsTarget: {update: value => html = value, doLayout: noop},
+        alignToSettingsWindow: noop, syncShadow: noop,
+    },
+};
+require(process.argv[1] + '/panorama_js_grid_renderer.js');
+require(process.argv[2]);
+TP.create_host_object_from_service = noop;
+TP.render_host_icons = TP.render_service_icons = () => '';
+TP.render_host_status = TP.render_service_status = () => 'OK';
+TP.renderTipDetails([{host_name: '<host>', description: '<service>',
+                      host_plugin_output: '<host-output>', plugin_output: '<service-output>'}]);
+for (const field of ['host', 'service', 'host-output', 'service-output']) {
+    assert(html.includes('&lt;' + field + '&gt;'), field);
+    assert(!html.includes('<' + field + '>'), field);
+}
+JS
+        is(system('node', '-e', $test, $dir, $js), 0, 'host and service details are escaped');
+    };
+}
+
 my $whitelist_vars = Thruk::Base::array2hash([qw/
     theme url_prefix logo_path_prefix filebranch thrukversion fileversion extjs_version
      date.now pd referer cs j js jsfiles page pages class statusclass statusClass rowclass hostclass serviceclass s_status_text
@@ -56,15 +295,17 @@ my $whitelist_regex = [
     qr/cpu_perc/,
     qr/^c\.config/,
 ];
-my @dirs = glob("./templates ./plugins/plugins-available/*/templates ./themes/themes-available/*/templates");
-for my $dir (@dirs) {
-    for my $file (@{Thruk::Utils::IO::find_files($dir, '\.tt$')}) {
-        check_templates($file);
+if($ENV{TEST_AUTHOR}) {
+    my @dirs = glob("./templates ./plugins/plugins-available/*/templates ./themes/themes-available/*/templates");
+    for my $dir (@dirs) {
+        for my $file (@{Thruk::Utils::IO::find_files($dir, '\.tt$')}) {
+            check_templates($file);
+        }
     }
-}
-@dirs = glob("./lib ./plugins/plugins-available/*/lib");
-for my $file (Thruk::Utils::IO::all_perl_files(@dirs) ) {
-    check_libs($file);
+    @dirs = glob("./lib ./plugins/plugins-available/*/lib");
+    for my $file (Thruk::Utils::IO::all_perl_files(@dirs) ) {
+        check_libs($file);
+    }
 }
 done_testing();
 

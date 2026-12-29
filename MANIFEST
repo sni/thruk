@@ -2380,10 +2380,6 @@ t/115-thruk_utils_custom_vars.t
 t/120-ssi-includes.t
 t/125-thruk-cli-url-origin.t
 t/130-Thruk-Stats-escape.t
-t/140-panorama_tooltip_xss.t
-t/141-avail_outages_xss.t
-t/142-plugin_output_xss.t
-t/143-bookmark_href_xss.t
 t/144-livestatus_header_injection.t
 t/144-proxy_sandbox.t
 t/145-login_invalid_user_name.t
