@@ -174,6 +174,13 @@ sub _rest_get_external_command {
             }
             next;
         }
+        # locked author names: a client supplied comment_author must never override the real
+        # user. Thruk::Controller::cmd enforces the same for the web ui; without it the REST
+        # command api lets any user forge the author of comments, acknowledgements and
+        # downtimes, even with lock_author_names enabled.
+        if($arg eq 'comment_author' && $c->config->{'lock_author_names'}) {
+            $val = $c->stash->{'remote_user'};
+        }
         $args->{$arg} = $val;
         push @cmd_args, $val;
     }
