@@ -83,56 +83,56 @@ test_filter(
 test_filter(
     'simple match',
     [{ 'name' => 'test' }],  # input
-    " WHERE name = 'test'",  # expected
+    " WHERE name = <quoted:test>",  # expected
 );
 
 #####################################################################
 test_filter(
     'cascaded match',
     [{ 'name' => { '=' => 'test' }}], # input
-    " WHERE name = 'test'",           # expected
+    " WHERE name = <quoted:test>",    # expected
 );
 
 #####################################################################
 test_filter(
     'regular expression',
     [{ 'name' => { '~~' => 'no_worker' } }],  # input
-    " WHERE name RLIKE 'no_worker'",          # expected
+    " WHERE name RLIKE <quoted:no_worker>",    # expected
 );
 
 #####################################################################
 test_filter(
     'regular expression II',
     [{ type => { '~' => '^(HOST|SERVICE) ALERT$' } }],  # input
-    " WHERE type RLIKE '^(HOST|SERVICE) ALERT\$'",       # expected
+    " WHERE type RLIKE <quoted:^(HOST|SERVICE) ALERT\$>", # expected
 );
 
 #####################################################################
 test_filter(
     'negate regular expression',
     [{ 'name' => { '!~~' => 'no_worker' } }],    # input
-    " WHERE name NOT RLIKE 'no_worker'",         # expected
+    " WHERE name NOT RLIKE <quoted:no_worker>",  # expected
 );
 
 #####################################################################
 test_filter(
     'in list',
     [[{ '-or' => { 'groups' => { '>=' => [ 'no_worker' ] } } }]],
-    " WHERE groups = 'no_worker'",
+    " WHERE groups = <quoted:no_worker>",
 );
 
 #####################################################################
 test_filter(
     'in list 2',
     [[{ '-or' => { 'groups' => { '>=' => [ 'g1', 'g2' ] } } }]],
-    " WHERE (groups = 'g1' OR groups = 'g2')",
+    " WHERE (groups = <quoted:g1> OR groups = <quoted:g2>)",
 );
 
 #####################################################################
 test_filter(
     'not in list',
     [ { 'groups' => { '!>=' => 'no_worker' } } ],
-    " WHERE groups != 'no_worker'",
+    " WHERE groups != <quoted:no_worker>",
 );
 
 #####################################################################
@@ -143,7 +143,7 @@ test_filter(
                   'host_address', { '=' => 'child' }
                 ]
     }],
-    " WHERE (host_name = 'child' OR host_alias = 'child' OR host_address = 'child')",
+    " WHERE (host_name = <quoted:child> OR host_alias = <quoted:child> OR host_address = <quoted:child>)",
 );
 
 #####################################################################
@@ -160,7 +160,7 @@ test_filter(
 test_filter(
     'simple and',
     [ { 'description' => 'service', 'host_name' => 'host' } ],
-    " WHERE (description = 'service' AND host_name = 'host')",
+    " WHERE (description = <quoted:service> AND host_name = <quoted:host>)",
 );
 
 #####################################################################
@@ -170,21 +170,21 @@ test_filter(
      { 'host_alias' => 'child' },
      { 'host_address' => 'child'}
     ],
-    " WHERE (host_name = 'child' AND host_alias = 'child' AND host_address = 'child')",
+    " WHERE (host_name = <quoted:child> AND host_alias = <quoted:child> AND host_address = <quoted:child>)",
 );
 
 #####################################################################
 test_filter(
     'scalar list',
     [ 'name', 'child' ],
-    " WHERE name = 'child'",
+    " WHERE name = <quoted:child>",
 );
 
 #####################################################################
 test_filter(
     'in list',
     [ { 'groups' => { '>=' => 'test' } } ],
-    " WHERE groups IN ('test')",
+    " WHERE groups IN (<quoted:test>)",
 );
 
 #####################################################################
@@ -219,14 +219,14 @@ test_filter(
 test_filter(
     'undef in list',
     { '-and' => [ { 'type' => 'SERVICE ALERT' }, undef ] },
-    " WHERE type = 'SERVICE ALERT'"
+    " WHERE type = <quoted:SERVICE ALERT>"
 );
 
 #####################################################################
 test_filter(
     'tripple filter',
     { '-and' => [ { 'type' => 'SERVICE ALERT' }, { 'service_description' => { '!=' => undef },   'state' => 1 } ] },
-    " WHERE (type = 'SERVICE ALERT' AND (service_description IS NOT NULL AND state = 1))"
+    " WHERE (type = <quoted:SERVICE ALERT> AND (service_description IS NOT NULL AND state = 1))"
 );
 
 #####################################################################
@@ -243,7 +243,7 @@ test_filter(
                  ],
                ]
     },
-   " WHERE ((type = 'HOST ALERT' AND state_type = 'HARD') OR (type = 'INITIAL HOST STATE' AND state_type = 'HARD'))"
+   " WHERE ((type = <quoted:HOST ALERT> AND state_type = <quoted:HARD>) OR (type = <quoted:INITIAL HOST STATE> AND state_type = <quoted:HARD>))"
 );
 
 #####################################################################
@@ -284,7 +284,7 @@ test_filter(
         { 'host_name'   => { '~~' => '.*' } },
         { 'description' => 'http' }
     ]}],
-    " WHERE (host_name RLIKE '.*' AND description = 'http')",
+    " WHERE (host_name RLIKE <quoted:.*> AND description = <quoted:http>)",
 );
 
 #####################################################################
@@ -298,7 +298,7 @@ test_filter(
         { 'host_name'   => { '=' => 'localhost' } },
         { 'description' => 'http' }
     ]}],
-    " WHERE (l.host_id = 1 AND description = 'http')",
+    " WHERE (l.host_id = 1 AND description = <quoted:http>)",
 );
 test_filter(
     'host id filter2',
@@ -306,7 +306,7 @@ test_filter(
         { 'host_name'   => 'localhost' },
         { 'description' => 'http' }
     ]}],
-    " WHERE (l.host_id = 1 AND description = 'http')",
+    " WHERE (l.host_id = 1 AND description = <quoted:http>)",
 );
 test_filter(
     'host id filter3',
@@ -318,17 +318,17 @@ test_filter(
 test_filter(
     'backslash before quote',
     [{ 'message' => "\\' OR 1=1 -- " }],
-    " WHERE message = '" . ("\\" x 3) . "' OR 1=1 -- '",
+    " WHERE message = <quoted:\\' OR 1=1 -- >",
 );
 test_filter(
     'backslash before quote in regular expression',
     [{ 'message' => { '~' => "\\' OR 1=1 -- " } }],
-    " WHERE message RLIKE '" . ("\\" x 3) . "' OR 1=1 -- '",
+    " WHERE message RLIKE <quoted:\\' OR 1=1 -- >",
 );
 test_filter(
     'numeric line is not a number',
     [{ 'message' => "1\nOR 1=1" }],
-    " WHERE message = '1\nOR 1=1'",
+    " WHERE message = <quoted:1\nOR 1=1>",
 );
 
 #####################################################################
@@ -372,9 +372,8 @@ sub test_filter_error {
     like($@, qr/invalid\ logcache\ filter/mx, 'filter rejected: '.$name) or diag("input:\n".Dumper($inp)."\ngot:\n".Dumper($tst));
 }
 
-# Stand in for DBI quoting without opening a database connection.
+# Mark values passed to DBI without imitating its escaping rules.
 sub TestMysqlDBH::quote {
     my(undef, $val) = @_;
-    $val =~ s/([\\'])/\\$1/gmx;
-    return "'".$val."'";
+    return "<quoted:$val>";
 }

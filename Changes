@@ -3,6 +3,9 @@
 This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
+          - fix graph cache collisions for hosts and services with similar names
+          - Node-Control: wait between job status checks for intervals below one second
+          - reduce background job cleanup scans from 90% to 10% of job starts
           - improve lmd start up delay
           - escape host and service icon, address, notes, contacts, groups, event handler and urls from the backend in status, detail, config and profile pages
           - reject invalid login names before they are used or written to the logfile

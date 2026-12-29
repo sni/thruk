@@ -72,10 +72,12 @@ The graph command exports pnp/grafana graphs
 
 use warnings;
 use strict;
+use Cpanel::JSON::XS ();
 use Getopt::Long ();
 
 use Thruk::Utils ();
 use Thruk::Utils::CLI ();
+use Thruk::Utils::Crypt ();
 use Thruk::Utils::Log qw/:all/;
 
 ##############################################
@@ -141,10 +143,8 @@ sub cmd {
     }
     # use cached version?
     Thruk::Utils::IO::mkdir($c->config->{'tmp_path'}.'/graphs/');
-    my $cache_file = $opt->{'host'}.'_'.($opt->{'service'} || '_HOST_');
-    $cache_file =~ s|[^a-zA-Z_\-]|_|gmx;
-    $cache_file = $cache_file.'-'.$start.'-'.$end.'-'.($opt->{'source'}||'').'-'.$width.'-'.$height.'.'.$format;
-    $cache_file = $c->config->{'tmp_path'}.'/graphs/'.$cache_file;
+    my $key = Cpanel::JSON::XS::encode_json([$opt->{'host'}, $opt->{'service'}, $start, $end, $opt->{'source'}, $width, $height, $format]);
+    my $cache_file = $c->config->{'tmp_path'}.'/graphs/'.Thruk::Utils::Crypt::hexdigest($key).'.'.$format;
     if(-e $cache_file) {
         _debug("cache hit from ".$cache_file);
         $c->stats->profile(end => "_cmd_graph($action)");

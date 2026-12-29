@@ -1,5 +1,6 @@
 use warnings;
 use strict;
+use File::Temp qw/tempdir/;
 use Test::More tests => 111;
 
 BEGIN {
@@ -136,8 +137,8 @@ SKIP: {
     };
     local $c->{'user'};
 
-    my $file = $c->config->{'tmp_path'}.'/graph_output_'.$$.'.test';
-    unlink($file);
+    local $c->config->{'tmp_path'} = tempdir(CLEANUP => 1);
+    my $file = $c->config->{'tmp_path'}.'/graph_output.test';
     my $res = Thruk::Utils::CLI::from_fcgi($c,
         '{"credential":"dummykey","options":{"action":"graph","commandoptions":["--host=test","--width=101","-o","'.$file.'"]}}');
     is($res->{'rc'}, 1, 'graph -o remote exit status');
@@ -149,7 +150,6 @@ SKIP: {
     is($res->{'rc'}, 0, 'graph -o local exit status');
     like($res->{'output'}, qr/graph written to/, 'graph -o local output');
     ok(-s $file, 'graph -o still writes the file for the local cli without any role');
-    unlink($file, glob($c->config->{'tmp_path'}.'/graphs/test__HOST_-*-10[12]-300.png'));
 
     # --if-exists only suppresses the case where the host/service exists but
     # has no action or notes url with a valid graph. A failed export and a
@@ -177,7 +177,6 @@ SKIP: {
     $res2 = Thruk::Utils::CLI::_run_commands($c, {action => 'graph', commandoptions => ['--host=test', '--width=104', '--if-exists']}, 'local');
     is($res2->{'rc'}, 0, '--if-exists suppresses a missing graph url');
     unlike($ENV{'THRUK_TEST_NO_LOG'}, qr/could not export any image/, '--if-exists prints no warning for a missing graph url');
-    unlink(glob($c->config->{'tmp_path'}.'/graphs/test__HOST_-*-10[34]-300.png'));
 }
 
 ###########################################################
