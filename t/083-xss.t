@@ -161,6 +161,7 @@ if(!$filter || "$plugins/node-control" =~ /$filter/) {
         my $s = {
             peer_key => 'k1', machine_type => $payload, cpu_cores => $payload,
             os_name => "O'Brien", os_version => $payload, os_updates => ['pkg', $payload], os_sec_updating => '',
+            os_security => [$payload], os_updating => '',
             omd_version => '2.10', omd_versions => ['2.11-labs-edition', $payload],
             omd_cleanable => ['pkg', $payload], last_error_ts => 1700000000,
         };
@@ -169,21 +170,25 @@ if(!$filter || "$plugins/node-control" =~ /$filter/) {
             show_os_updates => 1, columns => [1,2,3], error_lines => [$payload, $payload],
         };
         my $cell = sub { return render_fragment($tt, shift, $stash); };
-        like($cell->(qr{(<td[^>]*>[^<]*machine_type[^<]*</td>)}), qr/>\Q$escaped\E</, 'machine type');
-        like($cell->(qr{(<div[^>]*>[^<]*failed\.0[^<]*</div>)}), qr/>\Q$escaped\E</, 'failed service');
-        like($cell->(qr/(\[% IF s\.cpu_cores.*?%\])/), qr/\Q$escaped\E Cores/, 'CPU cores');
-        like($cell->(qr{(<td[^>]*data-version=.*?</td>)}s), qr/available:&#013;2\.11&#013;\Q$escaped\E"/, 'OMD versions');
-        like($cell->(qr{(<i[^>]*omd_cleanable[^>]*>)}), qr/pkg&#013;\Q$escaped\E"/, 'cleanup list');
-        like($cell->(qr{(<td[^>]*>\[%[^<]*error_lines\.join[^<]*</td>)}), qr/\Q$escaped\E\n\[.*?\] \Q$escaped\E</, 'multiline errors');
+        # Some Template Toolkit versions leave apostrophes unchanged in the html filter.
+        my $quote = qr/'|&#39;/;
+        my $html = qr/&lt;img src=&quot;x&quot; onerror=${quote}alert\(1\)$quote&gt;&amp;/;
+        like($cell->(qr{(<td[^>]*>[^<]*machine_type[^<]*</td>)}), qr/>$html</, 'machine type');
+        like($cell->(qr{(<div[^>]*>[^<]*failed\.0[^<]*</div>)}), qr/>$html</, 'failed service');
+        like($cell->(qr/(\[% IF s\.cpu_cores.*?%\])/), qr/$html Cores/, 'CPU cores');
+        like($cell->(qr{(<td[^>]*data-version=.*?</td>)}s), qr/available:&#013;2\.11&#013;$html"/, 'OMD versions');
+        like($cell->(qr{(<i[^>]*omd_cleanable[^>]*>)}), qr/pkg&#013;$html"/, 'cleanup list');
+        like($cell->(qr{(<td[^>]*>\[%[^<]*error_lines\.join[^<]*</td>)}), qr/$html\n\[.*?\] $html</, 'multiline errors');
 
         my $updates = qr/(<button[^>]*js-os-update-btn[^>]*>)/;
-        like($cell->($updates), qr/pkg, \Q$escaped\E"/, 'OS updates');
+        like($cell->($updates), qr/pkg, $html"/, 'OS updates');
+        like($cell->(qr/(<button[^>]*js-os-sec-update-btn[^>]*>)/), qr/updates available: $html"/, 'OS security updates');
         $s->{os_updates} = ['A' x 300, $payload];
         like($cell->($updates), qr/updates available: A{250}"/, 'update list stops at 250 characters');
 
         my $os = $cell->(qr{(<td[^>]*data-os=.*?</span>)}s);
-        like($os, qr{<span>O&#39;Brien \Q$escaped\E</span>}, 'OS text');
-        like($os, qr/title="filter by os: O&#39;Brien \Q$escaped\E"/, 'OS title');
+        like($os, qr{<span>O${quote}Brien $html</span>}, 'OS text');
+        like($os, qr/title="filter by os: O${quote}Brien $html"/, 'OS title');
         is(handler_value($os, qr/setTableSearchFilter\('((?:\\.|[^'\\])*)'\)/),
             "o:O'Brien $payload:", 'OS filter receives the original value');
 
