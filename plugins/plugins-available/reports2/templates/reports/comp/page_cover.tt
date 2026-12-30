@@ -21,8 +21,8 @@
               [% WHILE coverdetails.size > 0 %]
                 [% details = coverdetails.splice(0, 2) %]
                 <tr>
-                  <th>[% details.0 %]</th>
-                  <td>[% details.1 %]</td>
+                  <th>[% details.0 | html %]</th>
+                  <td>[% details.1 | html %]</td>
                 </tr>
               [% END %]
               </table>

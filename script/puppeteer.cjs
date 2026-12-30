@@ -118,6 +118,29 @@ if (process.argv[2] === "--self-test") {
   });
   const page = await browser.newPage();
   await page.setViewport({width: Number(width), height: Number(height)});
+  // SECURITY: restrict file:// sub-resource loads to the rendered document's own directory, so
+  // attacker-controlled report content cannot pull arbitrary local files (for example
+  // <iframe src="file:///etc/passwd">) into the output. The allow-list is resolved by real path
+  // (fs.realpathSync) for both the directory and each requested file, so a symlink placed inside
+  // the report directory that points outside it cannot escape the check. The top-level document
+  // and assets beside it still load; http(s)/data resources are unaffected.
+  {
+    const _p  = require('path');
+    const _fs = require('fs');
+    const _real = function(f) { try { return _fs.realpathSync(f); } catch(e) { return null; } };
+    let _allowDir = null;
+    try { const _u = new URL(url); if(_u.protocol === 'file:') { _allowDir = _real(_p.dirname(_p.resolve(decodeURIComponent(_u.pathname)))); } } catch(e) {}
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      const _r = req.url();
+      if(_r.indexOf('file://') === 0) {
+        let _ok = false;
+        try { const _q = _real(_p.resolve(decodeURIComponent(new URL(_r).pathname))); _ok = _allowDir && _q && (_q === _allowDir || _q.indexOf(_allowDir + _p.sep) === 0); } catch(e) {}
+        if(!_ok) { return req.abort(); }
+      }
+      return req.continue();
+    });
+  }
   // only send our session cookie to the local server or hosts within the configured cookie auth domain
   let urlObj2;
   try { urlObj2 = new URL(url); } catch (e) { }
