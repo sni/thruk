@@ -1862,6 +1862,35 @@ sub _convert_to_pdf {
 }
 
 ##########################################################
+
+=head2 sanitize_sla_report_params
+
+  sanitize_sla_report_params($params)
+
+coerce the SLA report parameters that the report templates print into <script>/JS and HTML
+attribute contexts: the numeric parameters are forced to a number, and the breakdown is
+canonicalized to exactly one of its allowed keywords with a whole-string match (so a multi-line
+value cannot survive). the C<| html> on the HTML-context sinks (cover cells, availability class
+attribute) stays in place as defense in depth.
+
+=cut
+sub sanitize_sla_report_params {
+    my($params) = @_;
+    return unless ref $params eq 'HASH';
+    for my $k (qw/sla graph_min_sla overview_max_level decimals/) {
+        next unless defined $params->{$k} && $params->{$k} ne '';
+        (my $n = $params->{$k}) =~ s/,/./gmx;
+        $params->{$k} = ($n =~ m/\A\-?\d+(?:\.\d+)?\z/mx) ? ($n + 0) : 0;
+    }
+    if(defined $params->{'breakdown'} && $params->{'breakdown'} ne '') {
+        # whole-string match (\A...\z, never ^...$/m) and canonicalize, so a multi-line value
+        # whose one line equals a keyword cannot survive into the raw <script> JS-string sink.
+        $params->{'breakdown'} = ($params->{'breakdown'} =~ m/\A(months|weeks|days)\z/mx) ? lc($1) : 'months';
+    }
+    return;
+}
+
+##########################################################
 sub _initialize_report_templates {
     my($c, $options) = @_;
 
@@ -1869,6 +1898,7 @@ sub _initialize_report_templates {
     add_report_defaults($c, undef, $options);
 
     $c->stash->{'param'}              = $options->{'params'};
+    sanitize_sla_report_params($c->stash->{'param'});
     $c->stash->{'r'}                  = $options;
     $c->stash->{'show_empty_outages'} = 1;
     $c->stash->{'report_themes'}      = get_report_themes($c) unless $c->stash->{'report_themes'};

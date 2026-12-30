@@ -13,7 +13,7 @@
     <tr>
       <td>
         <div class="content">
-          <div class="date">[% format_date(date.now, reportDateFormat) %]</div>
+          <div class="date">[% format_date(date.now, reportDateFormat) | html %]</div>
           <div>
             <div class="title">[% subtitle | html %]</div>
             <div class="details">
