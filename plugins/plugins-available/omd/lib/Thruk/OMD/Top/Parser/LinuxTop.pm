@@ -93,7 +93,7 @@ sub top_graph_details {
     my($t1, $t2) = Thruk::Utils::get_start_end_from_date_select_params($c);
     my $pid = $c->req->parameters->{'pid'};
     # pid is used in a regex and in shell commands below, only numbers are valid
-    $pid = undef if(defined $pid && $pid !~ m/\A\d+\z/x);
+    $pid = undef if(defined $pid && $pid !~ m/\A\d+\z/mx);
     my $pattern = _get_pattern($c);
 
     $c->stash->{'t1'} = $t1;
