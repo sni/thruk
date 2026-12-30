@@ -282,6 +282,9 @@ sub _omd_service_cmd {
     return unless Thruk::Utils::check_csrf($c);
 
     my $service = $c->req->parameters->{'service'};
+    if(!defined $service || $service !~ m/\A[a-zA-Z0-9_\-]+\z/mx) {
+        return($c->render(json => {'success' => 0, 'error' => 'invalid service name'}));
+    }
     my $res = Thruk::NodeControl::Utils::omd_service($c, $peer, $service, $cmd);
     if($res && $res->{'rc'} == 0) {
         return($c->render(json => {'success' => 1}));

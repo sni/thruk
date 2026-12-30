@@ -923,6 +923,9 @@ sub _init_child_process {
     Thruk::Base::restore_signal_handler();
 
     ## no critic (Variables::RequireLocalizedPunctuationVars)
+    # remember whether this job was started from a web request: job children switch to CLI mode,
+    # but must keep the web request's CSRF and authorization rules (see Thruk::Base::mode_cli_trusted)
+    $ENV{'THRUK_JOB_WEB_ORIGIN'}     = (Thruk::Base->mode_cli() && !$ENV{'THRUK_JOB_WEB_ORIGIN'}) ? 0 : 1;
     $ENV{'THRUK_MODE'}               = 'CLI';
     $ENV{'THRUK_NO_CONNECTION_POOL'} = 1; # don't use connection pool after forking
     $ENV{'NO_EXTERNAL_JOBS'}         = 1; # don't fork twice

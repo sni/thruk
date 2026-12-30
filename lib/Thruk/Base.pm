@@ -72,6 +72,22 @@ sub mode_cli {
 
 ###################################################
 
+=head2 mode_cli_trusted
+
+    mode_cli_trusted()
+
+returns true for real command line usage only. Background jobs forked from a web
+request run with THRUK_MODE=CLI as well, but they must not inherit CLI privileges.
+
+=cut
+sub mode_cli_trusted {
+    return 0 unless &mode_cli();
+    return 0 if $ENV{'THRUK_JOB_WEB_ORIGIN'};
+    return(1);
+}
+
+###################################################
+
 =head2 verbose
 
     verbose()
