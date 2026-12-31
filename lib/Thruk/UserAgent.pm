@@ -331,14 +331,12 @@ sub request {
     my $content = $req->content();
     my $tempfile;
     if($content ne "") {
-        if(length($content) > 100) {
-            require File::Temp;
-            (undef, $tempfile) = File::Temp::tempfile(TEMPLATE => 'postdataXXXXX', UNLINK => 1);
-            Thruk::Utils::IO::write($tempfile, $content);
-            push @{$cmd}, '--data-binary', '@'.$tempfile;
-        } else {
-            push @{$cmd}, '--data-binary', $content;
-        }
+        # always pass the body via a file so curl cannot read a body starting
+        # with @ from a local file
+        require File::Temp;
+        (undef, $tempfile) = File::Temp::tempfile(TEMPLATE => 'postdataXXXXX', UNLINK => 1);
+        Thruk::Utils::IO::write($tempfile, $content);
+        push @{$cmd}, '--data-binary', '@'.$tempfile;
         # disable 100-continue header logic
         push @{$cmd}, '-H', "Expect:";
     }
