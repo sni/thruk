@@ -3,8 +3,6 @@
 This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
-          - Security: prevent excessive CPU use in wildcard matching. Only * is special, and prod* now matches names that start with prod.
-          - Security: return minimal errors without selecting backends for unauthenticated requests
           - Config Tool: allow literal spaces in `obj.` request parameter names so that timeperiod exceptions with spaces in the date part (e.g. `january 1`) are not silently dropped on apply (#1551)
           - fix graph cache collisions for hosts and services with similar names
           - Node-Control: wait between job status checks for intervals below one second
@@ -117,6 +115,8 @@ next:
             - editor: restrict readonly and demo users from writing files (GHSA-rr8p-3425-w59m)
             - status: hide unexposed custom variables, check command arguments and backend URI credentials in replacemacros (ANT-2026-RUITCS69)
             - status: require a valid CSRF token and a local or absolute http(s) target for replacemacros forward=1
+            - prevent excessive CPU use in wildcard matching. Only * is special, and prod* now matches names that start with prod. (GHSA-vhmm-mmh4-2345)
+            - return minimal errors without selecting backends for unauthenticated requests
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)
