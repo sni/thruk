@@ -3,6 +3,7 @@
 This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
+          - Security: prevent excessive CPU use in wildcard matching. Only * is special, and prod* now matches names that start with prod.
           - Security: return minimal errors without selecting backends for unauthenticated requests
           - Config Tool: allow literal spaces in `obj.` request parameter names so that timeperiod exceptions with spaces in the date part (e.g. `january 1`) are not silently dropped on apply (#1551)
           - fix graph cache collisions for hosts and services with similar names

@@ -8,11 +8,26 @@ BEGIN {
     import TestUtils;
 }
 
-plan tests => 34;
+plan tests => 35;
 
+use Thruk::Base ();
 use_ok('Thruk::Utils');
 use_ok('Thruk::Utils::Filter');
 use_ok('Thruk::Views::ToolkitRenderer');
+
+subtest 'wildcard matching' => sub {
+    plan tests => 10;
+    ok(Thruk::Base::wildcard_match('prod', 'prod'), 'exact match');
+    ok(!Thruk::Base::wildcard_match('production', 'prod'), 'exact match required without a wildcard');
+    ok(!Thruk::Base::wildcard_match('myprod', 'prod*'), 'prefix is anchored');
+    ok(!Thruk::Base::wildcard_match('prod1', '*prod'), 'suffix is anchored');
+    ok(Thruk::Base::wildcard_match('prod', 'pro*d'), 'wildcard can match nothing');
+    ok(Thruk::Base::wildcard_match('a.b[1] #', 'a.*[1] #'), 'punctuation and spaces are literal');
+    ok(!Thruk::Base::wildcard_match('axb', 'a.*b'), 'dot is literal');
+    ok(Thruk::Base::wildcard_match('abcabc', '**a*b**abc'), 'ordered fragments and repeated stars');
+    ok(!Thruk::Base::wildcard_match('abc', 'ab*bc'), 'fragments cannot overlap');
+    ok(Thruk::Base::wildcard_match('', '**'), 'wildcards match the empty string');
+};
 
 ################################################################################
 

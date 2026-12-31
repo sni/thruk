@@ -610,19 +610,31 @@ sub trim_whitespace {
 
     wildcard_match($str, $wildcardpattern)
 
-returns true if string matches given wildcard pattern
+Match the entire string. Only C<*> is a wildcard.
 
 =cut
 sub wildcard_match {
     my($str, $pattern) = @_;
     return 1 if $pattern eq '*';
     return 1 if $str eq $pattern;
-    if($pattern =~ m/\*/mx) {
-        $pattern =~ s/\.*/*/gmx;
-        $pattern =~ s/\*/.*/gmx;
-        return 1 if $str =~ m/^$pattern$/mx;
+    return if index($pattern, '*') < 0;
+
+    my @parts = split(/\*+/mx, $pattern, -1);
+    my $prefix = shift @parts;
+    my $suffix = pop @parts;
+    my $offset = length($prefix);
+    my $end = length($str) - length($suffix);
+    return if $offset > $end;
+    return unless substr($str, 0, $offset) eq $prefix && substr($str, $end) eq $suffix;
+
+    # The earliest match leaves the most room for the remaining parts.
+    for my $part (@parts) {
+        my $pos = index($str, $part, $offset);
+        return if $pos < 0;
+        $offset = $pos + length($part);
+        return if $offset > $end;
     }
-    return;
+    return 1;
 }
 
 ########################################
