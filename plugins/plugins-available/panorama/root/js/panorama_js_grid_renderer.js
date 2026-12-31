@@ -631,7 +631,7 @@ TP.addActionIcon = function(menuData, menuName, host, service) {
     var options = { host: host, service: service};
     var img     = action_menu_icon(menuData.icon, options);
     img.title   = replace_macros(menuData.title||menuData.label, undefined, options);
-    var link = '<a href="'+href+'" target="'+(menuData.target || '')
+    var link = '<a href="'+Ext.String.htmlEncode(href)+'" target="'+Ext.String.htmlEncode(menuData.target || '')
                     +'" onclick="return(TP.checkActionLink(this))" data-host="'+encodeURIComponent(host||'')
                     +'" data-service="'+encodeURIComponent(service||'')
                     +(menuName === null ? '" data-menu="'+encodeURIComponent(Ext.JSON.encode(menuData) ||'') : '')

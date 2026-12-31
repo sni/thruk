@@ -462,23 +462,11 @@ TP.showIconMenu = function(menuData, id, panel, target, extraOptions, host, serv
     return(false);
 }
 
-/* Inline action menus (from a dashboard panlet link "menu://{...}") are untrusted,
-   dashboard-owner-controlled JSON, decoded with an eval-based parser. TP.parseActionMenuItems
-   renders item fields as HTML (label, html) or compiles them as code (on*), copies any other
-   key into the Ext item config, and the grid renderer concatenates action into an <a href>.
-   Rebuild every inline menu item as a fresh plain object holding ONLY a safe whitelist and
-   copy nothing else, so html, on* and any other key never reach a sink. Rebuilding (rather
-   than deleting keys in place) is what makes this safe against fields smuggled through a
-   polluted "__proto__": a deleted key can only be an own property, but the rebuilt object has
-   a clean prototype, so the renderer's i.html / for-in see nothing inherited either. Keep
-   only label (HTML-escaped), a plain icon class, a non-script action link with no HTML
-   metacharacters or control characters, and submenus (recursed). A bare object with no "menu"
-   wrapper is still rendered as a single item, so it is rebuilt the same way. Server-defined
-   menus (action_menu_items) are not inline and are left untouched. */
+// Dashboard links must not supply HTML, event handlers or arbitrary Ext options.
 TP.sanitizeInlineMenuItem = function(i) {
-    var c = {};
+    var c = { inline: true };
     if(i && typeof i === "object") {
-        if(typeof i.label === "string") { c.label = Ext.String.htmlEncode(i.label); }
+        if(typeof i.label === "string") { c.label = i.label; }
         if(typeof i.icon === "string" && /^[A-Za-z0-9 _.\-\/]+$/.test(i.icon)) { c.icon = i.icon; }
         if(typeof i.action === "string" && !/[<>"'\u0000-\u001F]/.test(i.action) && !/^\s*(?:javascript|data|vbscript):/i.test(i.action)) { c.action = i.action; }
         if(i.menu) { c.menu = TP.sanitizeInlineMenu(i.menu); }
@@ -511,12 +499,7 @@ TP.parseActionMenuItemsStr = function(str, id, panel, target, extraOptions, plai
     if(str == '__inline' && extraOptions.menu) {
         str = extraOptions.menu;
     }
-    // menu might be json string. This is attacker-controlled, dashboard-sourced input, so it
-    // MUST NOT be decoded with Ext.JSON.decode: in the bundled ExtJS that is eval("("+str+")"),
-    // which executes any expression that merely starts with "[" or "{" (e.g.
-    // menu://[0,(function(){...})()]) before the value is ever sanitized. Use the non-executing
-    // native JSON.parse, which also treats a "__proto__" key as an ordinary own property (no
-    // prototype pollution); then rebuild the decoded value to a safe whitelist below.
+    // The bundled Ext.JSON.decode evaluates JavaScript. Use JSON.parse for dashboard links.
     if(!menu && str.match(/^(\[|\{)/)) {
         try {
             menuData  = JSON.parse(str);
@@ -578,8 +561,9 @@ TP.parseActionMenuItems = function(items, id, panel, target, extraOptions, host,
                 img.style.left     = "2px";
                 img.style.top      = "2px";
             }
+            var label = replace_macros(i.label, undefined, options);
             var menuItem = {
-                text:    (img ? img.outerHTML : '') + replace_macros(i.label, undefined, options)
+                text:    (img ? img.outerHTML : '') + (i.inline ? Ext.String.htmlEncode(label) : label)
             };
             var handler = function(This, evt) {
                 if(i.target) {
@@ -589,7 +573,7 @@ TP.parseActionMenuItems = function(items, id, panel, target, extraOptions, host,
             };
             var listeners = {}, onclickFn = null;
             for(var key in i) {
-                if(key != "icon" && key != "action" && key != "menu" && key != "label") {
+                if(key != "icon" && key != "action" && key != "menu" && key != "label" && key != "inline") {
                     if(key.match(/^on/)) {
                         var fn = new Function(i[key]);
                         if(key == "onclick") {
