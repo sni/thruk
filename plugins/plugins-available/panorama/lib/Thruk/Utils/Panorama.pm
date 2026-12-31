@@ -526,6 +526,13 @@ sub move_dashboard {
     my $oldnr = $dashboard->{'id'};
        $oldnr =~ s/^pantab_//gmx;
 
+    # dashboard 0 is the shared default home dashboard shown to every user; only an
+    # administrator may create or own it, so a normal user cannot rename a dashboard to 0.tab
+    if($newnr eq "0" && !$c->stash->{'is_admin'}) {
+        Thruk::Utils::set_message($c, 'fail_message', 'Renaming dashboard failed, reserved filename.');
+        return($dashboard);
+    }
+
     if(-e $c->config->{'etc_path'}.'/panorama/'.$newfile) {
         Thruk::Utils::set_message($c, 'fail_message', 'Renaming dashboard failed, '.$newfile.' does already exist.');
         return($dashboard);
