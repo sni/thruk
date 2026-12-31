@@ -61,32 +61,26 @@ sub index {
 
     $c->{'errored'} = 1;
 
-    $c->stash->{no_tt_trim} = 1;
-
-    eval {
-        Thruk::Action::AddDefaults::begin($c) unless $c->stash->{'root_begin'};
-    };
-    _error("error begin failed: ".$@) if $@;
-    eval {
-        Thruk::Action::AddDefaults::add_defaults($c, Thruk::Constants::ADD_SAFE_DEFAULTS) unless defined $c->stash->{'defaults_added'};
-    };
-    _error("error add_defaults failed: ".$@) if $@;
-
-    $c->stash->{errorDetails} = '' unless $c->stash->{errorDetails};
-
-    ###############################
-    if($c->user_exists) {
-        $c->stash->{'remote_user'}  = $c->user->get('username');
-    } else {
-        $c->stash->{'remote_user'}  = '?';
-        $c->stash->{'show_nav'}     = 0;
+    my $minimal = !$c->user_exists;
+    unless($minimal) {
+        $c->stash->{no_tt_trim} = 1;
+        eval {
+            Thruk::Action::AddDefaults::begin($c) unless $c->stash->{'root_begin'};
+        };
+        _error("error begin failed: ".$@) if $@;
+        eval {
+            Thruk::Action::AddDefaults::add_defaults($c, Thruk::Constants::ADD_SAFE_DEFAULTS) unless defined $c->stash->{'defaults_added'};
+        };
+        _error("error add_defaults failed: ".$@) if $@;
+        $c->stash->{errorDetails} ||= '';
+        $c->stash->{'remote_user'} = $c->user->get('username');
     }
 
     # status code must be != 200, otherwise compressed output will fail
     my $code = 500; # internal server error
 
     # override some errors for admins
-    if(defined $arg1 and $arg1 =~ m/^\d+$/mx) {
+    if(!$minimal && defined $arg1 && $arg1 =~ m/^\d+$/mx) {
         if($arg1 == 15 and $c->check_user_roles('authorized_for_all_services')) {
             $arg1 = 18;
         }
@@ -96,7 +90,7 @@ sub index {
     }
 
     # internal error but all backends failed redirects to "no backend available"
-    if("$arg1" eq "13" # can be alphanumeric sometimes
+    if(!$minimal && "$arg1" eq "13" # can be alphanumeric sometimes
        && defined $c->stash->{'num_selected_backends'}
        && (ref $c->stash->{'failed_backends'} eq 'HASH')
        && defined $c->stash->{'selected_backends'}
@@ -173,7 +167,6 @@ sub index {
         '9'  => {
             'mess'    => 'No backend available',
             'dscr'    => 'None of the selected Backends could be reached, please have a look at the logfile for detailed information and make sure the core is up and running.',
-            'details' => _get_connection_details($c),
             'code'    => 503, # Service Unavailable
         },
         '10' => {
@@ -266,10 +259,28 @@ sub index {
     };
 
     $arg1 = 0 unless defined $errors->{$arg1}->{'mess'};
+    if($minimal) {
+        my $data = $c->stash->{'error_data'} || {};
+        $code = $data->{'code'} // $errors->{$arg1}->{'code'} // 500;
+        my $message = "HTTP error $code";
+        $message = 'wrong authentication key' if ($data->{'msg'} // '') eq 'wrong authentication key';
+        if(!defined $ENV{'TEST_ERROR'} && ($data->{'log'} // ($code >= 500 || $errors->{$arg1}->{'log_req'}))) {
+            Thruk::Utils::log_error_with_details($c, $data->{'msg'} // $errors->{$arg1}->{'mess'}, $data->{'descr'}, @{$c->error});
+        }
+        $c->clear_errors();
+        $c->res->code($code);
+        $c->res->headers->header(cache_control => 'no-store');
+        $c->res->headers->remove_header('Content-Disposition');
+        if($c->want_json_response()) {
+            return $c->render(json => {failed => Cpanel::JSON::XS::true, message => $message, code => $code});
+        }
+        $c->res->content_type('text/plain; charset=utf-8');
+        return $c->render(text => $message."\n");
+    }
     if($arg1 != 99) {
         $c->stash->{errorMessage}       = $errors->{$arg1}->{'mess'};
         $c->stash->{errorDescription}   = $errors->{$arg1}->{'dscr'};
-        $c->stash->{errorDetails}      .= $errors->{$arg1}->{'details'} if defined $errors->{$arg1}->{'details'};
+        $c->stash->{errorDetails}      .= _get_connection_details($c) if $arg1 == 9;
         $code = $errors->{$arg1}->{'code'} if defined $errors->{$arg1}->{'code'};
         $skip_stack_trace = $errors->{$arg1}->{'skip_stack_trace'} if defined $errors->{$arg1}->{'skip_stack_trace'};
     }

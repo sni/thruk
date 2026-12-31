@@ -1,7 +1,9 @@
 use warnings;
 use strict;
+use Cpanel::JSON::XS ();
 use File::Temp qw/tempdir/;
-use Test::More tests => 111;
+use HTTP::Request::Common ();
+use Test::More tests => 107;
 
 BEGIN {
     use lib('t');
@@ -43,6 +45,18 @@ if(!Thruk::Config::secret_key()) {
     require Thruk;
     local $ENV{'THRUK_MODE'} = 'FASTCGI';
     Thruk::_create_secret_file();
+}
+for my $json (0, 1) {
+    my($res, $ctx) = TestUtils::ctx_request(HTTP::Request::Common::POST(
+        '/thruk/cgi-bin/remote.cgi?backend=site*&json='.$json, [data => '{"credential":"invalid!"}']));
+    is($res->code, 403, 'reject invalid credentials');
+    ok(!$ctx->stash->{'defaults_added'}, 'skip page defaults on authentication failure');
+    if($json) {
+        is_deeply(Cpanel::JSON::XS::decode_json($res->content),
+            {failed => Cpanel::JSON::XS::true(), code => 403, message => 'wrong authentication key'}, 'minimal JSON error');
+    } else {
+        is($res->content_type, 'text/plain', 'plain text error');
+    }
 }
 # a key with a false value is still a key: it must be refused, not replaced by another login
 for my $key ('"0"', '0') {
