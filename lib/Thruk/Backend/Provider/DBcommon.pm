@@ -1596,7 +1596,7 @@ sub _import_logcache_from_file {
 sub _logcache_num {
     # time and class are numeric columns; a peer-supplied log row must never inject SQL here
     my($v) = @_;
-    return(defined $v && $v =~ /\A[0-9]+\z/ ? $v : 0);
+    return(defined $v && $v =~ m/\A[0-9]+\z/mx ? $v : 0);
 }
 
 sub _insert_logs {
