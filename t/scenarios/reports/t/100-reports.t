@@ -106,16 +106,19 @@ BEGIN {
         'like'    => ['Reports'],
         'waitfor' => qr(\Qreports2.cgi?report=4&amp;refreshreport=0&amp;html=1\E),
     );
-    my $year = POSIX::strftime('%Y', localtime());
+    my $now = time();
+    my $start_year = POSIX::strftime('%Y', localtime($now - 86400));
+    my $end_year = POSIX::strftime('%Y', localtime($now));
+    my $period = "from.*$start_year.*to.*$end_year";
     TestUtils::test_page(
         'url'            => '/thruk/cgi-bin/reports2.cgi?report=4&refreshreport=0&html=1',
-        'like'           => ["from.*".$year.".*to.*.$year"],
+        'like'           => [$period],
         'skip_html_lint' => 1,
         'skip_js_check'  => 1,
     );
     TestUtils::test_page(
         'url'            => '/thruk/cgi-bin/reports2.cgi',
-        'like'           => ["from.*".$year.".*to.*.$year"],
+        'like'           => [$period],
     );
 
     # logout

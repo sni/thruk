@@ -31,7 +31,9 @@ if(! -s '/var/spool/mail/demo') {
     BAIL_OUT("mail spool is empty, no mail received");
 }
 
-my $year = POSIX::strftime('%Y', localtime());
+my $now = time();
+my $start_year = POSIX::strftime('%Y', localtime($now - 86400));
+my $end_year = POSIX::strftime('%Y', localtime($now));
 TestUtils::test_command({
     cmd     => '/bin/bash -c "cat /var/spool/mail/demo" 2>&1',
     like    => [
@@ -40,7 +42,7 @@ TestUtils::test_command({
         '/Subject:/',
         '/To: demo@/',
         '/Report Timeperiod/',
-        '/from.*'.$year.'.*to.*'.$year.'/',
+        "/from.*$start_year.*to.*$end_year/",
     ],
     unlike => [
         '/ERROR/',
