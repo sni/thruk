@@ -12,6 +12,7 @@ next:
           - apply `graph_replace` only to the URL path, query and fragment (#964)
           - fix graph cache collisions for hosts and services with similar names
           - performance map: sort sizes by byte count and preserve numeric sorting when the first row has no value (#1553)
+          - performance data: read numbers with an exponent correctly, ex.: `time=1.5e-05s`
           - reduce background job cleanup scans from 90% to 10% of job starts
           - fix LMD startup when configuration files specify both single and multiple `lmd_options` values
           - improve lmd start up delay

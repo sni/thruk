@@ -1491,7 +1491,7 @@ sub _process_perfmap_page {
             $key =~ s/'$//gmxo;
             $val =~ s/;.*$//gmxo;
             $val =~ s/,/./gmxo;
-            $val =~ m/^([\d\.\-]+)(.*?)$/mx;
+            $val =~ m/^([\d\.\-]+(?:e[\+\-]?\d+)?)(.*?)$/mxi;
             if(defined $val && defined $1) { # $val && required, triggers unused var in t/086-Test-Vars.t otherwise
                 my($num, $unit) = ($1, $2);
                 $svc->{'perf'}->{$key} = 1;

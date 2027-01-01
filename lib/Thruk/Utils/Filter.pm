@@ -1258,7 +1258,7 @@ sub split_perfdata {
     return([]) unless $perfdata_str;
 
     my $data = [];
-    my @matches  = $perfdata_str =~ m/(([^=]+)=(U|[\d\.\,\-]+)([\pL\/\%]*);?([\d\.\,\-\:\~\@]*)?;?([\d\.\,\-\:\~\@]*)?;?([\d\.\,\-]*)?;?([\d\.\,\-]*)?;?\s*)/gmxoi;
+    my @matches  = $perfdata_str =~ m/(([^=]+)=(U|(?:\de[\+\-]?\d|[\d\.\,\-])+)([\pL\/\%]*);?((?:\de[\+\-]?\d|[\d\.\,\-\:\~\@])*)?;?((?:\de[\+\-]?\d|[\d\.\,\-\:\~\@])*)?;?((?:\de[\+\-]?\d|[\d\.\,\-])*)?;?((?:\de[\+\-]?\d|[\d\.\,\-])*)?;?\s*)/gmxoi;
     my $last_parent = '';
     my $has_parents = 0;
     my $has_warn    = 0;
@@ -2207,7 +2207,7 @@ returns number as used in human performance data table
 =cut
 sub format_perf_number {
     my($number, $unit, $always_show_unit) = @_;
-    return $number unless($number && $number =~ m/^\-?[\d\.]+$/mx);
+    return $number unless($number && $number =~ m/^\-?[\d\.]+(?:e[\+\-]?\d+)?$/mxi);
     if($number ne "0" && $unit eq "B") {
         my($reduced_number, $reduced_unit) = Thruk::Utils::reduce_number($number, $unit);
         if($always_show_unit || $reduced_unit ne $unit) {
@@ -2216,7 +2216,8 @@ sub format_perf_number {
         return(CORE::sprintf("%.1f", $reduced_number));
     }
 
-    return(Thruk::Utils::format_number($number).($always_show_unit ? $unit : ""));
+    $number = Thruk::Utils::format_number($number) unless $number =~ m/e/mxi;
+    return($number.($always_show_unit ? $unit : ""));
 }
 
 ########################################

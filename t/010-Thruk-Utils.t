@@ -301,10 +301,10 @@ subtest 'performance map sorts performance data by number' => sub {
             { host_name => 'h1', description => 'load', perf_data => 'load1=0.5' },
             { host_name => 'h2', description => 'disk', perf_data => 'used=900000000B time=9.5s' },
             { host_name => 'h3', description => 'disk', perf_data => 'used=1500000000B time=12.5s' },
-            { host_name => 'h4', description => 'disk', perf_data => 'used=2000B time=100s' },
+            { host_name => 'h4', description => 'disk', perf_data => 'used=2000B time=9.9e-05s' },
         ];
     };
-    for my $case (['used', 1, 'h1 h4 h2 h3'], ['used', 2, 'h3 h2 h4 h1'], ['time', 1, 'h1 h2 h3 h4']) {
+    for my $case (['used', 1, 'h1 h4 h2 h3'], ['used', 2, 'h3 h2 h4 h1'], ['time', 1, 'h1 h4 h2 h3']) {
         my($key, $type, $exp) = @{$case};
         $c->req->parameters({ sortoption => $key, sorttype => $type });
         Thruk::Controller::status::_process_perfmap_page($c);

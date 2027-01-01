@@ -7077,7 +7077,7 @@ function parse_perf_data(perfdata) {
     // add safe guard, more than 100000 characters are probably no valid performance data
     if(perfdata.length > 100000) { return([]); }
 
-    var perfRegex = new RegExp(/([^=]+)=(U|[\d\.\,\-]+)([a-zA-Z\/\%]*);?([\d\.\,\-\:\~\@]*)?;?([\d\.\,\-\:\~\@]*)?;?([\d\.\,\-]*)?;?([\d\.\,\-]*)?;?\s*/g);
+    var perfRegex = new RegExp(/([^=]+)=(U|(?:\d[eE][\+\-]?\d|[\d\.\,\-])+)([a-zA-Z\/\%]*);?((?:\d[eE][\+\-]?\d|[\d\.\,\-\:\~\@])*)?;?((?:\d[eE][\+\-]?\d|[\d\.\,\-\:\~\@])*)?;?((?:\d[eE][\+\-]?\d|[\d\.\,\-])*)?;?((?:\d[eE][\+\-]?\d|[\d\.\,\-])*)?;?\s*/g);
     var matches   = perfdata.match(perfRegex);
     var perf_data = [];
     if(!matches) { return([]); }
@@ -7089,7 +7089,7 @@ function parse_perf_data(perfdata) {
             tmp[1]  = tmp[1].replace(/;U;/g, '');
             tmp[1]  = tmp[1].replace(/;U$/g, '');
             var data = tmp[1].match(
-                /^(-?\d+(\.\d+)?)([^;]*);(((-?\d+|\d*)(\.\d+)?:)|~:)?((-?\d+|\d*)(\.\d+)?)?;(((-?\d+|\d*)(\.\d+)?:)|~:)?((-?\d+|\d*)(\.\d+)?)?;((-?\d+|\d*)(\.\d+)?)?;((-?\d+|\d*)(\.\d+)?)?;*$/
+                /^(-?\d+(\.\d+)?(?:e[+-]?\d+)?)([^;]*);(((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?:)|~:)?((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?)?;(((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?:)|~:)?((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?)?;((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?)?;((-?\d+|\d*)(\.\d+)?(?:e[+-]?\d+)?)?;*$/i
             );
             data[4]  = (data[4]  != null) ? data[4].replace(/~?:/, '')  : '';
             data[11] = (data[11] != null) ? data[11].replace(/~?:/, '') : '';
