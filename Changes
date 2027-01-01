@@ -3,25 +3,45 @@
 This file documents the revision history for the Monitoring WebUI Thruk.
 
 next:
-          - Panorama: display special characters correctly in inline action menu labels and tooltips
-          - Config Tool: allow literal spaces in `obj.` request parameter names so that timeperiod exceptions with spaces in the date part (e.g. `january 1`) are not silently dropped on apply (#1551)
+          - include all current services of a host in each recurring downtime when requested (#1377)
+          - fix sorting by custom variables in status views (#1036)
+          - exclude hosts in any matching group when negating a hostgroup regular expression (#890)
+          - clear stale selections in quick search suggestions (#1547)
+          - accept HTTP 301 redirects to HTTPS during cookie authentication (#1432)
+          - suppress shell profile output when starting Thruk scripts (#1458)
+          - apply `graph_replace` only to the URL path, query and fragment (#964)
           - fix graph cache collisions for hosts and services with similar names
-          - performance map: fix sort order of performance data, sizes are sorted by bytes and not by the shortened number
-          - Node-Control: wait between job status checks for intervals below one second
+          - performance map: sort sizes by byte count and preserve numeric sorting when the first row has no value (#1553)
           - reduce background job cleanup scans from 90% to 10% of job starts
+          - fix LMD startup when configuration files specify both single and multiple `lmd_options` values
           - improve lmd start up delay
-          - escape host and service icon, address, notes, contacts, groups, event handler and urls from the backend in status, detail, config and profile pages
-          - reject invalid login names before they are used or written to the logfile
-          - teams: fix services of one permission being granted on the hosts of other permissions
-          - check command_disabled / command_enabled for rest commands without number and for remote.cgi commands
+          - escape host and service attributes from the backend on status, detail, config and profile pages (ANT-2026-1DD5EOFO)
+          - reject invalid login names before use or logging (ANT-2026-0XAVTP53)
+          - teams: apply each service permission only to hosts in the same rule (ANT-2026-ZC3PG8TF)
+          - enforce `command_disabled` and `command_enabled` for unnumbered REST commands and remote.cgi commands (ANT-2026-Z81WCF1N)
           - breaking change: reject browser supplied link arguments in server actions by default (GHSA-v3fx-r3rm-5v5h)
             migrate actions that need link arguments to named action_menu_actions blocks with explicit max_args.
             review the argument validation and access restrictions of configured server actions.
+          - allow administrators to restrict server actions to specific users and contact groups
+          - Config Tool:
+            - keep timeperiod exceptions with spaces in the date, such as `january 1`, when applying changes (#1551)
+            - allow selection of unassigned services by name (#1359)
+            - allow users to select and re-enable temporarily disabled objects (#1486)
           - Node-Control:
+            - wait between job status checks for intervals below one second
+            - highlight remote hook failures in update logs
+            - prevent SSH forwarding from blocking fact collection
+            - require a CSRF token to save options and validate the default OMD version (GHSA-fw84-78cw-rh4j)
             - reject shell metacharacters in federation-derived site names
             - sanitize version and site names (GHSA-w48g-g27m-9hmq)
             - escape node-reported facts, error messages, os filter and service controls to prevent cross-site scripting (GHSA-v624-p456-v45r)
           - Panorama:
+            - display special characters correctly in inline action menu labels and tooltips
+            - parse inline action menus without executing JavaScript
+            - show the correct host action menu when JavaScript function names collide (#1472)
+            - keep icons refreshing when a tab closes during a status update (#1281)
+            - allow only administrators to replace the default dashboard (`0.tab`)
+            - escape backslashes in links to long plugin output (ANT-2026-ZKS9C946)
             - parse grid responses as JSON
             - resolve grid renderer and action handler names without eval
             - parse grafana dashboard source responses as JSON
@@ -31,23 +51,40 @@ next:
             - escape cookie message (GHSA-f6wx-x9xq-c66q)
             - fix path traversal in dashboard id (GHSA-gr5j-2m9j-5w94)
             - fix command injection via dashboard id (GHSA-x4c8-2rcf-59x5)
-          - Rest:
+          - REST:
+            - enforce `lock_author_names` for external commands
+            - hide restricted custom variables and command arguments regardless of the requested columns (ANT-2026-RUITCS69)
             - strip credentials from /sites backend addresses
           - Reports:
+            - paginate long "Report from URL" PDFs and apply theme, minimal view and navigation settings to direct PDF exports (#1464)
+            - restrict local files loaded by the PDF renderer to the report output directory
+            - validate SLA report parameters and escape report parameters and subtitles in HTML
             - prevent crafted report_from_url URLs from bypassing report_allow_url_hosts (GHSA-mh9m-58vr-pm4q)
             - refuse report numbers with line breaks or shell metacharacters in reports2 (GHSA-gj73-37mj-q268)
             - enforce readonly role (GHSA-5728-q6pp-6pw3)
-            - privilege escalation to report owner (GHSA-jc2x-fp26-8q4q)
+            - allow only the owner or an administrator to change the report type, options and backends (GHSA-jc2x-fp26-8q4q)
             - enforce report permissions in background jobs, remote.cgi and internal requests (GHSA-jc3w-8p8w-hrmp)
           - CLI:
+            - add `--if-exists` to skip hosts and services without a graph during graph export
             - add `thruk secret rotate` to replace the installation secret key
           - Agents:
+            - sanitize TCP connection check IDs (ANT-2026-XJVV39YG)
             - escape command arguments (GHSA-xjmq-w4pr-4jp8)
           - Business Process:
+            - preserve the order of child nodes in graphs
+            - escape node IDs and labels in graphs (GHSA-5c63-p3f4-7r8j)
+            - escape graph template and layout direction parameters (GHSA-mfh5-jpmg-r7hj)
             - sanitize event handler arguments (GHSA-v2vq-2wg5-m6jv)
-            - prevent cross-site scripting through the business process status text in the details page and the business process list
+            - prevent cross-site scripting through status text on the details page and in the business process list (ANT-2026-0CEFN5UH)
             - prevent read-only users from creating, changing or deleting business processes (GHSA-98q6-88m3-hm7q)
           - Security:
+            - enforce CSRF checks for background jobs started by web requests (GHSA-7j6x-hjfc-vvfv)
+            - prevent resource macros in server action link arguments from exposing credentials (GHSA-p8w9-5369-c6wj)
+            - reject line breaks in the page refresh interval (GHSA-jwfw-23p3-f8h8)
+            - prevent command injection through process IDs in the OMD process details view
+            - validate numeric parameters before fetching logs and store log times and classes as integers (GHSA-x32j-8853-pvw7)
+            - handle link names safely when RPM and DEB packages remove broken plugin links (GHSA-p2xf-cvr3-v673)
+            - prevent shell command execution through file paths when permission changes fail (ANT-2026-XRO4HBU9)
             - refuse absolute urls and all-inclusive from remote callers (GHSA-mgmf-jx7c-cwv7)
             - pass curl-backed request bodies via a temporary file so a body starting with @ is not read as a local file
             - prevent direct requests to /loginok/ and /redirect/ from triggering cookie auth rewrite rules (GHSA-w8x7-r73x-j49q)
@@ -99,7 +136,7 @@ next:
             - exclude the Thruk configuration from job start files (GHSA-rf6g-cpgg-x7h5)
             - editor: set $TMPFILENAME$ in the configured command for syntax check examples (GHSA-h84r-4gmm-h3vg)
             - reject executable bookmark schemes
-            - escape profile stack rows in HTML report output
+            - escape profile stack rows in HTML report output (GHSA-ww3m-8p89-562g)
             - escape X-Forwarded-For in user details
             - thruk_auth: switch from root to the thruk user before loading config and plugins (GHSA-vx7c-9cvc-fj89)
             - thruk_auth: reject field separators in cookies and request headers and `..` segments in paths (GHSA-w3q6-vf6v-vw47)
