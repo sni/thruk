@@ -1599,6 +1599,17 @@ sub _logcache_num {
     return(defined $v && $v =~ m/\A[0-9]+\z/mx ? $v : 0);
 }
 
+sub _logcache_escape {
+    # Neutralize the LOAD DATA LOCAL INFILE framing bytes in a peer-supplied value:
+    # the field terminator (NUL), the line terminator (CR/LF) and the escape
+    # character (backslash). MySQL's default ESCAPED BY '\\' restores the original
+    # bytes on load, so the stored value is byte-for-byte unchanged while a crafted
+    # "message" (or type/state) can no longer inject extra columns or forge rows.
+    my($v) = @_;
+    $v =~ s/([\\\x00\r\n])/\\$1/gmx;
+    return($v);
+}
+
 sub _insert_logs {
     my($self,$dbh,$mode,$logs,$host_lookup,$service_lookup,$duplicate_lookup,$prefix,$contact_lookup,$c,$use_extended_inserts, $import_compacted, $alertstore) = @_;
     my $log_count = 0;
@@ -1677,13 +1688,13 @@ sub _insert_logs {
             printf($fh "%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\0%s\n",
                     _logcache_num($l->{'time'}),
                     _logcache_num($l->{'class'}),
-                    $l->{'type'}       // '\N',
-                    $l->{'state'}      // '\N',
-                    $l->{'state_type'} // '\N',
-                    $contact           // '\N',
-                    $host              // '\N',
-                    $svc               // '\N',
-                    $l->{'message'},
+                    defined $l->{'type'}       ? _logcache_escape($l->{'type'})       : '\N',
+                    defined $l->{'state'}      ? _logcache_escape($l->{'state'})      : '\N',
+                    defined $l->{'state_type'} ? _logcache_escape($l->{'state_type'}) : '\N',
+                    defined $contact           ? _logcache_escape($contact)           : '\N',
+                    defined $host              ? _logcache_escape($host)              : '\N',
+                    defined $svc               ? _logcache_escape($svc)               : '\N',
+                    _logcache_escape($l->{'message'} // ''),
             );
         }
 
