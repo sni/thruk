@@ -1496,13 +1496,14 @@ sub _process_perfmap_page {
                 my($num, $unit) = ($1, $2);
                 $svc->{'perf'}->{$key} = 1;
                 $keys->{$key} = 1;
+                # use the original number, the shortened one is not comparable, ex.: 900MB and 1.5GB
+                $svc->{$key.'_sort'} = $num;
                 # flatten performance data into service unless that key already exists
                 if($unit && $unit eq 'B') {
                     ($num,$unit) = Thruk::Utils::reduce_number($num, $unit);
                     $num = sprintf("%.2f", $num);
                 }
                 $svc->{$key} = $num.$unit unless defined $svc->{$key};
-                $svc->{$key.'_sort'} = $num;
             }
         }
         push @{$data}, $svc;

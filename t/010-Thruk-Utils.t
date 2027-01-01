@@ -17,7 +17,7 @@ use Thruk::Utils::IO ();
 
 BEGIN {
     plan skip_all => 'internal test only' if defined $ENV{'PLACK_TEST_EXTERNALSERVER_URI'};
-    plan tests => 151;
+    plan tests => 152;
 
     use lib('t');
     require TestUtils;
@@ -289,6 +289,29 @@ my $custvar_dbl_cols = [
 my $custvar_dbl_opts = {};
 Thruk::Controller::status::_add_column_sort_options($custvar_dbl_opts, $custvar_dbl_cols);
 is_deeply($custvar_dbl_opts->{10}->[0][0], 'cust___IMPACT', 'controller key keeps a leading underscore of the variable name');
+
+#########################
+# the performance map sorts by number, even if the first service does not have the selected value
+subtest 'performance map sorts performance data by number' => sub {
+    my($res, $c) = ctx_request('/thruk/main.html');
+    no warnings qw/once redefine/;
+    local *Thruk::Utils::Status::do_filter = sub { return ([], []); };
+    local *Thruk::Backend::Manager::get_services = sub {
+        return [
+            { host_name => 'h1', description => 'load', perf_data => 'load1=0.5' },
+            { host_name => 'h2', description => 'disk', perf_data => 'used=900000000B time=9.5s' },
+            { host_name => 'h3', description => 'disk', perf_data => 'used=1500000000B time=12.5s' },
+            { host_name => 'h4', description => 'disk', perf_data => 'used=2000B time=100s' },
+        ];
+    };
+    for my $case (['used', 1, 'h1 h4 h2 h3'], ['used', 2, 'h3 h2 h4 h1'], ['time', 1, 'h1 h2 h3 h4']) {
+        my($key, $type, $exp) = @{$case};
+        $c->req->parameters({ sortoption => $key, sorttype => $type });
+        Thruk::Controller::status::_process_perfmap_page($c);
+        is(join(' ', map { $_->{'host_name'} } @{$c->stash->{'data'}}), $exp, 'sorted by '.$key.', type '.$type);
+    }
+    done_testing();
+};
 
 #########################
 SKIP: {
