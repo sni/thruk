@@ -502,16 +502,17 @@ sub clean_credentials_from_string {
     my($str) = @_;
 
     for my $key (qw/password credential credentials CSRFtoken/) {
-        $str    =~ s%("|')($key)("|'):\s"[^"]+"(,?)%$1$2$3:"..."$4%gmx; # remove from json encoded data
-        $str    =~ s%\\("|')($key)\\("|'):\s*\\"[^"]+"(,?)%\\$1$2\\$3:\\"..."$4%gmx; # remove from json encoded data printed by data::dumper
-        $str    =~ s%("|')($key)("|'):\s*'[^"]+'(,?)%$1$2$3:'...'$4%gmx; # same, but with single quotes
-        $str    =~ s|(%22)($key)(%22%3A%22).*?(%22)|$1$2$3...$4|gmx;  # remove from url encoded data
+        $str    =~ s%("|')($key)("|')\s*:\s*"(?:\\.|[^"\\])+"(,?)%$1$2$3:"..."$4%gmx; # remove from json encoded data
+        $str    =~ s%\\("|')($key)\\("|')\s*:\s*\\"(?:\\\\\\\\|\\\\\\"|\\\\[^"\\]|[^"\\])+\\"(,?)%\\$1$2\\$3:\\"...\\"$4%gmx; # remove from json encoded data printed by data::dumper
+        $str    =~ s%("|')($key)("|')\s*:\s*'(?:\\.|[^'\\])+'(,?)%$1$2$3:'...'$4%gmx; # same, but with single quotes
+        $str    =~ s{(%22)($key)(%22%3[Aa](?:%20|\+)?%22)(?:%5[Cc]%5[Cc]|%5[Cc]%22|(?!%22).)+(%22)}{$1$2$3...$4}gmx;  # remove from url encoded data
 
-        $str    =~ s%("|')($key)("|')(\s*=>\s*')[^']+(',?)%$1$2$3$4...$5%gmx; # remove from perl structures
-        $str    =~ s%("|')($key)("|')(\s*=>\s*")[^']+(",?)%$1$2$3$4...$5%gmx; # same, but with single quotes
-
-        $str    =~ s%(thruk_auth=)\S+%$1...%gmx; # thruk_auth cookie from request header
+        $str    =~ s%("|')($key)("|')(\s*=>\s*')(?:\\.|[^'\\])+(',?)%$1$2$3$4...$5%gmx; # remove from perl structures
+        $str    =~ s%("|')($key)("|')(\s*=>\s*")(?:\\.|[^"\\])+(",?)%$1$2$3$4...$5%gmx; # same, but with double quotes
     }
+
+    $str =~ s%(thruk_auth=)\S+%$1...%gmx; # thruk_auth cookie from request header
+    $str =~ s%^((?:X-Thruk-Auth-Key|Authorization)\s*:\s*)[^\r\n]+%$1...%gmxi; # auth headers from request dumps
 
     return($str);
 }

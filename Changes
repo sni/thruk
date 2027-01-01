@@ -119,6 +119,7 @@ next:
             - status: require a valid CSRF token and a local or absolute http(s) target for replacemacros forward=1
             - prevent excessive CPU use in wildcard matching. Only * is special, and prod* now matches names that start with prod. (GHSA-vhmm-mmh4-2345)
             - return minimal errors without selecting backends for unauthenticated requests
+            - mask HTTP backend credentials in compact JSON, URL-encoded and Perl structure error output, and redact X-Thruk-Auth-Key and Authorization headers in error messages and debug logs (ANT-2026-PQNJA2V9)
 
 3.34     Sat Nov 28 18:13:44 CET 2026
           - reject mixed GET and COMMAND lines in CLI raw queries (GHSA-34x5-m9vx-995j)

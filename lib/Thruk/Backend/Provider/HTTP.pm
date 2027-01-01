@@ -922,7 +922,8 @@ sub rest_request {
     _debug_log_request_response($c, $response);
 
     if(!$response->is_success) {
-        die(sprintf("request failed:\nrequest:\n%s\n\nresponse:\n%s\n", $response->request->as_string(), $response->as_string()));
+        # our request has the auth key of this backend in its headers, mask it
+        die(Thruk::Base::clean_credentials_from_string(sprintf("request failed:\nrequest:\n%s\n\nresponse:\n%s\n", $response->request->as_string(), $response->as_string())));
     }
 
     my $data;
@@ -931,7 +932,8 @@ sub rest_request {
     };
     my $err = $@;
     if($err) {
-        die(sprintf("decode_json failed: %s\nrequest:\n%s\n\nresponse:\n%s\n", $err, $response->request->as_string(), $response->as_string()));
+        # our request has the auth key of this backend in its headers, mask it
+        die(Thruk::Base::clean_credentials_from_string(sprintf("decode_json failed: %s\nrequest:\n%s\n\nresponse:\n%s\n", $err, $response->request->as_string(), $response->as_string())));
     }
     return($data);
 }
@@ -1053,10 +1055,11 @@ sub _debug_log_request_response {
     return unless $c;
     return unless Thruk::Base->debug;
 
+    # the request carries the auth key of this backend, mask it in debug logs
     _debug("request:");
-    _debug($response->request->as_string());
+    _debug(Thruk::Base::clean_credentials_from_string($response->request->as_string()));
     _debug("response:");
-    _debug($response->as_string());
+    _debug(Thruk::Base::clean_credentials_from_string($response->as_string()));
     return;
 }
 
