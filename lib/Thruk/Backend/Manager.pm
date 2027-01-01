@@ -2687,8 +2687,13 @@ sub sort_result {
 
     my @specs;
     for my $key (@keys) {
-        # sort numeric if the first row holds a number
-        my $numeric = ( defined $data->[0]->{$key} and looks_like_number($data->[0]->{$key}) ) ? 1 : 0;
+        # sort numeric if the first row which has a value holds a number
+        my $numeric = 0;
+        for my $d (@{$data}) {
+            next if(!defined $d->{$key} || $d->{$key} eq '');
+            $numeric = 1 if looks_like_number($d->{$key});
+            last;
+        }
         push @specs, { key => $key, order => ( uc $order eq 'ASC' ? 'asc' : 'desc' ), numeric => $numeric };
     }
 
