@@ -2380,6 +2380,7 @@ t/115-thruk_utils_custom_vars.t
 t/120-ssi-includes.t
 t/125-thruk-cli-url-origin.t
 t/130-Thruk-Stats-escape.t
+t/135-rest-sprintf-format-dos.t
 t/144-livestatus_header_injection.t
 t/144-proxy_sandbox.t
 t/145-login_invalid_user_name.t

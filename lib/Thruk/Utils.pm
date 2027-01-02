@@ -4796,7 +4796,7 @@ sub check_sprintf_format {
     return(0) if length($format) > 4096;
     # Reject the '%n' write conversion (a format-string primitive), with or without flags,
     # width, precision, an argument index or a size/length modifier.
-    return(0) if $format =~ m{ % [-+\ 0\#.*v\d\$]*+ (?:hh|ll|[hlLqVjzt])?+ n }xa;
+    return(0) if $format =~ m{ % [-+\ 0\#.*v\d\$]*+ (?:hh|ll|[hlLqVjzt])?+ n }mxa;
     # Inspect every conversion and fail closed. Rather than re-implement Perl's exact sprintf
     # grammar (whose edge cases - bare '.', size modifiers, the 'v' flag - are easy to get
     # subtly wrong and thus bypass), capture the whole control portion between '%' and the
@@ -4806,14 +4806,14 @@ sub check_sprintf_format {
     # >= 1000; also reject a bare '%' that forms no conversion. Possessive quantifiers and /a
     # keep the scan strictly linear and ASCII, so the guard cannot itself be a backtracking DoS.
     # An ordinary spec (%s, %-10.3f, %05d, %ld) carries no such control portion and is accepted.
-    while($format =~ m{ %% | % (?<spec>[-+\ 0\#.*v\d\$]*+) [a-zA-Z] | (?<bare>%) }gxa) {
+    while($format =~ m{ %% | % (?<spec>[-+\ 0\#.*v\d\$]*+) [a-zA-Z] | (?<bare>%) }gmxa) {
         next unless defined $+{'spec'} || defined $+{'bare'};
         return(0) if defined $+{'bare'};                                       # fail closed on a lone '%'
         my $spec = $+{'spec'};
         next unless length $spec;                                              # plain %s, %d, %ld, ...
-        return(0) if $spec =~ m/[*v]/x;                                        # dynamic width/precision or vector flag
-        (my $nums = $spec) =~ s/\d++\$//gx;                                    # drop harmless argument indexes (N$)
-        while($nums =~ m/(\d++)/gx) {
+        return(0) if $spec =~ m/[*v]/mx;                                       # dynamic width/precision or vector flag
+        (my $nums = $spec) =~ s/\d++\$//gmx;                                   # drop harmless argument indexes (N$)
+        while($nums =~ m/(\d++)/gmx) {
             return(0) if $1 > 1000;
         }
     }
