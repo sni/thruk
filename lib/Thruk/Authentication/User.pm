@@ -458,6 +458,10 @@ sub check_user_roles {
     $role =    "authorized_for_".$role;
 
     my @found = grep(/^\Q$role\E$/mx, @{$self->{'roles'}});
+    # BP editors can include any host or service in shared check output.
+    if($role eq 'authorized_for_business_processes' && @found) {
+        return $self->check_user_roles([qw/authorized_for_all_hosts authorized_for_all_services/]);
+    }
     return 1 if scalar @found >= 1;
 
     if($role eq 'authorized_for_admin') {

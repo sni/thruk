@@ -132,7 +132,7 @@ sub _rest_get_thruk_bp_by_id_crud {
 ##########################################################
 # REST PATH: POST /thruk/bp/<nr>/refresh
 # recalculate business processes status for given number.
-Thruk::Controller::rest_v1::register_rest_path_v1(['POST'], qr%^/thruk/bp/(\d+)/refresh$%mx, \&_rest_get_thruk_bp_by_id_refresh);
+Thruk::Controller::rest_v1::register_rest_path_v1(['POST'], qr%^/thruk/bp/(\d+)/refresh$%mx, \&_rest_get_thruk_bp_by_id_refresh, ['authorized_for_business_processes']);
 sub _rest_get_thruk_bp_by_id_refresh {
     my($c, undef, $nr) = @_;
     require Thruk::BP::Utils;

@@ -446,7 +446,7 @@ sub index {
         my $bp = $bps->[0];
         $c->stash->{'bp'} = $bp;
 
-        if($c->req->parameters->{'update'}) {
+        if($allowed_for_edit && $c->req->parameters->{'update'}) {
             if($c->check_cmd_permissions('host', $bp->{'name'})) {
                 $bp->update_status($c);
             }

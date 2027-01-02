@@ -104,12 +104,21 @@ Make sure Thruk is able to write to the `/etc/icinga2/conf.d/thruk_bp.conf` file
 
 ## Creating New Business Processes
 
-To create or change business processes, you need these roles from cgi.cfg:
+To create, change, delete or manually recalculate business processes, you need
+all three roles from `cgi.cfg` and must have write access:
 
-- authorized_for_configuration_information
-- authorized_for_system_commands
+- `authorized_for_business_processes`
+- `authorized_for_all_hosts`
+- `authorized_for_all_services`
 
-Then model the business process in the web GUI.
+These roles grant access to all business processes. Other users can view a
+business process if they can view one of its generated services.
+
+Sharing a business process gives viewers read-only access to the states and
+check output shown in that process, including long output and results from
+groups, wildcards and filters. This includes objects outside their contacts.
+Review the process and its filters before you share it. Sharing does not grant
+command permissions or change access to the underlying objects in other views.
 
 ## Configuration
 

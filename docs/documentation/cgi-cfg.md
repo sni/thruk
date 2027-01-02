@@ -261,8 +261,10 @@ authorized_for_broadcasts = thrukadmin
 
 ### authorized_for_business_processes
 
-A comma-delimited list of usernames that have the permission to create and
-edit business processes.
+A comma-delimited list of users who can administer business processes.
+This role requires both `authorized_for_all_hosts` and `authorized_for_all_services`.
+Users without both roles can only view [business processes](business-process.md)
+that they have access to through a business process service.
 
 ex.:
 

@@ -49,7 +49,7 @@ use Test::More;
 use utf8;
 
 BEGIN {
-    plan tests => 4;
+    plan tests => 9;
 
     use lib('t');
     require TestUtils;
@@ -87,3 +87,11 @@ my $nonadmin = Thruk::Authentication::User->new(
 );
 
 is(grep({ $_ eq 'authorized_for_read_only' } @{$nonadmin->{roles}}), 1, 'ro in nonadmin');
+
+my $bp = 'authorized_for_business_processes';
+my $hosts = 'authorized_for_all_hosts';
+my $services = 'authorized_for_all_services';
+for my $case ([$bp], [$bp, $hosts], [$bp, $services], [$hosts, $services], [$bp, $hosts, $services]) {
+    local $nonadmin->{'roles'} = $case;
+    is($nonadmin->check_user_roles($bp), @$case == 3 ? 1 : 0, 'BP administration with '.join(', ', @$case));
+}

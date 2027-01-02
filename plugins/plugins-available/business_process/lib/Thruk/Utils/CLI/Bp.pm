@@ -80,8 +80,8 @@ sub cmd {
         return("ERROR - business process addon is disabled\n", 1);
     }
 
-    if(!$c->check_user_roles('authorized_for_business_processes')) {
-        return("ERROR - authorized_for_business_processes role required", 1);
+    if(!$c->check_user_roles('authorized_for_business_processes') || $c->check_user_roles('authorized_for_read_only')) {
+        return("ERROR - business process administration requires write access and the authorized_for_business_processes, authorized_for_all_hosts and authorized_for_all_services roles", 1);
     }
 
     $c->stats->profile(begin => "_cmd_bp($action)");
