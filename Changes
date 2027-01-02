@@ -10,6 +10,7 @@ next:
           - accept HTTP 301 redirects to HTTPS during cookie authentication (#1432)
           - suppress shell profile output when starting Thruk scripts (#1458)
           - apply `graph_replace` only to the URL path, query and fragment (#964)
+          - performance data: read numbers with an exponent correctly, ex.: `time=1.5e-05s`
 3.36     Fri Jan  1 20:38:49 CET 2027
           - Panorama: display special characters correctly in inline action menu labels and tooltips
           - Config Tool: allow literal spaces in `obj.` request parameter names so that timeperiod exceptions with spaces in the date part (e.g. `january 1`) are not silently dropped on apply (#1551)

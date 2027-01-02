@@ -3,7 +3,7 @@ use strict;
 use Test::More;
 use utf8;
 
-plan tests => 57;
+plan tests => 60;
 
 BEGIN {
     use lib('t');
@@ -97,6 +97,20 @@ use_ok('Thruk::Utils::Filter');
     ];
 
     is_deeply($data, $exp, "parsed perf data is ok");
+};
+
+###########################################################
+{
+    my $txt = "'offset'=4.2e-05ms;-3e2:3E2;\@6e-05:1;1e-9;2e+1 'rate'=-5E-6 'size'=3EB;5";
+    my($data) = Thruk::Utils::Filter::split_perfdata($txt);
+    my $exp  = [
+        {"name" => "offset", "orig" => "'offset'=4.2e-05ms;-3e2:3E2;\@6e-05:1;1e-9;2e+1", "value" => 4.2e-05, "unit" => "ms", warn => "-3e2:3E2", crit => "\@6e-05:1", parent => "", "min" => 1e-9, "max" => 20},
+        {"name" => "rate", "orig" => "'rate'=-5E-6", "value" => -5e-06, "unit" => "", warn => "", crit => "", parent => "", "min" => "", "max" => ""},
+        {"name" => "size", "orig" => "'size'=3EB;5", "value" => 3, "unit" => "EB", warn => 5, crit => "", parent => "", "min" => "", "max" => ""},
+    ];
+    is_deeply($data, $exp, "parsed perf data with exponents");
+    is(Thruk::Utils::Filter::format_perf_number($data->[0]->{'value'}, 'ms', 1), '4.2e-05ms', "small numbers keep their unit");
+    is(Thruk::Utils::Filter::format_perf_number(1.5e+18, 'ns', 1), '1.5e+18ns', "large numbers keep their decimals");
 };
 
 ###########################################################

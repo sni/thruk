@@ -41,3 +41,23 @@ function test_parse_perf_data_II() {
 
     return(1);
 }
+
+function test_parse_perf_data_exponent() {
+    var inp  = "'offset'=4.2e-05ms;-3e2:3E2;:6e-05;1e-9;2e+1 'rate'=-5E-6 'size'=3EB;5";
+    var perf = parse_perf_data(inp);
+
+    var exp  = [
+        {"key":"offset","perf":"4.2e-05ms;-3e2:3E2;:6e-05;1e-9;2e+1;;;;","val":0.000042,"unit":"ms","warn_min":-300,"warn_max":300,"crit_min":"","crit_max":0.00006,"min":1e-9,"max":20},
+        {"key":"rate","perf":"-5E-6;;;;","val":-0.000005,"unit":"","warn_min":"","warn_max":"","crit_min":"","crit_max":"","min":"","max":""},
+        {"key":"size","perf":"3EB;5;;;;","val":3,"unit":"EB","warn_min":"","warn_max":5,"crit_min":"","crit_max":"","min":"","max":""},
+    ];
+
+    if(obj_diff(exp, perf)) {
+        console.error("got unexpected performance data:");
+        console.error(JSON.stringify(perf));
+        console.error(JSON.stringify(exp));
+        return(0);
+    }
+
+    return(1);
+}
