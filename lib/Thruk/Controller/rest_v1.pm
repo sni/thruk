@@ -1299,6 +1299,7 @@ sub _apply_data_function {
     if($name eq 'fmt') {
         my $fmt = _trim_quotes($val);
         die("usage: fmt(format_string, arg1, arg2, ...)") if(scalar @{$args} < 1 || !defined $fmt);
+        die("fmt(): format string width or precision is too large") unless Thruk::Utils::check_sprintf_format($fmt);
         my @values;
         for my $a (@{$args}) {
             my $n = "$a";

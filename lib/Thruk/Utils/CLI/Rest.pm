@@ -768,6 +768,7 @@ sub _replace_output {
     }
 
     if($format) {
+        return('(error)') unless Thruk::Utils::check_sprintf_format($format);
         return(sprintf($format, $value));
     }
     if($strftime) {

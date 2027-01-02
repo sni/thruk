@@ -4774,4 +4774,52 @@ sub join_lists {
 
 ##########################################################
 
+=head2 check_sprintf_format
+
+  check_sprintf_format($format)
+
+returns true if the given sprintf format string is safe to use and false if it
+could drive a huge memory allocation or otherwise be abused: a field width or
+precision that is too large, dynamic ('*') or argument-indexed, the vector ('v')
+flag, the '%n' write conversion, an over-long format, or any '%' that does not
+form a complete conversion. Used to guard user-supplied format strings (the REST
+fmt() column function and the CLI rest output/url macros) against a denial of
+service. Ordinary formats (%s, %-10.3f, %05d, %ld) are accepted unchanged.
+
+=cut
+sub check_sprintf_format {
+    my($format) = @_;
+    return(1) unless defined $format;
+    # With each field width capped below, the only remaining way to force a huge allocation is
+    # a very large number of conversions, which needs a correspondingly huge format string. A
+    # real format is tiny, so cap the overall length.
+    return(0) if length($format) > 4096;
+    # Reject the '%n' write conversion (a format-string primitive), with or without flags,
+    # width, precision, an argument index or a size/length modifier.
+    return(0) if $format =~ m{ % [-+\ 0\#.*v\d\$]*+ (?:hh|ll|[hlLqVjzt])?+ n }xa;
+    # Inspect every conversion and fail closed. Rather than re-implement Perl's exact sprintf
+    # grammar (whose edge cases - bare '.', size modifiers, the 'v' flag - are easy to get
+    # subtly wrong and thus bypass), capture the whole control portion between '%' and the
+    # conversion letter: flags, argument index, width, precision, the '*' dynamic markers and
+    # the 'v' vector flag (the only letter that may appear there). Then reject a dynamic ('*')
+    # or vector ('v') field, or any width/precision (a digit run that is not an argument index)
+    # >= 1000; also reject a bare '%' that forms no conversion. Possessive quantifiers and /a
+    # keep the scan strictly linear and ASCII, so the guard cannot itself be a backtracking DoS.
+    # An ordinary spec (%s, %-10.3f, %05d, %ld) carries no such control portion and is accepted.
+    while($format =~ m{ %% | % (?<spec>[-+\ 0\#.*v\d\$]*+) [a-zA-Z] | (?<bare>%) }gxa) {
+        next unless defined $+{'spec'} || defined $+{'bare'};
+        return(0) if defined $+{'bare'};                                       # fail closed on a lone '%'
+        my $spec = $+{'spec'};
+        next unless length $spec;                                              # plain %s, %d, %ld, ...
+        return(0) if $spec =~ m/[*v]/x;                                        # dynamic width/precision or vector flag
+        (my $nums = $spec) =~ s/\d++\$//gx;                                    # drop harmless argument indexes (N$)
+        while($nums =~ m/(\d++)/gx) {
+            return(0) if $1 > 1000;
+        }
+    }
+    return(1);
+}
+
+##########################################################
+
 1;
